@@ -86,9 +86,12 @@ class NeverAskCautious(Policy):
     name = "never ask (cautious)"
 
     def act(self, env):
-        safe = not self.visible_threat(env) and self.lane_seen_clear(env)
-        if not safe and not self.committed and env.ego_progress() >= -1.0 and env.ego_progress() < 1.5:
-            return CREEP, NONE   # pull forward to peek
+        threat = self.visible_threat(env)
+        seen = self.lane_seen_clear(env)
+        prog = env.ego_progress()
+        if not threat and not seen and not self.committed and -1.0 <= prog < 7.0:
+            return CREEP, NONE   # pull forward to peek past the truck
+        safe = not threat and seen
         return self.drive(env, safe), NONE
 
 
@@ -122,12 +125,8 @@ class Oracle(Policy):
     name = "free full information"
 
     def act(self, env):
-        o = env.oracle()
-        lane_ok = True
-        h = env.hidden
-        if o["hidden"] is not None and h is not None:
-            eta = eta_to_conflict(h)
-            lane_ok = eta > CLEAR_TIME + 1.0 or (o["hidden"]["yields"] and env.can_see(h, env.ego))
+        lane_ok = all(eta_to_conflict(o["car"]) > CLEAR_TIME + 1.0 or o["yields"]
+                      for o in env.oracle()["oncoming"])
         safe = not self.visible_threat(env) and lane_ok
         return self.drive(env, safe), NONE
 

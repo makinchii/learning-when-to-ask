@@ -1,12 +1,12 @@
 """BlindTurn: an unprotected left turn where the view of oncoming traffic is blocked.
 
 The ego car approaches from the south and turns left (west). A truck waiting to
-turn left from the north blocks the ego's view of the north through lane, where
-a hidden car may be coming. The ego can find out what's behind the truck in
-three ways:
+turn left from the north blocks the ego's view of the north through lane, which
+carries a stream of oncoming cars. The ego can find out what's behind the truck
+in three ways:
 
 * wait: the truck leaves at a random time and the view clears;
-* creep: edging forward widens the view but exposes the car;
+* creep: edging forward widens the view but exposes the car to cross traffic;
 * ask: query a connected vehicle; replies arrive after a delay and cost bits.
 
 Built on HighwayEnv's road, lanes and vehicle models. The environment loop,
@@ -14,8 +14,9 @@ observations, communication and behaviors are our own.
 
 Action: MultiDiscrete([3, 6])
     drive   0 stop | 1 creep | 2 go
-    request 0 none | 1 truck | 2 broadcast to the hidden lane | 3 the hidden car
-            (directed; needs its ID) | 4 a west cross-traffic car | 5 an east one
+    request 0 none | 1 truck | 2 broadcast to the oncoming lane | 3 the next
+            oncoming car (directed; needs its ID) | 4 a west cross-traffic car
+            | 5 an east one
 """
 
 from __future__ import annotations
@@ -35,18 +36,17 @@ from .road import ACCESS, HALF_BOX, LANE_WIDTH, build_network
 DEFAULT_CONFIG = {
     "policy_frequency": 5,
     "simulation_frequency": 15,
-    "duration": 25.0,                        # [s]
-    # Traffic context: probability a hidden car exists, cross-traffic spawn rate
-    # (per decision step per approach), and how often each context is drawn.
+    "duration": 25.0,                         # [s]
+    # Traffic context: oncoming arrivals per second in the occluded lane, and
+    # eastbound cross-traffic arrivals per second (the stream the ego crosses first).
     "densities": {
-        "light": {"hidden_p": 0.25, "cross_rate": 0.04, "weight": 1 / 3},
-        "medium": {"hidden_p": 0.5, "cross_rate": 0.08, "weight": 1 / 3},
-        "heavy": {"hidden_p": 0.8, "cross_rate": 0.14, "weight": 1 / 3},
+        "light": {"oncoming_rate": 0.06, "cross_rate": 0.08, "weight": 1 / 3},
+        "medium": {"oncoming_rate": 0.12, "cross_rate": 0.14, "weight": 1 / 3},
+        "heavy": {"oncoming_rate": 0.20, "cross_rate": 0.20, "weight": 1 / 3},
     },
     "density": None,                          # force a context by name
-    "hidden_arrival": (2.0, 14.0),            # hidden car reaches the stop line [s]
-    "hidden_speed": (8.0, 11.0),
-    "p_hidden_connected": 0.5,
+    "oncoming_speed": (8.0, 11.0),
+    "p_oncoming_connected": 0.5,
     "p_cross_connected": 0.5,
     "p_yield": 0.5,
     "p_switch": 0.01,                         # intent flip chance per decision step
@@ -61,6 +61,7 @@ DEFAULT_CONFIG = {
     "payload_bits": {"truck": 64, "lane": 32, "west": 64, "east": 64},
     "truck_range": 60.0,
     "witness_range": 70.0,
+    "lane_query_range": 90.0,
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -75,6 +76,9 @@ SLOTS = ("truck", "lane", "west", "east")
 SLOT_OF = {"truck": "truck", "lane": "lane", "car": "lane", "west": "west", "east": "east"}
 SLOT_FIELDS = 8   # has_info, age, pending, present, dist, speed, yields, extra
 EGO_ROUTE_END = "x1I"
+ONCOMING_LANES = ("o2R", "i2R")
+LEFT_ARC = (HALF_BOX + LANE_WIDTH / 2) * np.pi / 2
+EMPTY_REPORT = {"present": 0.0, "dist": 1.0, "speed": 0.0, "yields": 0.5, "extra": 0.0}
 
 
 class RouteLaneTracking:
@@ -114,7 +118,7 @@ class NPC(RouteLaneTracking, IDMVehicle):
     COMFORT_ACC_MIN = -4.0
 
     vid: int = -1
-    role: str = "traffic"          # hidden | truck | van | cross
+    role: str = "traffic"          # oncoming | truck | van | cross
     yields: bool = True
     connected: bool = False
     depart_time: float = np.inf
@@ -123,10 +127,6 @@ class NPC(RouteLaneTracking, IDMVehicle):
 
 class BlindTurnRoad(RegulatedRoad):
     """HighwayEnv right-of-way rules between NPCs; the ego is never forced to yield."""
-
-    def __init__(self, *args, ego=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.ego = ego
 
     def enforce_road_rules(self) -> None:
         for v in self.vehicles:
@@ -140,6 +140,13 @@ class BlindTurnRoad(RegulatedRoad):
                     y = self.respect_priorities(a, b)
                     if y is not None:
                         y.is_yielding = True
+
+
+def to_stop_line(v) -> float:
+    """Distance from an oncoming car to its stop line (negative once inside the box)."""
+    if v.lane_index[0] == "o2R":
+        return ACCESS - v.lane.local_coordinates(v.position)[0]
+    return -v.lane.local_coordinates(v.position)[0]
 
 
 class BlindTurnEnv(gym.Env):
@@ -186,18 +193,27 @@ class BlindTurnEnv(gym.Env):
         self.road = BlindTurnRoad(network=self.network, np_random=rng)
         self.messages = {s: None for s in SLOTS}
         self.pending: list[tuple[int, str]] = []
-        self.car_known = False
+        self.known_vid: int | None = None
         self.log = {"requests": 0, "bits": 0, "cost": 0.0, "by_target": dict.fromkeys(REQUESTS[1:], 0),
                     "request_times": []}
-        self.last_requests: list[tuple[str, bool]] = []   # for rendering
+        self.last_requests: list[tuple[str, bool]] = []
 
         self._make_ego()
         self._make_truck()
-        self._make_hidden()
-        self._make_cross_initial()
-        self.road.ego = self.ego
+        self._populate(ONCOMING_LANES[0], self.ctx["oncoming_rate"], self._spawn_oncoming)
+        self._populate("o1R", self.ctx["cross_rate"], lambda long: self._spawn_cross(1, long))
+        self._populate("o3R", self.ctx["cross_rate"], lambda long: self._spawn_cross(3, long))
         self.done_reason = None
         return self._observe(), self._info()
+
+    def _populate(self, lane_from: str, rate: float, spawn):
+        """Place vehicles along an approach as if the stream had been running."""
+        long = 0.0
+        while True:
+            long += self.np_random.exponential(10.0 / max(rate, 1e-6)) if rate > 0 else np.inf
+            if long > ACCESS - 15:
+                break
+            spawn(long)
 
     def _npc(self, lane_index, longitudinal, speed, dest, role, **attrs) -> NPC:
         v = NPC.make_on_lane(self.road, lane_index, longitudinal=longitudinal, speed=speed)
@@ -210,6 +226,10 @@ class BlindTurnEnv(gym.Env):
         v.target_speed = v.base_speed
         self.road.vehicles.append(v)
         return v
+
+    def _clear_of(self, lane_index, long, gap=12.0) -> bool:
+        pos = self.road.network.get_lane(lane_index).position(long, 0)
+        return all(np.linalg.norm(v.position - pos) > gap for v in self.road.vehicles)
 
     def _make_ego(self):
         lane = self.road.network.get_lane(("o0L", "i0L", 0))
@@ -232,34 +252,25 @@ class BlindTurnEnv(gym.Env):
                                  depart_time=self.truck.depart_time + 1.5, base_speed=6.0)
             self.van.LENGTH, self.van.WIDTH = 7.0, 2.3
 
-    def _make_hidden(self):
+    def _spawn_oncoming(self, long: float = 0.0):
         c, rng = self.config, self.np_random
-        self.hidden = None
-        if rng.uniform() >= self.ctx["hidden_p"]:
+        lane_index = ("o2R", "i2R", 0)
+        if not self._clear_of(lane_index, long):
             return
-        speed = rng.uniform(*c["hidden_speed"])
-        arrival = rng.uniform(*c["hidden_arrival"])
-        long = max(0.0, ACCESS - speed * arrival)
         yields = bool(rng.uniform() < c["p_yield"])
-        self.hidden = self._npc(("o2R", "i2R", 0), long, speed, "x0O", "hidden",
-                                connected=bool(rng.uniform() < c["p_hidden_connected"]),
-                                yields=yields, base_speed=8.0 if yields else 11.0)
-
-    def _make_cross_initial(self):
-        for c in (1, 3):
-            for long in self.np_random.uniform(0, 60, size=self.np_random.integers(0, 3)):
-                self._spawn_cross(c, long)
+        speed = rng.uniform(*c["oncoming_speed"])
+        self._npc(lane_index, long, speed, "x0O", "oncoming",
+                  connected=bool(rng.uniform() < c["p_oncoming_connected"]),
+                  yields=yields, base_speed=speed if yields else speed + 1.5)
 
     def _spawn_cross(self, corner: int, long: float = 0.0):
         lane_index = (f"o{corner}R", f"i{corner}R", 0)
-        lane = self.road.network.get_lane(lane_index)
-        pos = lane.position(long, 0)
-        if any(np.linalg.norm(v.position - pos) < 15 for v in self.road.vehicles):
+        if not self._clear_of(lane_index, long, 15.0):
             return
-        dest = f"x{(corner + 2) % 4}O"
-        self._npc(lane_index, long, 9.0 + self.np_random.normal(), dest, "cross",
+        speed = 9.0 + self.np_random.normal()
+        self._npc(lane_index, long, speed, f"x{(corner + 2) % 4}O", "cross",
                   connected=bool(self.np_random.uniform() < self.config["p_cross_connected"]),
-                  yields=False, base_speed=9.0 + self.np_random.normal())
+                  yields=False, base_speed=speed)
 
     # -------------------------------------------------------------- geometry
     def _rects(self, exclude=()) -> list[Rect]:
@@ -276,16 +287,10 @@ class BlindTurnEnv(gym.Env):
                 rects.append((v.position, v.LENGTH, v.WIDTH, v.heading))
         return rects
 
-    def _eye(self, v) -> np.ndarray:
+    @staticmethod
+    def _eye(v) -> np.ndarray:
         u = np.array([np.cos(v.heading), np.sin(v.heading)])
         return v.position + u * (v.LENGTH / 2 - 1.0)
-
-    def can_see(self, viewer, target, rects: list | None = None) -> bool:
-        """Can viewer see any part of target? (The target's own box never blocks it.)"""
-        pts = np.vstack([target.position, *self._corners(target)])
-        if rects is None:
-            rects = self._rects(exclude=(viewer,))
-        return bool(visible(self._eye(viewer), pts, rects).any())
 
     @staticmethod
     def _corners(v) -> np.ndarray:
@@ -295,34 +300,67 @@ class BlindTurnEnv(gym.Env):
         return np.array([v.position + u * hl + n * hw, v.position + u * hl - n * hw,
                          v.position - u * hl - n * hw, v.position - u * hl + n * hw])
 
+    def can_see(self, viewer, target, rects: list | None = None) -> bool:
+        """Can viewer see any part of target? (The target's own box never blocks it.)"""
+        pts = np.vstack([target.position, *self._corners(target)])
+        if rects is None:
+            rects = self._rects(exclude=(viewer,))
+        return bool(visible(self._eye(viewer), pts, rects).any())
+
+    def oncoming(self) -> list:
+        """Oncoming cars that haven't yet passed the ego's path, nearest first."""
+        cars = [v for v in self.road.vehicles
+                if getattr(v, "role", None) == "oncoming" and v.lane_index[0] in ONCOMING_LANES
+                and to_stop_line(v) > -14.0]
+        return sorted(cars, key=to_stop_line)
+
+    @property
+    def hidden(self):
+        """The next oncoming car (used by the renderer and the oracle)."""
+        cars = self.oncoming()
+        return cars[0] if cars else None
+
     # ---------------------------------------------------------------- stepping
     def ego_progress(self) -> float:
         """Distance along the route relative to the stop line [m]."""
-        lane_from, _, _ = self.ego.lane_index
-        long, _ = self.ego.lane.local_coordinates(self.ego.position)
+        lane_from = self.ego.lane_index[0]
+        long = self.ego.lane.local_coordinates(self.ego.position)[0]
         if lane_from.startswith("o"):
             return long - ACCESS
         if lane_from.startswith("i"):
             return long
-        return (HALF_BOX + LANE_WIDTH / 2) * np.pi / 2 + long   # past the left-turn arc
+        return LEFT_ARC + long
 
     def ego_in_conflict(self) -> bool:
         return self.ego_progress() > -1.0
 
+    def _obstructed(self, v) -> bool:
+        """Is the ego physically in v's path ahead, close enough to matter?"""
+        u = np.array([np.cos(v.heading), np.sin(v.heading)])
+        rel = self.ego.position - v.position
+        ahead, lateral = rel @ u, abs(rel @ np.array([-u[1], u[0]]))
+        return 0 < ahead < 30.0 and lateral < 3.2
+
     def _apply_behaviors(self):
+        rects = None
         for v in self.road.vehicles:
             if not isinstance(v, NPC):
                 continue
             desired = v.base_speed
             if v.role in ("truck", "van") and self.time < v.depart_time:
                 desired = 0.0
-            if v.role == "hidden":
-                # Hint: yielding drivers cover the brake approaching the intersection
-                to_line = ACCESS - v.lane.local_coordinates(v.position)[0] if v.lane_index[0] == "o2R" else -1
-                if v.yields and 0 <= to_line < 30:
-                    desired = min(desired, 6.0)
-                if v.yields and to_line > -4 and self.ego_in_conflict() and self.can_see(v, self.ego):
-                    desired = 0.0
+            if v.role in ("oncoming", "cross") and self._obstructed(v):
+                rects = rects if rects is not None else self._rects()
+                if self.can_see(v, self.ego, [r for r in rects if not point_in_rect(self._eye(v), r).any()]):
+                    desired = 0.0       # anyone brakes for a car already in their path
+            if v.role == "oncoming" and v.yields:
+                d = to_stop_line(v)
+                if 0 <= d < 30:
+                    desired = min(desired, 6.0)   # hint: covering the brake
+                if d > -4 and self.ego_in_conflict():
+                    rects = rects if rects is not None else self._rects()
+                    if self.can_see(v, self.ego, [r for r in rects if not point_in_rect(self._eye(v), r).any()]):
+                        desired = 0.0   # courtesy: lets the turning car go
             if getattr(v, "is_yielding", False):
                 desired = 0.0
             v.target_speed = desired
@@ -335,11 +373,11 @@ class BlindTurnEnv(gym.Env):
         reward -= self._send_request(REQUESTS[req])
 
         # Intent switching
-        if self.hidden is not None:
-            p = c["p_switch"] * (c["switch_boost_after_truck"] if self.time > self.truck.depart_time else 1.0)
+        p = c["p_switch"] * (c["switch_boost_after_truck"] if self.time > self.truck.depart_time else 1.0)
+        for v in self.oncoming():
             if self.np_random.uniform() < p:
-                self.hidden.yields = not self.hidden.yields
-                self.hidden.base_speed = 8.0 if self.hidden.yields else 11.0
+                v.yields = not v.yields
+                v.base_speed += -1.5 if v.yields else 1.5
 
         # Simulate
         n_sub = c["simulation_frequency"] // c["policy_frequency"]
@@ -354,8 +392,11 @@ class BlindTurnEnv(gym.Env):
         self.steps += 1
 
         # Traffic upkeep
+        step_s = 1.0 / c["policy_frequency"]
+        if self.np_random.uniform() < self.ctx["oncoming_rate"] * step_s:
+            self._spawn_oncoming()
         for corner in (1, 3):
-            if self.np_random.uniform() < self.ctx["cross_rate"]:
+            if self.np_random.uniform() < self.ctx["cross_rate"] * step_s:
                 self._spawn_cross(corner)
         self._clear_vehicles()
 
@@ -381,16 +422,11 @@ class BlindTurnEnv(gym.Env):
     def _clear_vehicles(self):
         keep = []
         for v in self.road.vehicles:
-            if v is self.ego:
+            leaving = v is not self.ego and (
+                v.lane_index[0].startswith("x")
+                or (v.lane_index[0].startswith("e") and v.lane.local_coordinates(v.position)[0] > ACCESS - 10))
+            if not leaving or v in (self.truck, self.van):
                 keep.append(v)
-                continue
-            if v.lane_index[0].startswith("x") or (
-                    v.lane_index[0].startswith("e")
-                    and v.lane.local_coordinates(v.position)[0] > ACCESS - 10):
-                if v.role in ("hidden", "truck", "van"):
-                    keep.append(v)   # keep scenario actors so references stay valid
-                continue
-            keep.append(v)
         self.road.vehicles = keep
 
     # ---------------------------------------------------------- communication
@@ -399,24 +435,21 @@ class BlindTurnEnv(gym.Env):
         if target == "none":
             return 0.0
         c = self.config
-        kind = "broadcast" if target == "lane" else "direct"
-        bits = c["header_bits"][kind]
+        bits = c["header_bits"]["broadcast" if target == "lane" else "direct"]
         self.log["requests"] += 1
         self.log["by_target"][target] += 1
         self.log["request_times"].append((self.time, target, self.ego_progress()))
         self.log["bits"] += bits
         cost = self.cost * bits / 100.0
         self.log["cost"] += cost
-        slot = SLOT_OF[target]
-        valid = not (target == "car" and not self.car_known)
+        valid = not (target == "car" and self.known_vid is None)
         if valid and not any(p[1] == target for p in self.pending):
             self.pending.append((self.steps + self.delay, target))
         self.last_requests.append((target, valid))
         return cost
 
     def _deliver(self) -> float:
-        cost = 0.0
-        still = []
+        cost, still = 0.0, []
         for due, target in self.pending:
             if due > self.steps:
                 still.append((due, target))
@@ -425,71 +458,68 @@ class BlindTurnEnv(gym.Env):
             if reply is not None:
                 bits = self.config["payload_bits"][SLOT_OF[target]]
                 self.log["bits"] += bits
-                c = self.cost * bits / 100.0
-                self.log["cost"] += c
-                cost += c
-                reply["age"] = 0
-                reply["target"] = target
+                cost += self.cost * bits / 100.0
+                self.log["cost"] += self.cost * bits / 100.0
+                reply.update(age=0, target=target)
                 self.messages[SLOT_OF[target]] = reply
         self.pending = still
         return cost
 
+    def _report(self, car, noise: float = 0.0) -> dict:
+        d = to_stop_line(car) + (self.np_random.normal(0, noise) if noise else 0.0)
+        self.known_vid = car.vid
+        return {"present": 1.0, "dist": float(np.clip(d / 60.0, -0.25, 1)), "speed": car.speed / 12.0,
+                "yields": 0.5, "extra": 0.0}
+
     def _lane_report(self, viewer, noisy: bool) -> dict:
-        """What a viewer sees of the north through lane."""
-        h = self.hidden
-        rep = {"present": 0.0, "dist": 1.0, "speed": 0.0, "yields": 0.5, "extra": 0.0}
-        if h is None or h.lane_index[0] not in ("o2R", "i2R"):
-            return rep
-        d_line = ACCESS - h.lane.local_coordinates(h.position)[0] if h.lane_index[0] == "o2R" else 0.0
-        dist_to_viewer = np.linalg.norm(h.position - viewer.position)
-        if not self.can_see(viewer, h):
-            return rep
-        if noisy:
-            if dist_to_viewer > self.config["truck_range"]:
-                return rep
-            if self.np_random.uniform() < min(0.6, dist_to_viewer / 120.0):
-                return rep
-            d_line += self.np_random.normal(0, 0.5 + 0.03 * dist_to_viewer)
-        rep.update(present=1.0, dist=float(np.clip(d_line / 60.0, 0, 1)), speed=h.speed / 12.0)
-        self.car_known = True
-        return rep
+        """The nearest approaching oncoming car the viewer can see."""
+        rects = self._rects(exclude=(viewer,))
+        for car in self.oncoming():
+            dist = np.linalg.norm(car.position - viewer.position)
+            if noisy and dist > self.config["truck_range"]:
+                break
+            if not self.can_see(viewer, car, rects):
+                continue
+            if noisy and self.np_random.uniform() < min(0.6, dist / 120.0):
+                continue
+            return self._report(car, noise=0.5 + 0.03 * dist if noisy else 0.0)
+        return dict(EMPTY_REPORT)
 
     def _respond(self, target: str) -> dict | None:
         if target == "truck":
-            if self.truck.lane_index[0] not in ("o2L", "i2L"):
-                rep = {"present": 0.0, "dist": 1.0, "speed": 0.0, "yields": 0.5, "extra": 0.0}
-            else:
-                rep = self._lane_report(self.truck, noisy=True)
+            rep = self._lane_report(self.truck, noisy=True) if self.truck.lane_index[0] in ("o2L", "i2L") \
+                else dict(EMPTY_REPORT)
             eta = max(0.0, self.truck.depart_time - self.time + self.np_random.normal(0, 1.0))
             rep["extra"] = float(np.clip(eta / 20.0, 0, 1))
             return rep
         if target in ("lane", "car"):
-            h = self.hidden
-            if h is None or not h.connected or h.lane_index[0] not in ("o2R", "i2R"):
-                return None
-            d_line = ACCESS - h.lane.local_coordinates(h.position)[0] if h.lane_index[0] == "o2R" else 0.0
-            if target == "lane" and d_line > 90:
-                return None
-            self.car_known = True
-            return {"present": 1.0, "dist": float(np.clip(d_line / 60.0, 0, 1)), "speed": h.speed / 12.0,
-                    "yields": 1.0 if h.yields else 0.0, "extra": 0.0}
+            for car in self.oncoming():
+                if to_stop_line(car) > self.config["lane_query_range"]:
+                    break
+                if target == "car" and car.vid != self.known_vid:
+                    continue
+                if not car.connected:
+                    if target == "car":
+                        return None
+                    continue
+                rep = self._report(car)
+                rep["yields"] = 1.0 if car.yields else 0.0
+                return rep
+            return None
         corner = 1 if target == "west" else 3
         best, best_d = None, np.inf
         for v in self.road.vehicles:
-            if isinstance(v, NPC) and v.role == "cross" and v.connected and v.lane_index[0] == f"o{corner}R":
+            if getattr(v, "role", None) == "cross" and v.connected and v.lane_index[0] == f"o{corner}R":
                 d = np.linalg.norm(v.position)
                 if d < self.config["witness_range"] and d < best_d:
                     best, best_d = v, d
-        if best is None:
-            return None
-        return self._lane_report(best, noisy=False)
+        return None if best is None else self._lane_report(best, noisy=False)
 
     # ------------------------------------------------------------ observation
     def _observe(self) -> dict:
         c = self.config
-        eye = self._eye(self.ego)
         rects = self._rects(exclude=(self.ego,))
-        vis_cells = visible(eye, self.cell_centers, rects)
+        vis_cells = visible(self._eye(self.ego), self.cell_centers, rects)
         grid = np.zeros((4, self.ny * self.nx), np.float32)
         grid[3] = (~vis_cells).astype(np.float32)
         self.visible_vehicles = []
@@ -497,24 +527,18 @@ class BlindTurnEnv(gym.Env):
             if v is self.ego or not self.can_see(self.ego, v, rects):
                 continue
             self.visible_vehicles.append(v)
+            if getattr(v, "role", None) == "oncoming" and self.known_vid is None:
+                self.known_vid = v.vid
             inside = point_in_rect(self.cell_centers, (v.position, v.LENGTH + 1.0, v.WIDTH + 1.0, v.heading))
-            if not inside.any():
-                continue
             grid[0, inside] = 1.0
             grid[1, inside] = v.velocity[0] / 12.0
             grid[2, inside] = v.velocity[1] / 12.0
             grid[3, inside] = 0.0
-            if v is self.hidden:
-                self.car_known = True
         grid = grid.reshape(4, self.ny, self.nx)
 
         vec = np.zeros(self.vec_dim, np.float32)
-        vec[0] = self.ego.speed / 10.0
-        vec[1] = self.ego_progress() / 40.0
-        vec[2] = self.time / c["duration"]
-        vec[3] = self.cost
-        vec[4] = float(self.ego_in_conflict())
-        vec[5] = float(self.car_known)
+        vec[:6] = [self.ego.speed / 10.0, self.ego_progress() / 40.0, self.time / c["duration"],
+                   self.cost, float(self.ego_in_conflict()), float(self.known_vid is not None)]
         pending_slots = {SLOT_OF[t] for _, t in self.pending}
         for i, s in enumerate(SLOTS):
             o = 6 + i * SLOT_FIELDS
@@ -529,17 +553,14 @@ class BlindTurnEnv(gym.Env):
 
     def _info(self) -> dict:
         return {"density": self.density, "cost": self.cost, "delay": self.delay,
-                "time": self.time, "reason": self.done_reason, **{k: v for k, v in self.log.items()}}
+                "time": self.time, "reason": self.done_reason, **self.log}
 
     # ----------------------------------------------------------------- oracle
     def oracle(self) -> dict:
         """Ground truth, for the free-full-information baseline only."""
-        h = self.hidden
-        state = {"truck_eta": max(0.0, self.truck.depart_time - self.time), "hidden": None}
-        if h is not None and h.lane_index[0] in ("o2R", "i2R"):
-            d_line = ACCESS - h.lane.local_coordinates(h.position)[0] if h.lane_index[0] == "o2R" else 0.0
-            state["hidden"] = {"dist": d_line, "speed": h.speed, "yields": h.yields}
-        return state
+        return {"truck_eta": max(0.0, self.truck.depart_time - self.time),
+                "oncoming": [{"car": v, "dist": to_stop_line(v), "speed": v.speed, "yields": v.yields}
+                             for v in self.oncoming()]}
 
     # ----------------------------------------------------------------- render
     def render(self):

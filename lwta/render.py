@@ -110,12 +110,12 @@ class Renderer:
                 continue
             alpha = 255 if id(v) in seen else 90
             role = getattr(v, "role", "")
-            color = NEIGHBOR if role in ("truck", "hidden", "van") else CROSS
+            color = NEIGHBOR if role in ("truck", "oncoming", "van") else CROSS
             self._vehicle(s, v, color, alpha, outline=CONNECTED if v.connected else None)
             p = self.px(v.position)
-            if role == "hidden":
-                tag = "yields" if v.yields else "assertive"
-                self._label(s, f"hidden car ({tag})", (p[0] - 110, p[1] - 8), NEIGHBOR_DARK)
+            if role == "oncoming":
+                tag = "yields" if v.yields else "won't yield"
+                self._label(s, tag, (p[0] - 80, p[1] - 8), NEIGHBOR_DARK)
             elif role == "truck":
                 eta = max(0.0, v.depart_time - env.time)
                 self._label(s, f"truck (leaves in {eta:.1f}s)" if eta > 0 else "truck (leaving)",
