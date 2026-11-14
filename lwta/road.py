@@ -28,7 +28,7 @@ from highway_env.road.road import RoadNetwork
 LANE_WIDTH = 4.0
 HALF_BOX = 12.0       # half-size of the intersection box [m]
 ACCESS = 80.0         # length of approach and exit lanes [m]
-SPEED_LIMIT = 10.0
+SPEED_LIMIT = 16.0         # IDM clips target speeds to the lane limit
 
 
 def _rot(c: int) -> np.ndarray:

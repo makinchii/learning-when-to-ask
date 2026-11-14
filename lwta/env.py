@@ -36,19 +36,20 @@ from .road import ACCESS, HALF_BOX, LANE_WIDTH, build_network
 DEFAULT_CONFIG = {
     "policy_frequency": 5,
     "simulation_frequency": 15,
-    "duration": 25.0,                         # [s]
+    "duration": 30.0,                         # [s]
     # Traffic context: oncoming arrivals per second in the occluded lane, and
     # eastbound cross-traffic arrivals per second (the stream the ego crosses first).
     "densities": {
-        "light": {"oncoming_rate": 0.06, "cross_rate": 0.08, "weight": 1 / 3},
-        "medium": {"oncoming_rate": 0.12, "cross_rate": 0.14, "weight": 1 / 3},
-        "heavy": {"oncoming_rate": 0.20, "cross_rate": 0.20, "weight": 1 / 3},
+        "light": {"oncoming_rate": 0.10, "cross_rate": 0.04, "weight": 1 / 3},
+        "medium": {"oncoming_rate": 0.20, "cross_rate": 0.08, "weight": 1 / 3},
+        "heavy": {"oncoming_rate": 0.30, "cross_rate": 0.12, "weight": 1 / 3},
     },
     "density": None,                          # force a context by name
-    "oncoming_speed": (8.0, 11.0),
+    "oncoming_speed": (12.0, 15.0),           # ~27-34 mph
     "p_oncoming_connected": 0.5,
     "p_cross_connected": 0.5,
-    "p_yield": 0.5,
+    "p_cross_attentive": 0.7,                 # cross drivers who brake early for a car in their path
+    "p_yield": 0.3,
     "p_switch": 0.01,                         # intent flip chance per decision step
     "switch_boost_after_truck": 3.0,
     "truck_depart": (2.0, 20.0),              # [s]
@@ -100,7 +101,7 @@ class RouteLaneTracking:
 class Ego(RouteLaneTracking, ControlledVehicle):
     """The ego car: follows its route, speed set by the drive action."""
 
-    ACC_LIMITS = (-6.0, 3.0)
+    ACC_LIMITS = (-6.0, 2.5)
 
     def act(self, action=None):
         self.follow_road()
@@ -126,7 +127,28 @@ class NPC(RouteLaneTracking, IDMVehicle):
 
 
 class BlindTurnRoad(RegulatedRoad):
-    """HighwayEnv right-of-way rules between NPCs; the ego is never forced to yield."""
+    """HighwayEnv right-of-way rules between NPCs; the ego is never forced to yield.
+
+    Inattentive drivers (assertive oncoming, inattentive cross traffic) don't
+    react to the ego in their lane until it is within ``INATTENTIVE_RANGE``.
+    HighwayEnv's IDM otherwise brakes smoothly for anything on its lane from far
+    away, which made blind turns almost free of risk.
+    """
+
+    INATTENTIVE_RANGE = 6.0
+    ego = None
+
+    def neighbour_vehicles(self, vehicle, lane_index=None):
+        ego = self.ego
+        if (isinstance(vehicle, NPC) and not vehicle.yields and ego is not None and ego in self.vehicles
+                and np.linalg.norm(ego.position - vehicle.position) > self.INATTENTIVE_RANGE):
+            i = self.vehicles.index(ego)
+            self.vehicles.pop(i)
+            try:
+                return super().neighbour_vehicles(vehicle, lane_index)
+            finally:
+                self.vehicles.insert(i, ego)
+        return super().neighbour_vehicles(vehicle, lane_index)
 
     def enforce_road_rules(self) -> None:
         for v in self.vehicles:
@@ -233,11 +255,12 @@ class BlindTurnEnv(gym.Env):
 
     def _make_ego(self):
         lane = self.road.network.get_lane(("o0L", "i0L", 0))
-        long = ACCESS - 20.0
-        self.ego = Ego(self.road, lane.position(long, 0), heading=lane.heading_at(long), speed=5.0)
+        long = ACCESS - 3.0           # waiting at the stop line, from a standstill
+        self.ego = Ego(self.road, lane.position(long, 0), heading=lane.heading_at(long), speed=0.0)
         self.ego.plan_route_to(EGO_ROUTE_END)
-        self.ego.target_speed = 5.0
+        self.ego.target_speed = 0.0
         self.road.vehicles.append(self.ego)
+        self.road.ego = self.ego
 
     def _make_truck(self):
         c, rng = self.config, self.np_random
@@ -270,7 +293,8 @@ class BlindTurnEnv(gym.Env):
         speed = 9.0 + self.np_random.normal()
         self._npc(lane_index, long, speed, f"x{(corner + 2) % 4}O", "cross",
                   connected=bool(self.np_random.uniform() < self.config["p_cross_connected"]),
-                  yields=False, base_speed=speed)
+                  yields=bool(self.np_random.uniform() < self.config["p_cross_attentive"]),
+                  base_speed=speed)
 
     # -------------------------------------------------------------- geometry
     def _rects(self, exclude=()) -> list[Rect]:
@@ -335,11 +359,17 @@ class BlindTurnEnv(gym.Env):
         return self.ego_progress() > -1.0
 
     def _obstructed(self, v) -> bool:
-        """Is the ego physically in v's path ahead, close enough to matter?"""
+        """Is the ego physically in v's path ahead, close enough for v to react?
+
+        Attentive drivers react from 30 m out. Assertive oncoming drivers and
+        inattentive cross-traffic drivers react only from 4 m, which is
+        too late to stop.
+        """
         u = np.array([np.cos(v.heading), np.sin(v.heading)])
         rel = self.ego.position - v.position
         ahead, lateral = rel @ u, abs(rel @ np.array([-u[1], u[0]]))
-        return 0 < ahead < 30.0 and lateral < 3.2
+        reach = 30.0 if v.yields else 4.0
+        return 0 < ahead < reach and lateral < 3.2
 
     def _apply_behaviors(self):
         rects = None

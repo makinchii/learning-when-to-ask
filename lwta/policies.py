@@ -38,6 +38,8 @@ class Policy:
 
     def reset(self, env: BlindTurnEnv):
         self.committed = False
+        self.tracks = {}
+        self._t = 0.0
 
     def drive(self, env: BlindTurnEnv, safe: bool) -> int:
         prog = env.ego_progress()
@@ -52,12 +54,25 @@ class Policy:
         return CREEP if prog < -1.0 else STOP
 
     def visible_threat(self, env) -> bool:
+        """Is a car the ego has seen recently due at its path soon?
+
+        Cars are tracked for 3 s after they were last seen, so a car that briefly
+        disappears behind another vehicle isn't forgotten.
+        """
+        if not hasattr(self, "tracks") or env.time < getattr(self, "_t", 0):
+            self.tracks = {}
+        self._t = env.time
         for v in env.visible_vehicles:
-            if v.role == "truck" or v.role == "van":
-                continue
-            if eta_to_conflict(v) < CLEAR_TIME + 1.0:
-                return True
-        return False
+            if v.role not in ("truck", "van"):
+                self.tracks[id(v)] = (env.time, eta_to_conflict(v))
+        threat = False
+        for key, (seen, eta) in list(self.tracks.items()):
+            age = env.time - seen
+            if age > 3.0:
+                del self.tracks[key]
+            elif -1.0 < eta - age < CLEAR_TIME + 1.0:
+                threat = True
+        return threat
 
     def lane_seen_clear(self, env) -> bool:
         """Can the ego see the hidden lane far enough up to rule out a car?"""
