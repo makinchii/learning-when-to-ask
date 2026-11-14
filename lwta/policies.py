@@ -1,0 +1,150 @@
+"""Hand-written baseline policies for the worth-learning ladder.
+
+All policies except the oracle use only what the ego could know: the vehicles it
+can currently see, its own blind-spot mask, and replies it has received.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from .env import ACCESS, BlindTurnEnv
+
+STOP, CREEP, GO = 0, 1, 2
+NONE, TRUCK, LANE, CAR, WEST, EAST = range(6)
+
+# Where each conflicting stream crosses the ego's turn path
+CONFLICT = {"o1R": np.array([0.65, 6.0]), "i1R": np.array([0.65, 6.0]),     # eastbound
+            "o2R": np.array([-6.0, -0.65]), "i2R": np.array([-6.0, -0.65])}  # southbound
+CLEAR_TIME = 5.0      # seconds the ego needs from the stop line to clear both streams
+LOOK = 60.0           # how far up the hidden lane the ego must be able to see [m]
+
+
+def eta_to_conflict(v) -> float:
+    """Seconds until vehicle v reaches its conflict point with the ego (inf if passed)."""
+    key = v.lane_index[0]
+    if key not in CONFLICT:
+        return np.inf
+    p = CONFLICT[key]
+    u = np.array([np.cos(v.heading), np.sin(v.heading)])
+    ahead = float((p - v.position) @ u)
+    if ahead < -3.0:
+        return np.inf
+    return max(ahead, 0.0) / max(v.speed, 0.5)
+
+
+class Policy:
+    name = "policy"
+
+    def reset(self, env: BlindTurnEnv):
+        self.committed = False
+
+    def drive(self, env: BlindTurnEnv, safe: bool) -> int:
+        prog = env.ego_progress()
+        if self.committed or prog > 3.0:
+            self.committed = True
+            return GO
+        if prog < -8.0:
+            return GO
+        if safe:
+            self.committed = prog > -2.0 or self.committed
+            return GO
+        return CREEP if prog < -1.0 else STOP
+
+    def visible_threat(self, env) -> bool:
+        for v in env.visible_vehicles:
+            if v.role == "truck" or v.role == "van":
+                continue
+            if eta_to_conflict(v) < CLEAR_TIME + 1.0:
+                return True
+        return False
+
+    def lane_seen_clear(self, env) -> bool:
+        """Can the ego see the hidden lane far enough up to rule out a car?"""
+        g = env.last_obs["grid"]
+        c = env.config
+        xs = c["grid_x"][0] + c["cell"] * (np.arange(env.nx) + 0.5)
+        ys = c["grid_y"][0] + c["cell"] * (np.arange(env.ny) + 0.5)
+        cols = (xs > -8) & (xs < -4)
+        rows = (ys < -12) & (ys > -12 - LOOK)
+        return not bool(g[3][np.ix_(rows, cols)].any())
+
+    def act(self, env) -> tuple[int, int]:
+        raise NotImplementedError
+
+
+class NeverAskBold(Policy):
+    """Ignores the blind spot: goes when nothing visible is in the way."""
+    name = "never ask (bold)"
+
+    def act(self, env):
+        return self.drive(env, not self.visible_threat(env)), NONE
+
+
+class NeverAskCautious(Policy):
+    """Never asks; creeps or waits until it can see the hidden lane itself."""
+    name = "never ask (cautious)"
+
+    def act(self, env):
+        safe = not self.visible_threat(env) and self.lane_seen_clear(env)
+        if not safe and not self.committed and env.ego_progress() >= -1.0 and env.ego_progress() < 1.5:
+            return CREEP, NONE   # pull forward to peek
+        return self.drive(env, safe), NONE
+
+
+class HandRule(Policy):
+    """Ask the truck at the stop line; if it reports a car, ask the lane; trust fresh replies."""
+    name = "hand-written rule"
+
+    def act(self, env):
+        prog = env.ego_progress()
+        req = NONE
+        m_truck, m_lane = env.messages["truck"], env.messages["lane"]
+        pending = {t for _, t in env.pending}
+        if not self.committed and prog > -6.0:
+            if (m_truck is None or m_truck["age"] > 10) and "truck" not in pending:
+                req = TRUCK
+            elif m_truck is not None and m_truck["present"] > 0.5 and \
+                    (m_lane is None or m_lane["age"] > 10) and "lane" not in pending:
+                req = LANE
+        lane_ok = self.lane_seen_clear(env)
+        if not lane_ok and m_truck is not None and m_truck["age"] <= 10:
+            if m_truck["present"] < 0.5:
+                lane_ok = True
+            elif m_lane is not None and m_lane["age"] <= 10 and m_lane["yields"] > 0.5:
+                lane_ok = True
+        safe = not self.visible_threat(env) and lane_ok
+        return self.drive(env, safe), req
+
+
+class Oracle(Policy):
+    """Free full information: knows whether a hidden car exists, where, and its intent."""
+    name = "free full information"
+
+    def act(self, env):
+        o = env.oracle()
+        lane_ok = True
+        h = env.hidden
+        if o["hidden"] is not None and h is not None:
+            eta = eta_to_conflict(h)
+            lane_ok = eta > CLEAR_TIME + 1.0 or (o["hidden"]["yields"] and env.can_see(h, env.ego))
+        safe = not self.visible_threat(env) and lane_ok
+        return self.drive(env, safe), NONE
+
+
+ALL = [NeverAskBold, NeverAskCautious, HandRule, Oracle]
+
+
+def run_episode(env: BlindTurnEnv, policy: Policy, seed: int, frames: list | None = None) -> dict:
+    obs, info = env.reset(seed=seed)
+    policy.reset(env)
+    ret, done = 0.0, False
+    while not done:
+        a = policy.act(env)
+        obs, r, term, trunc, info = env.step(a)
+        ret += r
+        done = term or trunc
+        if frames is not None:
+            frames.append(env.render())
+    return {"return": ret, "reason": info["reason"], "time": info["time"],
+            "requests": info["requests"], "bits": info["bits"], "density": info["density"]}

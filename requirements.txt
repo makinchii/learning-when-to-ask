@@ -1,0 +1,6 @@
+highway-env==1.12.1
+gymnasium>=1.0
+numpy
+pygame
+imageio
+torch
