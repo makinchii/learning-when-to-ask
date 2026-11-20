@@ -1,7 +1,7 @@
 """PPO request policy: decides who to ask (or nobody) while the informed hand-written driver drives.
 
-Input: the world model's state h_t (member 0) plus the observation vector, which carries the
-cost level and the message slots. Output: one of the 6 request options.
+Input: the world model's state h_t (member 0), the observation vector (message slots etc.) and the
+cost level as a one-hot code. Output: one of the 6 request options.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from .planner import Planner, PlannerAgent
 from .policies import InformedDriver
 from .world_model import HID
 
-N_FEAT = HID + 38
+N_FEAT = HID + 38 + 6          # world-model state, observation vector, one-hot cost level
 
 
 class RequestNet(nn.Module):
@@ -41,7 +41,9 @@ def load_request_fn(path: str):
 
     @torch.no_grad()
     def fn(feat, env):
-        return int(net(torch.from_numpy(feat).float())[0].argmax())
+        # sample, as in training: the policy asks on ~10-20% of waiting steps, so argmax would never ask
+        logits = net(torch.from_numpy(feat).float())[0]
+        return int(torch.distributions.Categorical(logits=logits).sample())
     return fn
 
 
@@ -62,10 +64,10 @@ def collect(args):
     net = RequestNet()
     net.load_state_dict(state)
     env, rng = _W["env"], np.random.default_rng(seed0)
-    buf = {k: [] for k in ("x", "a", "logp", "v", "r", "done")}
+    buf = {k: [] for k in ("x", "a", "logp", "v", "r", "done", "decide")}
     eps, seed = [], seed0
     while len(buf["r"]) < steps:
-        captured = {}
+        captured = {}       # filled only at steps where the policy decides (the driver is waiting)
 
         @torch.no_grad()
         def request_fn(feat, env):
@@ -82,7 +84,13 @@ def collect(args):
         seed += 1
         ret, done = 0.0, False
         while not done:
+            captured.clear()
             act = agent.act(env)
+            buf["decide"].append(bool(captured))
+            if not captured:            # gated step: no choice made, but its value still feeds GAE
+                with torch.no_grad():
+                    x = torch.from_numpy(agent.features(env)).float()
+                    captured.update(x=x, a=0, logp=0.0, v=float(net(x)[1]))
             _, r, term, trunc, info = env.step(act)
             done = term or trunc
             ret += r

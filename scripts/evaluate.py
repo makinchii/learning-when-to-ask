@@ -51,13 +51,14 @@ def episode(env, agent, seed):
             commit = env.time
     return {"seed": seed, "return": ret, "reason": info["reason"], "time": info["time"], "commit": commit,
             "requests": info["requests"], "bits": info["bits"], "density": info["density"],
-            "cost": info["cost"], "by_target": info["by_target"],
+            "cost": info["cost"], "delay": info["delay"], "by_target": info["by_target"],
             "request_times": [(t, tgt) for t, tgt, _ in info["request_times"]]}
 
 
 def run(args):
     name, cost, seeds = args
     torch.set_num_threads(1)
+    torch.manual_seed(seeds[0])         # sampled request policies are reproducible
     env = BlindTurnEnv({} if cost is None else {"cost": cost})
     agent = make_agent(name, seeds[0])
     return [dict(episode(env, agent, s), policy=name) for s in seeds]
@@ -76,7 +77,7 @@ def main():
     out, n, cost, seed0 = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
     cost = None if cost == "mixed" else float(cost)
     names = sys.argv[5:]
-    workers = 8
+    workers = 16
     jobs = [(name, cost, list(range(seed0 + k, seed0 + n, workers))) for name in names for k in range(workers)]
     with mp.Pool(workers) as pool:
         res = pool.map(run, jobs)

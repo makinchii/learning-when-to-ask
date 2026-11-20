@@ -147,7 +147,10 @@ class PlannerAgent:
         self.k = 0
 
     def features(self, env) -> np.ndarray:
-        return np.concatenate([self.planner.h[0][0].numpy(), env.last_obs["vec"]])
+        """Request-policy input: world-model state (member 0), observation vector, one-hot cost level."""
+        levels = env.config["cost_levels"]
+        cost = np.eye(len(levels), dtype=np.float32)[int(np.argmin([abs(env.cost - c) for c in levels]))]
+        return np.concatenate([self.planner.h[0][0].numpy(), env.last_obs["vec"], cost])
 
     def voi_request(self, env) -> int:
         d = self.driver
@@ -182,6 +185,9 @@ class PlannerAgent:
             return int(self.rng.integers(1, 6)) if self.rng.uniform() < self.p else 0
         if self.mode == "voi":
             return self.voi_request(env)
+        # learned policy: same gate as the one-step rule, it only decides while the driver waits
+        if self.driver and (self.driver.committed or self.driver.safe_with(env, env.messages)):
+            return 0
         return int(self.request_fn(self.features(env), env))
 
     def act(self, env):

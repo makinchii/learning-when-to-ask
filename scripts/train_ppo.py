@@ -1,4 +1,7 @@
-"""Train the PPO request policy with the planner driving. Costs are mixed across episodes.
+"""Train the PPO request policy with the informed driver driving. Costs are mixed across episodes.
+
+The policy only chooses while the driver is waiting (not committed, lane not known clear);
+other steps are forced to "no request" but still count for the value targets.
 
 Usage: python scripts/train_ppo.py <run_name> [iterations] [seed]
 """
@@ -16,7 +19,7 @@ sys.path.insert(0, ".")
 from lwta.ppo import RequestNet, _init_worker, collect, gae  # noqa: E402
 
 WORKERS, STEPS = 8, 512
-EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 512, 0.2, 0.01, 3e-4
+EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 512, 0.2, 0.03, 3e-4
 SEED0 = 2_000_000          # training seeds, apart from data (1,000,000+) and evaluation (0+)
 
 
@@ -36,24 +39,29 @@ def main():
             state = {k: v.clone() for k, v in net.state_dict().items()}
             base = SEED0 + seed * 10_000_000 + it * WORKERS * 1000
             res = pool.map(collect, [(state, base + w * 1000, STEPS) for w in range(WORKERS)])
-            xs, acts, logps, advs, rets, eps = [], [], [], [], [], []
+            xs, acts, logps, advs, rets, decs, eps = [], [], [], [], [], [], []
             for buf, e in res:
                 adv, ret = gae(buf["r"], buf["v"], buf["done"])
                 xs.append(buf["x"]); acts.append(buf["a"]); logps.append(buf["logp"])
-                advs.append(adv); rets.append(ret); eps += e
+                advs.append(adv); rets.append(ret); decs.append(buf["decide"]); eps += e
             x = torch.from_numpy(np.concatenate(xs)).float()
             a = torch.from_numpy(np.concatenate(acts)).long()
             old = torch.from_numpy(np.concatenate(logps)).float()
             adv = torch.from_numpy(np.concatenate(advs)).float()
             ret = torch.from_numpy(np.concatenate(rets)).float()
-            adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+            dec = torch.from_numpy(np.concatenate(decs))       # steps where the policy chose
+            adv = (adv - adv[dec].mean()) / (adv[dec].std() + 1e-8)
+            decf = dec.float()
             for _ in range(EPOCHS):
                 for idx in torch.randperm(len(a)).split(MINIBATCH):
                     logits, v = net(x[idx])
                     dist = torch.distributions.Categorical(logits=logits)
                     ratio = (dist.log_prob(a[idx]) - old[idx]).exp()
-                    pg = -torch.min(ratio * adv[idx], ratio.clamp(1 - CLIP, 1 + CLIP) * adv[idx]).mean()
-                    loss = pg + 0.5 * ((v - ret[idx]) ** 2).mean() - ENT * dist.entropy().mean()
+                    m = decf[idx]
+                    n = m.sum().clamp(min=1)
+                    pg = -(torch.min(ratio * adv[idx], ratio.clamp(1 - CLIP, 1 + CLIP) * adv[idx]) * m).sum() / n
+                    ent = (dist.entropy() * m).sum() / n
+                    loss = pg + 0.5 * ((v - ret[idx]) ** 2).mean() - ENT * ent
                     opt.zero_grad()
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(net.parameters(), 0.5)
@@ -62,7 +70,8 @@ def main():
                    "success": float(np.mean([e["reason"] == "arrive" for e in eps])),
                    "crash": float(np.mean([e["reason"] == "crash" for e in eps])),
                    "requests": float(np.mean([e["requests"] for e in eps])),
-                   "ask_rate": float((a > 0).float().mean()), "secs": time.time() - t0}
+                   "decide_share": float(decf.mean()),
+                   "ask_rate": float((a[dec] > 0).float().mean()), "secs": time.time() - t0}
             log.append(row)
             print(" ".join(f"{k} {v:.3f}" if isinstance(v, float) else f"{k} {v}" for k, v in row.items()),
                   flush=True)

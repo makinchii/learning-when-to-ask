@@ -2,6 +2,26 @@
 
 Newest first.
 
+## 2026-11-19: PPO request policy: gate it like the rule, one-hot cost, more exploration
+- **Context:** the first PPO run (3 seeds, ~850k steps each, mixed costs) collapsed to never
+  asking by iteration ~50 in every seed (ask rate ~0%, return -0.6 = never ask). The one-step
+  rule shows asking is worth +0.19 per episode at cost 0, so there was something to learn.
+- **Options:** report the collapse; train one policy per cost level (not cost-conditioned);
+  make the learning problem easier without changing what it's asked to do.
+- **Choice:** three changes together. (1) The policy only decides while the driver is waiting
+  (not committed, lane not known clear); other steps are forced to "no request" but still feed
+  the value targets. The one-step rule has the same gate, so the comparison stays fair.
+  (2) The cost level is given as a one-hot code, not just one number among 166 inputs. (3) The
+  entropy bonus goes from 0.01 to 0.03 to keep it exploring.
+- **Why:** with costs mixed (mean 0.31), early random asking costs ~4 points per episode, so
+  "never ask" is the fastest lesson. Once the ask rate is ~0 it stops exploring and never finds
+  the cheap-cost cases. I first guessed most steps were moments where asking can't matter, but
+  the gate showed the policy still decides on 66% of steps. That guess was mostly wrong, which
+  is why (2) and (3) were added.
+- **Cost:** three changes at once, so I can't say which one mattered. The gate is a hand-written
+  prior on *when* asking can matter, so "PPO learns when to ask" is only within the waiting phase.
+- **Hindsight:**
+
 ## 2026-11-19: Planner gate failed: hand-written driver drives, world model decides asking
 - **Context:** the Nov 19 plan kept the world-model planner as the driver, with a gate: drop to
   the hand-written driver if the planner drives worse.
