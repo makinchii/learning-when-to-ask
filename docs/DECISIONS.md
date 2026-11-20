@@ -2,6 +2,28 @@
 
 Newest first.
 
+## 2026-11-19: Second cost grid where asking can pay off (written before training or running it)
+- **Context:** in the first sweep PPO tied random asking at every cost. The baselines alone show
+  why the grid can't tell them apart: truck-only gains 0.36 per episode over never asking with
+  692 bits, so it pays for itself only below a cost of ~0.05. At 0.1–1.0 "never ask" is
+  trivially right; at 0 "ask everything" is. Only 0.05 sat near the interesting range.
+- **Options:** (A) a second grid inside the range where some asking pays, chosen from the
+  baselines' break-even; (B) redesign the scenario; (C) report the first sweep as is.
+- **Choice:** A, run once. Grid: 0, 0.005, 0.01, 0.02, 0.03, 0.05. PPO retrained on it with the
+  same settings as before (3 seeds, 200 iterations, no tuning). Evaluated on the same test seeds
+  (100,000+, 1,000 episodes per cost). Both sweeps are reported.
+- **Pass/fail, fixed now:** PPO passes at a cost if the 95% interval of the per-seed paired
+  difference (mean of the 3 PPO seeds minus baseline, same test episode) is above 0 against
+  both truck-only and random asking at PPO's rate. PPO passes overall if it passes at 2 of
+  0.01, 0.02, 0.03. Reported but not part of pass/fail: vs. the one-step rule, vs. never asking,
+  timing before commit.
+- **Why:** the range comes from the hand-written baselines, not from PPO. Fixing the rule and
+  running once keeps it from becoming "move the grid until PPO wins".
+- **Cost:** not fully blind: I'd already seen PPO lose at 0.05. The paper has to say the grid
+  was added after the first sweep. The world-model planner is left out of this sweep (it
+  failed its gate and is slow).
+- **Hindsight:**
+
 ## 2026-11-19: How the final evaluation is run
 - **Context:** the plan was 6 cost levels × 5 seeds × 1,000 new episodes for every policy. Some
   policies are slow (the world-model filter runs every step), and the sweep had to fit in an hour.
