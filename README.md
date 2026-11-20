@@ -19,8 +19,8 @@ Built on [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv)'s road, l
 - **Road:** four-way intersection, two lanes in and two out per approach. The ego approaches from the south and turns left, the lowest-priority movement.
 - **Occlusion:** a truck waits in the north left-turn lane and blocks the view of the north through lane. Sometimes a van queues behind it. Visibility is computed by ray casting against every vehicle's footprint, and it works both ways.
 - **Factors that change per episode:**
-  - **Traffic density** (light, medium or heavy) sets how likely a hidden car is and how busy cross traffic gets.
-  - **Hidden car:** whether it exists, its arrival time and speed, whether it's connected, and its driver type (yielding or assertive). Its intent can switch mid-episode.
+  - **Traffic density** (light, medium or heavy) sets how often oncoming cars arrive in the hidden lane and how busy cross traffic gets.
+  - **Oncoming cars:** a stream of them in the hidden lane, each with its own speed, whether it's connected, and its driver type (yielding or assertive). A driver's intent can switch mid-episode.
   - **Truck:** when it leaves, and how far back from the stop line it waits.
   - **Reply delay:** 0.6–1.4 s.
   - **Request cost:** given to the policy as an input.
@@ -39,6 +39,8 @@ Built on [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv)'s road, l
 pip install -r requirements.txt
 python scripts/ladder.py 200 0.1     # hand-written baselines: the worth-learning ladder
 python scripts/demo.py               # render an episode to out/demo.gif
+python scripts/collect.py 3000       # driving data for the world model, to runs/data/
+python scripts/check_data.py         # replay saved episodes to check the data
 ```
 
 ## Layout
@@ -49,5 +51,6 @@ lwta/env.py        BlindTurn environment
 lwta/geometry.py   vectorized line-of-sight
 lwta/policies.py   hand-written baselines (never ask, rule, free full information)
 lwta/render.py     top-down renderer with blind-spot and request overlays
+lwta/data.py       recording, saving and loading driving data
 scripts/           experiments
 ```
