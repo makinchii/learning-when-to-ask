@@ -1,0 +1,192 @@
+"""Planner over the world model, and agents that drive with it.
+
+The planner scores a fixed set of drive plans over the next H steps ("stop or creep for s
+steps, then go") in imagination, averaged over the ensemble, and takes the first action of
+the best one. It only decides stop/creep/go; who to ask is up to a request policy.
+"""
+
+from __future__ import annotations
+
+import glob
+
+import numpy as np
+import torch
+
+from .env import SLOT_FIELDS, SLOT_OF
+from .world_model import HID, N_ACT, WorldModel
+
+STOP, CREEP, GO = 0, 1, 2
+TARGETS = ("truck", "lane", "car", "west", "east")        # request indices 1..5
+SLOT_IDX = {"truck": 0, "lane": 1, "car": 1, "west": 2, "east": 3}
+BITS = {"truck": 164, "lane": 232, "car": 132, "west": 164, "east": 164}   # header + payload
+
+
+SWITCH = (1, 2, 3, 4, 6, 8, 10, 15, 20, 30, 40)    # steps of stop/creep before going
+
+
+def drive_plans(horizon: int) -> torch.Tensor:
+    plans = [[GO] * horizon]
+    for a in (STOP, CREEP):
+        plans += [[a] * s + [GO] * (horizon - s) for s in SWITCH if s <= horizon]
+    p = torch.tensor(plans)
+    acts = torch.zeros(len(plans), horizon, N_ACT)
+    acts.scatter_(2, p.unsqueeze(-1), 1.0)
+    acts[:, :, 3] = 1.0                                     # request "none"
+    return acts
+
+
+class Planner:
+    def __init__(self, model_glob: str = "runs/wm/wm_*.pt", horizon: int = 40, pessimism: float = 0.0):
+        self.pessimism = pessimism          # plan value = ensemble mean - pessimism * ensemble std
+        self.models = []
+        for path in sorted(glob.glob(model_glob)):
+            m = WorldModel()
+            m.load_state_dict(torch.load(path))
+            m.eval()
+            self.models.append(m)
+        assert self.models, f"no world models at {model_glob}"
+        self.plans = drive_plans(horizon)
+        self.first = self.plans[:, 0, :3].argmax(-1)
+
+    def reset(self):
+        self.h = [torch.zeros(1, HID) for _ in self.models]
+        self.prev = torch.zeros(1, N_ACT)
+
+    @torch.no_grad()
+    def observe(self, obs: dict, plan: bool = True):
+        """Update every member's state with the new observation (and re-plan if ``plan``)."""
+        self.h_before = self.h
+        self.grid = torch.from_numpy(obs["grid"].astype(np.float16)).unsqueeze(0)   # as stored in training
+        self.vec = torch.from_numpy(obs["vec"]).unsqueeze(0)
+        self.h = [m.step_filter(h, self.grid, self.vec, self.prev) for m, h in zip(self.models, self.h)]
+        if plan:
+            self.values = self.plan_values()[0]
+
+    def record(self, action):
+        self.prev = torch.zeros(1, N_ACT)
+        self.prev[0, int(action[0])] = 1.0
+        self.prev[0, 3 + int(action[1])] = 1.0
+
+    @torch.no_grad()
+    def plan_values(self, hs: list[torch.Tensor] | None = None) -> torch.Tensor:
+        """Ensemble value of every plan. hs: per-member states (N,HID) -> (N, n_plans)."""
+        hs = self.h if hs is None else hs
+        n, P = hs[0].shape[0], len(self.plans)
+        acts = self.plans.repeat(n, 1, 1)
+        vals = torch.stack([m.rollout_value(h.repeat_interleave(P, 0), acts).view(n, P)
+                            for m, h in zip(self.models, hs)])
+        return vals.mean(0) - self.pessimism * vals.std(0)
+
+    def drive(self) -> int:
+        return int(self.first[self.values.argmax()])
+
+    @torch.no_grad()
+    def belief(self) -> np.ndarray:
+        return torch.stack([m.belief_probs(h)[0] for m, h in zip(self.models, self.h)]).mean(0).numpy()
+
+    # ------------------------------------------------------ value of information
+    def _answers(self, target: str):
+        """Possible replies (probability, slot content) under the current belief."""
+        p_car, dist, speed, p_yield, _, eta = self.belief()
+        p_car, p_yield = float(np.clip(p_car, 0, 1)), float(np.clip(p_yield, 0, 1))
+        empty = [0.0, 1.0, 0.0, 0.5, 0.0]
+        if target in ("lane", "car"):
+            # a lane reply comes from a connected car and reports its intent; no car -> no reply
+            return [(p_car * p_yield, [1.0, dist, speed, 1.0, 0.0]),
+                    (p_car * (1 - p_yield), [1.0, dist, speed, 0.0, 0.0])]
+        extra = float(np.clip(eta, 0, 1)) if target == "truck" else 0.0
+        return [(p_car, [1.0, dist, speed, 0.5, extra]), (1 - p_car, empty[:4] + [extra])]
+
+    @torch.no_grad()
+    def answer_values(self, targets: list[str]) -> list[tuple]:
+        """For every possible answer of every target: (target, probability, slot content,
+        value of going now, value of the best waiting plan), as if the answer arrived now.
+        All answers are scored in one batch."""
+        rows, meta = [], []
+        for t in targets:
+            o = 6 + SLOT_IDX[t] * SLOT_FIELDS
+            for p, content in self._answers(t):
+                v = self.vec[0].clone()
+                v[o:o + 3] = torch.tensor([1.0, 0.0, 0.0])           # has_info, age 0, not pending
+                v[o + 3:o + 8] = torch.tensor(content)
+                rows.append(v)
+                meta.append((t, p, content))
+        if not rows:
+            return []
+        n = len(rows)
+        hs = [m.step_filter(h.repeat(n, 1), self.grid.repeat(n, 1, 1, 1), torch.stack(rows),
+                            self.prev.repeat(n, 1)) for m, h in zip(self.models, self.h_before)]
+        v = self.plan_values(hs)                                     # (n, plans); plan 0 = go now
+        return [(t, p, c, float(v[i, 0]), float(v[i, 1:].max())) for i, (t, p, c) in enumerate(meta)]
+
+
+class PlannerAgent:
+    """Keeps the world model's state up to date; drives with the planner, or with ``driver``
+    (a hand-written policy) if one is given; asks according to ``mode``.
+
+    none     never ask
+    all      ask everyone: cycle through the five targets, one request per step
+    truck    one neighbor only: ask the truck whenever its reply is stale and none is pending
+    random   ask a random target with probability ``p`` each step
+    voi      the one-step world-model rule (needs ``driver``): ask the target whose possible
+             answers would most likely flip the driver from waiting to going, weighted by how
+             much the world model thinks going would gain, if that beats the price in bits
+    policy   a learned request policy: ``request_fn(features, env) -> request index``
+    """
+
+    def __init__(self, planner: Planner, mode: str = "none", p: float = 0.1, request_fn=None,
+                 driver=None, seed: int = 0):
+        self.planner, self.mode, self.p, self.request_fn, self.driver = planner, mode, p, request_fn, driver
+        self.name = f"{'driver' if driver else 'planner'} + {mode}"
+        self.rng = np.random.default_rng(seed)
+
+    def reset(self, env):
+        self.planner.reset()
+        if self.driver:
+            self.driver.reset(env)
+        self.k = 0
+
+    def features(self, env) -> np.ndarray:
+        return np.concatenate([self.planner.h[0][0].numpy(), env.last_obs["vec"]])
+
+    def voi_request(self, env) -> int:
+        d = self.driver
+        if d.committed or d.safe_with(env, env.messages):
+            return 0
+        pending = {t for _, t in env.pending}
+        ok = [t for t in TARGETS if t not in pending and not (t == "car" and env.known_vid is None)]
+        gain = dict.fromkeys(ok, 0.0)
+        for t, p, content, v_go, v_wait in self.planner.answer_values(ok):
+            msgs = dict(env.messages)
+            msgs[SLOT_OF[t]] = dict(zip(("present", "dist", "speed", "yields", "extra"), content), age=0)
+            if d.safe_with(env, msgs):
+                gain[t] += p * max(0.0, v_go - v_wait)
+        best, top = 0, 1e-3
+        for t, g in gain.items():
+            g -= env.cost * BITS[t] / 100.0
+            if g > top:
+                best, top = TARGETS.index(t) + 1, g
+        return best
+
+    def request(self, env) -> int:
+        pending = {t for _, t in env.pending}
+        if self.mode == "none":
+            return 0
+        if self.mode == "all":
+            self.k += 1
+            return 1 + (self.k - 1) % 5
+        if self.mode == "truck":
+            m = env.messages["truck"]
+            return 1 if "truck" not in pending and (m is None or m["age"] > 10) else 0
+        if self.mode == "random":
+            return int(self.rng.integers(1, 6)) if self.rng.uniform() < self.p else 0
+        if self.mode == "voi":
+            return self.voi_request(env)
+        return int(self.request_fn(self.features(env), env))
+
+    def act(self, env):
+        self.planner.observe(env.last_obs, plan=self.driver is None)
+        drive = self.driver.act(env)[0] if self.driver else self.planner.drive()
+        a = (drive, self.request(env))
+        self.planner.record(a)
+        return a

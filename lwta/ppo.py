@@ -1,0 +1,107 @@
+"""PPO request policy: decides who to ask (or nobody) while the informed hand-written driver drives.
+
+Input: the world model's state h_t (member 0) plus the observation vector, which carries the
+cost level and the message slots. Output: one of the 6 request options.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from .env import BlindTurnEnv
+from .planner import Planner, PlannerAgent
+from .policies import InformedDriver
+from .world_model import HID
+
+N_FEAT = HID + 38
+
+
+class RequestNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.body = nn.Sequential(nn.Linear(N_FEAT, 128), nn.Tanh(), nn.Linear(128, 128), nn.Tanh())
+        self.pi = nn.Linear(128, 6)
+        self.v = nn.Linear(128, 1)
+        nn.init.zeros_(self.pi.weight)
+        nn.init.constant_(self.pi.bias, 0.0)
+        with torch.no_grad():
+            self.pi.bias[0] = 3.3           # start out asking on ~15% of steps
+
+    def forward(self, x):
+        y = self.body(x)
+        return self.pi(y), self.v(y)[..., 0]
+
+
+def load_request_fn(path: str):
+    net = RequestNet()
+    net.load_state_dict(torch.load(path))
+    net.eval()
+
+    @torch.no_grad()
+    def fn(feat, env):
+        return int(net(torch.from_numpy(feat).float())[0].argmax())
+    return fn
+
+
+# ------------------------------------------------------------- rollout worker
+_W = {}
+
+
+def _init_worker():
+    torch.set_num_threads(1)
+    _W["env"] = BlindTurnEnv()
+    _W["planner"] = Planner()
+    _W["driver"] = InformedDriver()
+
+
+def collect(args):
+    """Run whole episodes with the current policy until at least ``steps`` steps."""
+    state, seed0, steps = args
+    net = RequestNet()
+    net.load_state_dict(state)
+    env, rng = _W["env"], np.random.default_rng(seed0)
+    buf = {k: [] for k in ("x", "a", "logp", "v", "r", "done")}
+    eps, seed = [], seed0
+    while len(buf["r"]) < steps:
+        captured = {}
+
+        @torch.no_grad()
+        def request_fn(feat, env):
+            x = torch.from_numpy(feat).float()
+            logits, v = net(x)
+            dist = torch.distributions.Categorical(logits=logits)
+            a = dist.sample()
+            captured.update(x=x, a=int(a), logp=float(dist.log_prob(a)), v=float(v))
+            return int(a)
+
+        agent = PlannerAgent(_W["planner"], "policy", request_fn=request_fn, driver=_W["driver"])
+        env.reset(seed=seed)
+        agent.reset(env)
+        seed += 1
+        ret, done = 0.0, False
+        while not done:
+            act = agent.act(env)
+            _, r, term, trunc, info = env.step(act)
+            done = term or trunc
+            ret += r
+            for k in ("x", "a", "logp", "v"):
+                buf[k].append(captured[k])
+            buf["r"].append(r)
+            buf["done"].append(done)
+        eps.append({"return": ret, "reason": info["reason"], "requests": info["requests"], "cost": info["cost"]})
+    out = {k: np.array(v) if k != "x" else torch.stack(v).numpy() for k, v in buf.items()}
+    return out, eps
+
+
+def gae(r, v, done, gamma=0.99, lam=0.95):
+    """Advantages for a buffer of whole episodes (every episode ends inside the buffer)."""
+    adv = np.zeros_like(r)
+    last = 0.0
+    for t in range(len(r) - 1, -1, -1):
+        nxt = 0.0 if done[t] else v[t + 1]
+        delta = r[t] + gamma * nxt - v[t]
+        last = delta + gamma * lam * (0.0 if done[t] else last)
+        adv[t] = last
+    return adv, adv + v

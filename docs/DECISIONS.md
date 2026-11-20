@@ -2,6 +2,59 @@
 
 Newest first.
 
+## 2026-11-19: Planner gate failed: hand-written driver drives, world model decides asking
+- **Context:** the Nov 19 plan kept the world-model planner as the driver, with a gate: drop to
+  the hand-written driver if the planner drives worse.
+- **Options:** keep tuning the planner; drop to the hand-written driver (fallback A).
+- **Choice:** fallback A. A new `InformedDriver` = the cautious baseline plus trust in fresh
+  replies (truck or witness says no car, or the lane says the car yields). The world model's
+  filter still runs every step: its belief and values power the one-step rule, and its state is
+  PPO's input. The planner stays in the evaluation as a "learned driver" row.
+- **Why:** three tries, all worse than the simple baselines (crash 13–19%) on 400 dev seeds:
+  3 s horizon 26% crashes, 8 s horizon 27%, 8 s + ensemble pessimism 20–22%. The control run
+  showed why: at the go decision the model predicted 7% crash risk, but 25% crashed, and the
+  prediction barely differed between crashing and safe episodes (7.6% vs 6.9%). The planner picks
+  the moments where the model is most wrong. Control for the new driver: with no requests it
+  reproduces the cautious baseline exactly (400/400 seeds, same numbers).
+- **Cost:** the "world model drives" story is gone; the world model now only informs asking. The
+  one-step rule's "plan" is the driver's go/wait decision. Its gain estimate uses the model's
+  values, which are fairly flat (going vs. waiting differ by ~0.01–0.05), so it only asks when
+  requests are nearly free.
+- **Hindsight:**
+
+## 2026-11-19: Failed attempt: a 3-second planning horizon
+- **Context:** first world model imagined 15 steps (3 s) ahead; the planner added a learned value
+  at the end of the horizon to cover the rest.
+- **Options:** keep 3 s and fix the value; make the planner more cautious (pessimism / bigger
+  crash weight); imagine far enough to see the whole turn.
+- **Choice:** imagine and plan 40 steps (8 s). Retrained the world model with 40-step rollouts.
+- **Why:** with 3 s the planner crashed 26% of the time vs. 13–19% for the never-ask baselines
+  (400 dev seeds). At the moment it chose to go, the model predicted 1.7% crash risk within the
+  horizon, the same in episodes that crashed and episodes that didn't. Crashes came a median 6.1 s
+  after that decision, past the horizon. The end-of-horizon value was learned from baselines that
+  only enter when it's safe, so being mid-turn looked good. A cautious knob would hide that.
+- **Cost:** training is ~1.6x slower per epoch; planning cost per step rises. Plans were thinned
+  from 31 to 23 (switch times 1, 2, 3, 4, 6, 8, 10, 15, 20, 30, 40 steps) to compensate.
+- **Hindsight:**
+
+## 2026-11-19: World model design
+- **Context:** the planner and the one-step rule need to imagine futures under different drive
+  actions and to imagine "what if this neighbor answered X".
+- **Options:** a full stochastic RSSM (Dreamer-style); a deterministic latent model trained on
+  multi-step rollouts (closer to TD-MPC / MuZero); a model that predicts raw grids.
+- **Choice:** deterministic latent. A GRU filter reads grid + vec + last action into h_t. A
+  separate GRU cell imagines forward from h_t with actions only. Heads predict the event
+  (none / crash / arrive / timeout), next ego speed and progress, driving value, and a belief
+  head for the hidden car. Imagined states are pulled toward the real filter states. Ensemble of
+  3 (different seeds), averaged.
+- **Why:** the planner only needs event probabilities and value, not pixels. "What if they
+  answered X" becomes simple: write the hypothetical answer into the message slot and rerun one
+  filter step. Deterministic is the least code; ensemble averaging covers some uncertainty.
+- **Cost:** no sampled futures. Risk from hidden cars comes only through averaged probabilities,
+  and the ensemble spread isn't used for caution. Next-step speed/progress prediction lost to a
+  "nothing changes" baseline (0.47 vs 0.20 m/s): the latent isn't precise about ego kinematics.
+- **Hindsight:**
+
 ## 2026-11-19: How the world-model data is logged
 - **Context:** the world model can only learn what's in its data. The baselines alone barely
   ask anyone but the truck and the lane, and they rarely do anything risky.

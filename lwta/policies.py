@@ -146,6 +146,37 @@ class Oracle(Policy):
         return self.drive(env, safe), NONE
 
 
+class InformedDriver(Policy):
+    """The cautious driver, plus it trusts fresh replies (asks nobody itself).
+
+    The hidden lane counts as clear if the ego can see it, or a reply from the last 2 s says so:
+    the truck or a cross-traffic witness reports no car, or the lane reports a car that yields.
+    With no replies this drives exactly like ``NeverAskCautious``. A request policy decides who
+    to ask.
+    """
+    name = "informed driver"
+    FRESH = 10      # steps
+
+    def reply_clear(self, messages) -> bool:
+        def fresh(s):
+            return messages[s] is not None and messages[s]["age"] <= self.FRESH
+        if any(fresh(s) and messages[s]["present"] < 0.5 for s in ("truck", "west", "east")):
+            return True
+        return fresh("lane") and messages["lane"]["present"] > 0.5 and messages["lane"]["yields"] > 0.5
+
+    def safe_with(self, env, messages) -> bool:
+        """Would it go now with these messages? (Uses this step's threat check.)"""
+        return not self.threat and (self.lane_seen_clear(env) or self.reply_clear(messages))
+
+    def act(self, env):
+        self.threat = self.visible_threat(env)
+        seen = self.lane_seen_clear(env) or self.reply_clear(env.messages)
+        prog = env.ego_progress()
+        if not self.threat and not seen and not self.committed and -1.0 <= prog < 7.0:
+            return CREEP, NONE
+        return self.drive(env, not self.threat and seen), NONE
+
+
 ALL = [NeverAskBold, NeverAskCautious, HandRule, Oracle]
 
 
