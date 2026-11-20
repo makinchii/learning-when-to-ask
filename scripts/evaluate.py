@@ -3,8 +3,8 @@
 Policy names: bold, cautious, rule, oracle (hand-written baselines), and planner:<mode> or
 driver:<mode> (world-model planner or the informed hand-written driver does the driving), with
 mode none | all | truck | voi | random:<p> | ppo:<path>.
-"Commit" is the first moment the ego enters the conflict zone; request times are logged
-relative to it.
+"Commit" is the start of the last unbroken run of "go" actions (the driver never stops or creeps
+again after it); "enter" is the first moment the ego is past the stop line.
 
 Usage: python scripts/evaluate.py <out.json> <episodes> <cost|mixed> <seed0> <policy> [<policy> ...]
 """
@@ -41,15 +41,20 @@ def make_agent(name: str, seed: int):
 def episode(env, agent, seed):
     env.reset(seed=seed)
     agent.reset(env)
-    ret, done, commit = 0.0, False, None
+    ret, done, commit, enter = 0.0, False, None, None
     while not done:
         a = agent.act(env)
+        if int(a[0]) != 2:
+            commit = None
+        elif commit is None:
+            commit = env.time
         _, r, term, trunc, info = env.step(a)
         ret += r
         done = term or trunc
-        if commit is None and env.ego_in_conflict():
-            commit = env.time
-    return {"seed": seed, "return": ret, "reason": info["reason"], "time": info["time"], "commit": commit,
+        if enter is None and env.ego_in_conflict():
+            enter = env.time
+    return {"seed": seed, "return": ret, "reason": info["reason"], "time": info["time"],
+            "commit": commit, "enter": enter,
             "requests": info["requests"], "bits": info["bits"], "density": info["density"],
             "cost": info["cost"], "delay": info["delay"], "by_target": info["by_target"],
             "request_times": [(t, tgt) for t, tgt, _ in info["request_times"]]}

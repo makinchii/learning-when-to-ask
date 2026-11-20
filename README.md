@@ -33,6 +33,63 @@ Built on [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv)'s road, l
   - `vec`: ego state, cost level, and one message slot per source (age, pending, content).
 - **Reward:** +1 for arriving, −5 for a crash, −1 for a timeout, −0.01 per step, minus the request cost of overhead plus payload bits.
 
+## How the agent works
+
+- **World model** (`lwta/world_model.py`): a recurrent network that reads every observation and
+  keeps a running summary of the scene. It is trained on logged driving data to predict crashes,
+  arrivals, and what the hidden oncoming car is like (there or not, yielding or not). Three copies
+  with different seeds are averaged.
+- **Driver** (`InformedDriver` in `lwta/policies.py`): the cautious hand-written driver, plus it
+  goes when a fresh reply says the lane is clear or the oncoming car will yield. A planner that
+  drove with the world model was tried first and crashed more often (see `docs/DECISIONS.md`).
+- **Who to ask** is decided by one of:
+  - the **one-step world-model rule**: ask the neighbor whose likely answers would most often
+    let the driver go, if the world model thinks that's worth more than the bits;
+  - a **PPO request policy** (`lwta/ppo.py`) that sees the world model's summary, the message
+    slots and the cost level, and picks who to ask (or nobody) while the driver waits.
+
+## Results
+
+1,000 new episodes per policy and cost level. Return is the mean ± 95% interval.
+Full tables, who-is-asked, timing and stress tests: [`docs/RESULTS.md`](docs/RESULTS.md).
+
+| Policy | Return, cost 0 | Return, cost 0.05 | Return, cost 0.5 | Success / crash, cost 0 |
+|---|---|---|---|---|
+| Free full information (oracle) | +0.11 ± 0.08 | +0.11 | +0.11 | 92% / 4% |
+| Never ask, bold (ignores the blind spot) | −0.49 ± 0.14 | −0.49 | −0.49 | 81% / 17% |
+| Never ask, cautious (the driver below, with no requests) | −0.68 ± 0.13 | −0.68 | −0.68 | 80% / 14% |
+| Hand-written rule | −0.27 ± 0.10 | −0.92 | −6.71 | 84% / 7% |
+| Ask everyone every step | −0.20 ± 0.11 | −4.17 | −39.93 | 87% / 9% |
+| Truck only | −0.32 ± 0.12 | −0.66 | −3.78 | 85% / 10% |
+| Random, same request rate as PPO | −0.22 ± 0.11 | −1.27 | −0.73 | 87% / 9% |
+| One-step world-model rule | −0.40 ± 0.12 | −0.68 | −0.68 | 84% / 11% |
+| PPO (3 seeds) | **−0.16 ± 0.06** | −1.32 | −0.73 | 88% / 9% |
+| World-model planner drives, never asks | −1.12 ± 0.15 | −1.18 | −1.20 | 74% / 22% |
+
+![Return vs. request cost](docs/fig_return_vs_cost.png)
+
+What this says:
+- When asking is free, PPO is the best policy short of the oracle. But asking at random at the
+  same rate is about as good, so most of the gain comes from asking often, not from picking who.
+- At a small price (0.05), PPO keeps asking and does worse than never asking. The one-step rule
+  correctly stops. From cost 0.1 up, every cost-aware policy ends up close to never asking.
+- Once asking costs anything, the best policy short of the oracle is the bold driver that never
+  asks. The askers are built on the cautious driver, which loses time waiting; asking buys back
+  safety but not enough to pay for the bits.
+- **Timing.** The one-step rule asks right before committing to the turn: 71% of its requests
+  come within 2 s of the commit, vs. 34% if the same requests were spread evenly over the wait.
+  That's partly built in, since it only asks when an answer could let the driver go, and the
+  driver goes as soon as a clear reply lands. PPO shows no timing at cost 0 (28% vs. 28%) and a
+  little at 0.05 (37% vs. 25%).
+
+![When requests are made, relative to committing](docs/fig_request_timing.png)
+
+## Trained models and data
+
+- World model: `runs/wm/wm_{0,1,2}.pt`. PPO request policies: `runs/ppo/seed{0,1,2}.pt` (+ training logs).
+- Driving data for the world model: `runs/data/shard_*.npz` (3,000 episodes, `lwta/data.py` loads it).
+- Raw evaluation records (every episode): `runs/eval/final_*.json`, `runs/eval/timing_*.json`.
+
 ## Quick start
 
 ```bash
@@ -41,16 +98,26 @@ python scripts/ladder.py 200 0.1     # hand-written baselines: the worth-learnin
 python scripts/demo.py               # render an episode to out/demo.gif
 python scripts/collect.py 3000       # driving data for the world model, to runs/data/
 python scripts/check_data.py         # replay saved episodes to check the data
+python scripts/train_wm.py 0 20      # train world-model copy 0 (repeat with 1 and 2)
+python scripts/eval_wm.py            # check the world model's predictions
+python scripts/train_ppo.py seed0 200 0   # train a PPO request policy (seed 0)
+python scripts/sweep.py 1000         # final evaluation over 6 cost levels (~1 hour on 32 cores)
+python scripts/report.py             # tables and figures to docs/
 ```
 
 ## Layout
 
 ```
-lwta/road.py       two-lane intersection network
-lwta/env.py        BlindTurn environment
-lwta/geometry.py   vectorized line-of-sight
-lwta/policies.py   hand-written baselines (never ask, rule, free full information)
-lwta/render.py     top-down renderer with blind-spot and request overlays
-lwta/data.py       recording, saving and loading driving data
-scripts/           experiments
+lwta/road.py         two-lane intersection network
+lwta/env.py          BlindTurn environment
+lwta/geometry.py     vectorized line-of-sight
+lwta/policies.py     hand-written baselines and the informed driver
+lwta/render.py       top-down renderer with blind-spot and request overlays
+lwta/data.py         recording, saving and loading driving data
+lwta/world_model.py  recurrent world model
+lwta/planner.py      planner over the world model, one-step rule, agents that ask
+lwta/ppo.py          PPO request policy and rollout workers
+scripts/             experiments
+docs/DECISIONS.md    design decisions, tradeoffs and failed attempts
+docs/RESULTS.md      final tables
 ```

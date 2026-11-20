@@ -216,7 +216,7 @@ class BlindTurnEnv(gym.Env):
         self.messages = {s: None for s in SLOTS}
         self.pending: list[tuple[int, str]] = []
         self.known_vid: int | None = None
-        self.log = {"requests": 0, "bits": 0, "cost": 0.0, "by_target": dict.fromkeys(REQUESTS[1:], 0),
+        self.log = {"requests": 0, "bits": 0, "paid": 0.0, "by_target": dict.fromkeys(REQUESTS[1:], 0),
                     "request_times": []}
         self.last_requests: list[tuple[str, bool]] = []
 
@@ -471,7 +471,7 @@ class BlindTurnEnv(gym.Env):
         self.log["request_times"].append((self.time, target, self.ego_progress()))
         self.log["bits"] += bits
         cost = self.cost * bits / 100.0
-        self.log["cost"] += cost
+        self.log["paid"] += cost
         valid = not (target == "car" and self.known_vid is None)
         if valid and not any(p[1] == target for p in self.pending):
             self.pending.append((self.steps + self.delay, target))
@@ -489,7 +489,7 @@ class BlindTurnEnv(gym.Env):
                 bits = self.config["payload_bits"][SLOT_OF[target]]
                 self.log["bits"] += bits
                 cost += self.cost * bits / 100.0
-                self.log["cost"] += self.cost * bits / 100.0
+                self.log["paid"] += self.cost * bits / 100.0
                 reply.update(age=0, target=target)
                 self.messages[SLOT_OF[target]] = reply
         self.pending = still

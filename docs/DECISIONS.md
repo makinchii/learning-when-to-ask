@@ -2,6 +2,30 @@
 
 Newest first.
 
+## 2026-11-19: How the final evaluation is run
+- **Context:** the plan was 6 cost levels × 5 seeds × 1,000 new episodes for every policy. Some
+  policies are slow (the world-model filter runs every step), and the sweep had to fit in an hour.
+- **Options:** run everything at every cost; split policies by whether their actions depend on
+  the cost.
+- **Choice:** policies that ignore the cost (never ask, the rules, ask everyone, truck only, the
+  oracle) run once at cost 0 on test seeds 100,000+, and their return at each cost is recomputed
+  exactly as driving return − cost × bits / 100. Cost-aware ones (one-step rule, PPO, the planner)
+  run at every cost on the same seeds. PPO has 3 training seeds, not 5. The random baseline asks
+  with a fixed chance per step set to PPO's measured request rate at that cost, so its request
+  count matches PPO's roughly, not exactly bit for bit. PPO is evaluated by sampling, as trained.
+- **Why:** same seeds everywhere make rows comparable; recomputing is exact for policies whose
+  actions don't change with the cost, and it cut the sweep about in half.
+- **Cost:** 3 seeds give a weak seed spread. Matched rate, not matched bits: random's bits are
+  within ~10% of PPO's at costs 0–0.2.
+- **Two bugs caught after the sweep:** (1) each episode's saved `cost` was the total request cost
+  paid, not the cost level (the env's log overwrote the field), so the first report mixed rows
+  up. Renamed the log field to `paid`; the report now reads the level from the file name. Data
+  shards from `collect.py` have the same wrong `cost` field; the level is still in every
+  observation vector. (2) "Commit" was the first step past the stop line, which creeping also
+  triggers (one episode "committed" at 1.8 s and arrived at 27 s). Redefined as the start of the
+  last unbroken run of "go" and re-ran the askers at costs 0 and 0.05 for the timing table.
+- **Hindsight:**
+
 ## 2026-11-19: PPO request policy: gate it like the rule, one-hot cost, more exploration
 - **Context:** the first PPO run (3 seeds, ~850k steps each, mixed costs) collapsed to never
   asking by iteration ~50 in every seed (ask rate ~0%, return -0.6 = never ask). The one-step
@@ -20,7 +44,15 @@ Newest first.
   is why (2) and (3) were added.
 - **Cost:** three changes at once, so I can't say which one mattered. The gate is a hand-written
   prior on *when* asking can matter, so "PPO learns when to ask" is only within the waiting phase.
-- **Hindsight:**
+- **Hindsight:** the collapse is fixed, but the result is mixed (1,000 test episodes per cost).
+  At cost 0 PPO is the best non-oracle policy (−0.16 vs −0.40 for the one-step rule, −0.68 never
+  ask), but random asking at the same rate gets −0.22, within the error bars. So most of the
+  gain is from asking often, not from picking who. At cost 0.05 PPO still asks ~13 times per
+  episode and ends at −1.32, worse than never asking (−0.68); the one-step rule correctly stops.
+  From cost 0.1 up PPO and never-ask tie. One policy over all costs didn't learn to stop asking
+  at a small nonzero price. Next try would be one policy per cost, or more training at 0.05.
+  Timing: PPO's requests are no closer to the commit than evenly spread ones (28% within 2 s
+  vs. 28%); the one-step rule's are (71% vs. 34%).
 
 ## 2026-11-19: Planner gate failed: hand-written driver drives, world model decides asking
 - **Context:** the Nov 19 plan kept the world-model planner as the driver, with a gate: drop to
