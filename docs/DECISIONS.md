@@ -22,7 +22,16 @@ Newest first.
 - **Cost:** not fully blind: I'd already seen PPO lose at 0.05. The paper has to say the grid
   was added after the first sweep. The world-model planner is left out of this sweep (it
   failed its gate and is slow).
-- **Hindsight:**
+- **Hindsight (Nov 20, after the one run):** **fail**, 0 of 3 costs. PPO minus truck-only:
+  −0.09 ± 0.11 at 0.01, −0.32 ± 0.11 at 0.02, −0.38 ± 0.11 at 0.03. One thing did change: PPO
+  now beats random asking at its own rate at every cost (+0.14, +0.15, +0.18, all intervals
+  above 0), so it learned something about *who* to ask, which the first sweep couldn't show.
+  It loses because it asks too often (18–24 requests vs. truck-only's 4.3), and its requests
+  are no closer to the commit than evenly spread ones (29% vs. 29% within 2 s). The one-step
+  rule does time its asks (54–58% vs. 10–19%) but asks too rarely to gain. The best non-oracle
+  policy across 0.005–0.03 is "ask the truck when its reply is stale", a one-line rule. That
+  points at the scenario: one neighbor (the truck) is the obvious best source, so "which
+  neighbor" has little to learn.
 
 ## 2026-11-19: How the final evaluation is run
 - **Context:** the plan was 6 cost levels × 5 seeds × 1,000 new episodes for every policy. Some

@@ -84,11 +84,37 @@ What this says:
 
 ![When requests are made, relative to committing](docs/fig_request_timing.png)
 
+### Second cost grid: where some asking pays off
+
+Most of the first grid sits above ~0.05, where even the best simple asker can't pay for its
+questions, so "never ask" wins by default. A second grid (0–0.05) was chosen from that
+break-even point, with PPO retrained on it and a pass/fail rule written down before running it
+once ([`docs/DECISIONS.md`](docs/DECISIONS.md)). Full tables: [`docs/RESULTS_fine.md`](docs/RESULTS_fine.md).
+
+| Policy | Cost 0.01 | Cost 0.02 | Cost 0.03 |
+|---|---|---|---|
+| Truck only | **−0.39** | **−0.46** | **−0.52** |
+| Never ask, bold | −0.49 | −0.49 | −0.49 |
+| PPO (3 seeds) | −0.48 | −0.77 | −0.90 |
+| Random, same request rate as PPO | −0.61 | −0.92 | −1.08 |
+| One-step world-model rule | −0.65 | −0.67 | −0.68 |
+| Never ask, cautious | −0.68 | −0.68 | −0.68 |
+
+- **PPO fails the check:** it loses to truck-only at all three costs (by 0.09, 0.32, 0.38).
+- It does beat random asking at the same rate everywhere (+0.14 to +0.18, intervals above 0),
+  so it learned something about who to ask. It still asks far too often (18–24 requests vs. 4.3).
+- Its requests aren't timed: 29% land within 2 s of committing, the same as evenly spread ones.
+- A one-line rule, "ask the truck when its reply is stale", is the best policy short of the oracle
+  in this range. The scenario has one obviously best neighbor, so there is little to learn
+  about which one to ask.
+
+![Return vs. request cost, second grid](docs/fig_return_vs_cost_fine.png)
+
 ## Trained models and data
 
-- World model: `runs/wm/wm_{0,1,2}.pt`. PPO request policies: `runs/ppo/seed{0,1,2}.pt` (+ training logs).
+- World model: `runs/wm/wm_{0,1,2}.pt`. PPO request policies: `runs/ppo/seed{0,1,2}.pt` (first grid) and `runs/ppo/fine{0,1,2}.pt` (second grid), with training logs.
 - Driving data for the world model: `runs/data/shard_*.npz` (3,000 episodes, `lwta/data.py` loads it).
-- Raw evaluation records (every episode): `runs/eval/final_*.json`, `runs/eval/timing_*.json`.
+- Raw evaluation records (every episode): `runs/eval/final_*.json`, `runs/eval/timing_*.json`, `runs/eval/fine_*.json`.
 
 ## Quick start
 
@@ -102,6 +128,9 @@ python scripts/train_wm.py 0 20      # train world-model copy 0 (repeat with 1 a
 python scripts/eval_wm.py            # check the world model's predictions
 python scripts/train_ppo.py seed0 200 0   # train a PPO request policy (seed 0)
 python scripts/sweep.py 1000         # final evaluation over 6 cost levels (~1 hour on 32 cores)
+python scripts/train_ppo.py fine0 200 0 fine   # PPO on the second cost grid
+python scripts/sweep.py 1000 fine    # second-grid evaluation
+python scripts/report.py fine        # its tables, figures and pass/fail check
 python scripts/report.py             # tables and figures to docs/
 ```
 

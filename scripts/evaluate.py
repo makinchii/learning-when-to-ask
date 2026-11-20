@@ -66,6 +66,9 @@ def run(args):
     torch.manual_seed(seeds[0])         # sampled request policies are reproducible
     env = BlindTurnEnv({} if cost is None else {"cost": cost})
     agent = make_agent(name, seeds[0])
+    levels = getattr(getattr(agent, "request_fn", None), "levels", None)
+    if levels:                          # PPO's one-hot cost code uses the grid it was trained on
+        env.config["cost_levels"] = levels
     return [dict(episode(env, agent, s), policy=name) for s in seeds]
 
 

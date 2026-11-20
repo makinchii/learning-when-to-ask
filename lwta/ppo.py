@@ -16,11 +16,14 @@ from .policies import InformedDriver
 from .world_model import HID
 
 N_FEAT = HID + 38 + 6          # world-model state, observation vector, one-hot cost level
+GRIDS = {"wide": (0.0, 0.05, 0.1, 0.2, 0.5, 1.0),      # first sweep
+         "fine": (0.0, 0.005, 0.01, 0.02, 0.03, 0.05)}  # second sweep, where some asking pays
 
 
 class RequestNet(nn.Module):
-    def __init__(self):
+    def __init__(self, levels=GRIDS["wide"]):
         super().__init__()
+        self.register_buffer("levels", torch.tensor(levels))   # cost grid it's trained on (one-hot code)
         self.body = nn.Sequential(nn.Linear(N_FEAT, 128), nn.Tanh(), nn.Linear(128, 128), nn.Tanh())
         self.pi = nn.Linear(128, 6)
         self.v = nn.Linear(128, 1)
@@ -35,8 +38,10 @@ class RequestNet(nn.Module):
 
 
 def load_request_fn(path: str):
+    state = torch.load(path)
+    state.setdefault("levels", torch.tensor(GRIDS["wide"]))   # checkpoints from before the grid was saved
     net = RequestNet()
-    net.load_state_dict(torch.load(path))
+    net.load_state_dict(state)
     net.eval()
 
     @torch.no_grad()
@@ -44,6 +49,7 @@ def load_request_fn(path: str):
         # sample, as in training: the policy asks on ~10-20% of waiting steps, so argmax would never ask
         logits = net(torch.from_numpy(feat).float())[0]
         return int(torch.distributions.Categorical(logits=logits).sample())
+    fn.levels = net.levels.tolist()
     return fn
 
 
@@ -51,9 +57,9 @@ def load_request_fn(path: str):
 _W = {}
 
 
-def _init_worker():
+def _init_worker(levels=GRIDS["wide"]):
     torch.set_num_threads(1)
-    _W["env"] = BlindTurnEnv()
+    _W["env"] = BlindTurnEnv({"cost_levels": list(levels)})
     _W["planner"] = Planner()
     _W["driver"] = InformedDriver()
 

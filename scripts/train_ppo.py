@@ -3,7 +3,7 @@
 The policy only chooses while the driver is waiting (not committed, lane not known clear);
 other steps are forced to "no request" but still count for the value targets.
 
-Usage: python scripts/train_ppo.py <run_name> [iterations] [seed]
+Usage: python scripts/train_ppo.py <run_name> [iterations] [seed] [wide|fine]
 """
 
 import json
@@ -16,7 +16,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, ".")
-from lwta.ppo import RequestNet, _init_worker, collect, gae  # noqa: E402
+from lwta.ppo import GRIDS, RequestNet, _init_worker, collect, gae  # noqa: E402
 
 WORKERS, STEPS = 8, 512
 EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 512, 0.2, 0.03, 3e-4
@@ -27,13 +27,14 @@ def main():
     name = sys.argv[1]
     iters = int(sys.argv[2]) if len(sys.argv) > 2 else 150
     seed = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+    levels = GRIDS[sys.argv[4] if len(sys.argv) > 4 else "wide"]
     torch.manual_seed(seed)
     torch.set_num_threads(4)
     os.makedirs("runs/ppo", exist_ok=True)
-    net = RequestNet()
+    net = RequestNet(levels)
     opt = torch.optim.Adam(net.parameters(), lr=LR)
     log = []
-    with mp.Pool(WORKERS, initializer=_init_worker) as pool:
+    with mp.Pool(WORKERS, initializer=_init_worker, initargs=(levels,)) as pool:
         for it in range(iters):
             t0 = time.time()
             state = {k: v.clone() for k, v in net.state_dict().items()}

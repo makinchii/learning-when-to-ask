@@ -1,6 +1,6 @@
 # Results
 
-Made by `scripts/report.py` from the final sweep: 1,000 new episodes (seeds 100,000+) per policy and cost level. Return is the mean ± 95% interval.
+Made by `scripts/report.py wide`: 1,000 new episodes (seeds 100,000+) per policy and cost level. Return is the mean ± 95% interval.
 
 ### Cost 0.0
 

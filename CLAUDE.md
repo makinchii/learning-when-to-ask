@@ -58,10 +58,14 @@ failed attempts in `docs/DECISIONS.md`.
 - PPO (`lwta/ppo.py`, 3 seeds in `runs/ppo/`): best non-oracle at cost 0 (−0.16 vs −0.68 never
   ask), but random asking at the same rate is within error; over-asks at cost 0.05; ties
   never-ask from cost 0.1 up.
+- Second cost grid (0–0.05, pre-registered, Nov 20): PPO **fails** (loses to truck-only at
+  0.01–0.03) but beats random at its own rate; asks too often; no timing. Truck-only is best.
+  Points at the scenario: one neighbor is the obvious best source. Redesign is under discussion.
 
 ## Next steps
-1. Paper revision with the final numbers; slides for Dec 2 or Dec 7.
-2. Decide how to ship trained models and raw data (`runs/` is gitignored).
+1. Decide: redesign the scenario so neighbors differ, or write up the negative result.
+2. Paper revision with the final numbers; slides for Dec 2 or Dec 7.
+3. Decide how to ship trained models and raw data (`runs/` is gitignored).
 
 Extensions only if the base works (not part of Dec 1): network effects (loss, contention, pull vs.
 broadcast), neuromorphic inference (spiking request policy vs. MLP, energy from measured spike
