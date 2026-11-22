@@ -44,7 +44,11 @@ Newest first.
   can stop at the edge and see both streets without being in a lane. So looking costs only the
   stop, about 3 s or 0.15 per episode, and only when the road was clear anyway. That puts the
   information gap well under 0.30: B likely fails condition 1 too, not only condition 3.
-- **Hindsight:**
+- **Hindsight (Nov 22, after the run):** right verdict on condition 1, wrong size: the gap was
+  0.23, not 0.15. The stop is the small part; in heavy traffic the bigger loss is missing the
+  first gap and waiting for the next (gap 0.37 heavy, 0.09 light). The wreck fix mattered: the
+  full-information driver's timeouts fell from 8% to 4% on the dev seeds, with 0 wrecks in the
+  30,000 check episodes of the careful rules.
 
 ## 2026-11-22: New situation, first try: a city corner as a rough prototype
 - **Context:** the blind turn failed its check (Nov 20): one neighbor, the truck, was always the
@@ -88,7 +92,22 @@ Newest first.
 - **Prediction, written before building:** B passes "information is worth a lot" and "when
   matters" and fails "who matters". Both side streets are needed together, so "ask both" is the
   obvious rule and choosing who is worth about one message per episode.
-- **Hindsight:**
+- **Hindsight (Nov 22, after the one run):** **fail**, 3 of 4 conditions
+  (`docs/RESULTS_corner.md`). B is dropped without retuning; A gets the same check.
+  - *Looking is cheap.* From the edge the car sees both streets without being in a lane, so
+    full information is worth 0.23 per episode, under the 0.30 bar.
+  - *There is rarely anyone to ask.* A timed question got a reply 26% of the time. A clear road
+    is an empty road: on the dev seeds the road was truly clear in 182 of 400 episodes, a car
+    was in range to ask in 76 of those, and its answer was enough in 45. Most cars that can see
+    a side street are the ones coming down it (254, against 58 driving away). So asking let the
+    car roll through in 13% of episodes; full information did in 50%. Asking everyone for free
+    recovered 26% of the gap, not two thirds.
+  - *Who barely matters:* +0.01 to +0.03 over the best simple rule. *When does:* +0.03 ± 0.01
+    over asking 2 s earlier.
+  - *Predictions:* right on "who" and "when", wrong on "information is worth a lot", and
+    nothing I wrote saw the "rarely anyone to ask" failure coming.
+  - *Lesson for the next situation:* the neighbor who knows must not be the hazard itself, and
+    must still be around when the road is clear.
 
 ## 2026-11-22: The check that decides whether a new situation is good (written before building)
 - **Context:** my worry with any new situation is that it is "invented": tuned until the model
@@ -129,7 +148,11 @@ Newest first.
   blind turn, and a new road doesn't fix that. While building I can fix bugs on dev seeds 0–399
   but can't change a number in these two entries; if I do, it gets its own entry and the extra
   run is reported.
-- **Hindsight:**
+- **Hindsight (Nov 22, first use, on the city corner):** held up. It rejected B in one run, in
+  about half a day, for reasons that make sense, and no number in it was touched. One flaw in
+  the wording: condition 2 is called "the driver uses answers", but it also fails when there
+  are no answers to use, which is what happened. It stays as written for A; if I split it into
+  "answers exist" and "the driver uses them", that is a new entry before A is built.
 
 ## 2026-11-19: Second cost grid where asking can pay off (written before training or running it)
 - **Context:** in the first sweep PPO tied random asking at every cost. The baselines alone show
