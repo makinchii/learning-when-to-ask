@@ -2,6 +2,50 @@
 
 Newest first.
 
+## 2026-11-22: Exit queue: details pinned before the real run, and what changed on the dev seeds
+- **Context:** building the exit queue showed gaps the entry below left open. I also ran the
+  dev seeds (0–399) four times while fixing my own rules, and the reading on them went from
+  fail to pass. That history belongs on the record before the real run.
+- **Options:** run the real check and mention none of it; or freeze the code, write everything
+  down, then run.
+- **Choice:** freeze and write it down. Pinned details:
+  - *The queue is a line of cars.* They follow each other with the formula HighwayEnv uses, but
+    steering is not simulated: moving over takes a fixed 3 s (4 m sideways at walking pace).
+    Steering into a crawling queue with only three speeds made the outcome depend on my
+    steering code.
+  - *A promise:* the car starts making room at once, and the 5 s count from when the gap is
+    wide enough. Making room is physical: the car stops and the one ahead pulls away, so in the
+    slowest queue it takes up to 9 s.
+  - *Testing:* the signal counts while I am beside a gap at 2.5 m/s or less. A rule gives up on
+    a driver after watching it for 2.2 s.
+  - *Forcing:* steering into a gap that is not open is a crash unless that driver is willing.
+  - *Questions:* nine slots, the car behind the gap beside me and the next eight ahead, within
+    70 m. An unconnected car never answers and the header is still paid.
+  - *"Traffic levels"* in conditions 1 and 3 become three bands of queue speed.
+  - *Rules:* one more never-ask rule, "test the roomiest gap first", which uses the hint. Every
+    asking rule drives like the best never-ask rule, skips cars that said no and goes to one
+    that said yes. The cheating rule knows what each connected car would answer and asks only
+    the one it will use; it knows nothing about cars that cannot answer.
+- **What I changed between dev runs,** each for a reason, none touching a number below:
+  1. The asking rules drove like the weaker tester; they now drive like the better one.
+  2. The cheating rule asked so late that a copy asking earlier beat it; it now aims for the
+     middle of the 5 s.
+  3. The cheating rule used the intentions of drivers who cannot answer, which no question
+     could tell it. Cutting that took "who matters" from about +0.4 to about +0.25.
+  4. Askers now ask a car again if its promise ran out, and stop asking once one said yes.
+  5. Every simple asking rule got a "timed" twin, as in the corner check, and condition 2 uses
+     the better "everyone" rule, as there.
+
+  Condition 2 on the dev seeds read 60%, 60%, 65%, then 68% against a bar of 67%. Changes 4
+  and 5 are what carried it over.
+- **Why:** a rule that wastes its own answers, or a cheating rule that knows too much, makes
+  the check measure my code and not the situation. The turn check failed partly for that.
+- **Cost:** this is the weak point of whatever the real run says. Condition 2 crossed its bar
+  through rule changes made while I could see dev numbers. Each is defensible alone; together
+  they are the pattern I set out to avoid. The real run uses seeds nothing has touched and the
+  code is frozen, but a pass by a hair on condition 2 means "at the bar", not "clear".
+- **Hindsight:**
+
 ## 2026-11-22: Third situation: getting into a backed-up exit lane (numbers fixed before building)
 - **Context:** the corner, passing a truck and the blind turn all ended the same way. Asking
   pays when one well-placed bystander is reliably there, and then who to ask is trivial. When
