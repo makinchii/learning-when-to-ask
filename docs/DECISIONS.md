@@ -44,7 +44,10 @@ Newest first.
   through rule changes made while I could see dev numbers. Each is defensible alone; together
   they are the pattern I set out to avoid. The real run uses seeds nothing has touched and the
   code is frozen, but a pass by a hair on condition 2 means "at the bar", not "clear".
-- **Hindsight:**
+- **Hindsight (Nov 22, after the run):** on new seeds condition 2 came out at 65%, not the 68%
+  the dev seeds showed after my changes. Part of that dev reading was me fitting 400 episodes.
+  Writing the history down first is what makes the 65% believable, and it is why the result
+  below is recorded as a fail and not argued into a pass.
 
 ## 2026-11-22: Third situation: getting into a backed-up exit lane (numbers fixed before building)
 - **Context:** the corner, passing a truck and the blind turn all ended the same way. Asking
@@ -96,7 +99,21 @@ Newest first.
   wasted questions, +0.1 to +0.2 (pass). When matters only because of the 5 s promise (pass
   if it binds). The honest hint-only rule gains about half of what the cheating rule does. My
   last arithmetic prediction of this kind (the turn screen) was badly off, so this is weak.
-- **Hindsight:**
+- **Hindsight (Nov 22, after the one run):** **fail by the written rule, 3 of 4**
+  (`docs/RESULTS_exit.md`). The closest of the five situations by a wide margin.
+  - *Passed:* information is worth +0.75 ± 0.04, the same in every speed band. Who matters:
+    the cheating rule beats the best simple rule by +0.23, +0.35 and +0.39 (± 0.02 to 0.04),
+    with its questions spread over positions (largest share 24%). When matters: +0.03 ± 0.01.
+  - *Failed:* asking everyone for free recovers 65% against two thirds. Resampling the episodes
+    puts it between 62% and 68%, so it sits at the bar, on the low side.
+  - *The arithmetic* called three of four and overstated condition 2.
+  - *Not predicted:* a simple rule that asks fewer cars (roomiest first, timed) recovers more
+    for free (68%) than asking everyone, because promises asked for too early run out. And my
+    own hint-only who-aware rule does not beat the simple rules at all (−0.15 to −0.03). So
+    the +0.23 to +0.39 is room a learner would have to find for itself; I have not shown it
+    can be reached without knowing the answers in advance.
+  - *Still true:* the promise, the hint and the crawl speed are my inventions, and almost all
+    the stakes are seconds and a missed exit.
 
 ## 2026-11-22: Real check for the blind turn with the truck connected half the time
 - **Context:** screening on 400 dev seeds with throwaway code showed the blind turn is better
