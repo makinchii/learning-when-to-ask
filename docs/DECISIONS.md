@@ -2,6 +2,38 @@
 
 Newest first.
 
+## 2026-11-22: The learner on the exit lane, and its pass/fail (written before any training)
+- **Context:** the exit lane goes forward as "3 of 4". The check only showed room for a rule
+  that knows answers in advance. The real question is whether a trained policy beats the best
+  simple rule.
+- **Options:** (1) learn only who to ask, with the hand-written driver driving; (2) learn
+  driving and asking together; (3) bring the world model in as the policy's input.
+- **Choice:** 2. One PPO policy picks both the drive action (stop, creep, go, move over) and the
+  question (none, or one of nine cars) every step. Input: the 67-number observation plus the
+  cost level as a one-hot code. No world model. Three training seeds, one fixed budget, costs
+  0 and the three from the check (0.029, 0.058, 0.086). Settings may be adjusted on training
+  and dev seeds only; test seeds 500,000+ are run once, 2,000 episodes per cost.
+- **Pass/fail, fixed now.** At a cost, the learner passes if the 95% interval of the paired
+  difference (mean of the three seeds minus the baseline, same test episodes) is above 0
+  against both:
+  - *the best hand-written rule at that cost*, asking or not; and
+  - *the same learner trained with asking switched off*, so a win has to come from asking and
+    not just from driving better than my rules.
+
+  It passes overall at 2 of the 3 nonzero costs. Reported, not pass/fail: cost 0, how many
+  questions it asks, who it asks, when, and how often it forces a gap.
+- **Why:** learning to drive too is the fuller test, and it removes my hand-written driver as
+  the bottleneck, which is what sank the blind turn. The second baseline is needed because of
+  that same choice: a learned driver could beat my rules without ever asking.
+- **Cost:** a bigger learning problem. Moving over into a closed gap is a crash 70% of the time,
+  so early training will crash a lot, and PPO collapsed or over-asked on the blind turn. Two
+  policies to train per seed, not one. Without the world model this departs from the original
+  pitch. If it fails, I go back to searching for a situation.
+- **Prediction:** the driving part is learnable. Whether it asks well is a coin flip: beating
+  "roomiest first, timed" needs it to time questions against the 5 s promise, which my own
+  honest rule did not manage.
+- **Hindsight:**
+
 ## 2026-11-22: Take the exit lane forward, with caution
 - **Context:** the backed-up exit lane failed its check by the written rule: 3 of 4, with
   "asking everyone recovers the gap" at 65% against two thirds. Four earlier situations failed
