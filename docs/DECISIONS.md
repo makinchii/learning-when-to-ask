@@ -2,6 +2,29 @@
 
 Newest first.
 
+## 2026-11-22: Build the learned parts on the second version of the turn lane
+- **Context:** two lanes scored 3 of 4 on my check: the first exit lane (missing the exit is the
+  stake, tight intervals) and the second version (my real turn: join the back early or cut in
+  at the window, with the delay I cause others as the cost of waiting; wider intervals).
+- **Options:** the first exit lane; the second version; keep redesigning.
+- **Choice:** the second version. The assignment's structure, one part at a time, each gated:
+  1. log episodes from the hand-written rules with some random actions mixed in;
+  2. train a world model on them (observation, action and any answer in; next observation,
+     reward and how the episode ends out);
+  3. a planner that tries action sequences in the model and takes the best first step. Gate: it
+     must drive about as well as the best hand-written never-ask rule before anything is built
+     on it. If it does not, the hand-written driver drives and the model only informs requests,
+     as on the blind turn;
+  4. an RL request policy, compared with the assignment's baselines: no communication, full
+     communication, random requests, and the planning-value score.
+- **Why:** it is the road I drive, and the cost of waiting comes from what I see there. The
+  redesigning has to stop somewhere, and nothing has been trained on any version yet.
+- **Cost:** noisier than the first lane, so every evaluation needs 2,000 episodes or more; 400
+  misled me twice. More invented behavior. "When to ask" does not matter in it, so the question
+  it can answer is who to ask and whether it is worth the price. The planner failed its gate on
+  the blind turn and may again.
+- **Hindsight:**
+
 ## 2026-11-22: Turn lane, second version: waiting is not free, and gaps do not open for everyone
 - **Context:** a 60-episode smoke test of the second version showed that driving to the window
   and waiting always works (60 of 60, about 90 s) without asking anyone. When the queue moves
