@@ -26,7 +26,14 @@ Newest first.
 - **Cost:** three more behaviors of my own design, though each matches what I see daily. The
   2.5 m/s match is a round number. If these make the window too costly, joining the back wins
   every time and there is again nothing to ask.
-- **Hindsight:**
+- **Hindsight (Nov 22, dev seeds only, 400 episodes, no real run):** waiting now costs
+  something (about 30 s of other people's time per episode at the window), but asking still has
+  no job. The window gets me in every time without a question (−4.90), joining the back is far
+  worse (−7.61), knowing everything saves only +0.35 ± 0.61, and asking everyone saves nothing
+  (−4.95). Finding a willing driver by signalling takes a few seconds, and with drivers changing
+  their minds an answer is not worth much more than a look. I did not run the real check: on
+  these numbers it cannot pass, and the first exit lane with answers that only inform (3 of 4)
+  remains the better base. The second version stays in the repo as an attempt.
 
 ## 2026-11-22: Exit lane, second version: my real right turn, with the back of the line as the safe choice
 - **Context:** with replies that only inform, the exit lane kept "who to ask" but lost "when",

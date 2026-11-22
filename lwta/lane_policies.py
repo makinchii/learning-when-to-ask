@@ -18,7 +18,7 @@ MAX_DELAY = 7            # reply delay honest rules allow for, in steps
 TRUST = 25               # steps an answer is believed for (5 s): drivers reconsider
 EARLY = 10               # "2 s earlier", in steps
 LOOK_AHEAD = 4
-PLAN = "choose"          # what the asking rules do about the early option; set from the dev seeds
+PLAN = "window"          # the asking rules drive to the window, like the best never-ask rule on the dev seeds
 
 
 def centre(env: LaneEnv, i: int) -> float:
@@ -131,7 +131,7 @@ class Driver:
             return MOVE                                   # join the back, right after the signal
         if env.legal() and env.x_e >= w0:
             i = env.beside()
-            if i is None or env.is_open(i) or self.force:
+            if i is None or env.can_enter(i) or self.force:
                 return MOVE
         aim = w1 - 3.0                                    # nothing to go for: wait at the end of the window
         if self.target is not None:
@@ -183,7 +183,8 @@ def run_episode(env: LaneEnv, rule, seed: int) -> dict:
         done = term or trunc
     return {"seed": seed, "return": ret, "reason": info["reason"], "time": info["time"], "steps": steps,
             "requests": info["requests"], "replies": info["replies"], "bits": info["bits"],
-            "by_slot": info["by_slot"], "cars": info["cars"], "entered": info["entered"], "asked": asked}
+            "by_slot": info["by_slot"], "cars": info["cars"], "entered": info["entered"], "asked": asked,
+            "density": info["density"], "caused": info["caused"]}
 
 
 def run_rule(env: LaneEnv, name: str, seed: int, p: float = 0.0) -> dict:

@@ -49,6 +49,8 @@ LANE_CONFIG = {
     "notice": 1.5, "hold": 5.0, "range": 70.0, "need": 7.0, "move_over": 3.0,
     "header": 100, "payload": 64,
     "detour": (120.0, 180.0), "crash": 100.0, "duration": 400.0,
+    "leave_rate": 0.5,              # held-up cars get going again at one per 2 s
+    "match": 2.5,                   # moving over needs the ego within this speed of the car ahead of the gap [m/s]
 }
 
 LENGTH, STANDSTILL = 5.0, 7.0
@@ -69,7 +71,7 @@ class LaneEnv(gym.Env):
     def __init__(self, config: dict | None = None):
         self.config = {k: copy.deepcopy(DEFAULT_CONFIG[k]) for k in
                        ("policy_frequency", "simulation_frequency", "p_yield", "delay_steps", "cost_levels",
-                        "cost", "rewards")}
+                        "cost", "rewards", "densities")}
         self.config["p_connected"] = DEFAULT_CONFIG["p_cross_connected"]
         self.config.update(LANE_CONFIG)
         if config:
@@ -85,6 +87,12 @@ class LaneEnv(gym.Env):
         self.cost = c["cost"] if c["cost"] is not None else float(rng.choice(c["cost_levels"]))
         self.delay = int(rng.integers(c["delay_steps"][0], c["delay_steps"][1] + 1))
         self.flow = float(rng.uniform(*c["flow"]))
+        names = list(c["densities"])
+        self.density = names[rng.choice(len(names))]
+        self.behind_rate = c["densities"][self.density]["oncoming_rate"]   # cars per second in the faster lane
+        self.held = 0.0                               # cars the ego is holding up right now
+        self.caused = 0.0                             # seconds of other people's time it has cost so far
+        self.pay_leaving = False
         self.detour = float(rng.uniform(*c["detour"]))
         n = int(rng.integers(c["queue"][0], c["queue"][1] + 1)) + 1     # + car 0, already through the turn
         self.willing = rng.uniform(size=n) < c["p_yield"]
@@ -101,6 +109,7 @@ class LaneEnv(gym.Env):
         self.v[0] = self.flow
         self.opening = np.zeros(n, bool)
         self.open_at = np.full(n, np.nan)
+        self.closing_until = np.zeros(n)              # unwilling drivers who saw the signal close up until then
         self.blocked_until = float(rng.uniform(0.0, c["pedestrian_stop"][1]))   # it starts held up
         self.front = 1
         self.time, self.steps = 0.0, 0
@@ -129,6 +138,10 @@ class LaneEnv(gym.Env):
     def is_open(self, i: int) -> bool:
         return self.gap(i) >= self.open_cc
 
+    def can_enter(self, i) -> bool:
+        """An open gap whose speed the ego is close enough to for moving over."""
+        return self.is_open(i) and abs(self.v_e - float(self.v[i - 1])) <= self.config["match"]
+
     def clear(self) -> bool:
         """Nobody behind the ego in the turn lane: it can move over without anyone's help."""
         return self.beside() is None
@@ -155,7 +168,9 @@ class LaneEnv(gym.Env):
         crashed = False
         if drive == MOVE and self.legal() and self.moving is None:
             i = self.beside()
-            if i is not None and not self.is_open(i) and not self.willing[i]:
+            if i is not None and self.is_open(i) and not self.can_enter(i):
+                pass                                  # the gap is going by at the wrong speed: nothing happens
+            elif i is not None and not self.is_open(i) and not self.willing[i]:
                 crashed = True
             else:
                 if i is not None:
@@ -169,6 +184,7 @@ class LaneEnv(gym.Env):
                 break
             self._queue(dt)
             self._ego(dt, DRIVE_SPEED[min(drive, 2)])
+            reward -= self._behind(dt)
             self.time += dt
         self.steps += 1
         self._signals()
@@ -177,6 +193,8 @@ class LaneEnv(gym.Env):
 
         terminated, truncated = False, False
         price = c["rewards"]["step"] * c["policy_frequency"]            # reward per second, negative
+        if crashed or (self.mode == "left" and self.moving is None and self.x_e > c["window"][1]):
+            reward -= self._behind(0.0, leaving=True)
         if crashed:
             reward -= c["crash"]
             terminated, self.done_reason = True, "crash"
@@ -210,8 +228,8 @@ class LaneEnv(gym.Env):
         if self._held() and self.front < len(self.x) and not ego_first:
             lead_x[self.front - 1], lead_v[self.front - 1] = min(lead_x[self.front - 1], c["turn"] + 4.5), 0.0
         want_min = np.where(self.opening[1:], self.open_cc + 0.5, 0.0)
-        acc = idm(self.v[1:], lead_v, lead_x - self.x[1:], self.flow, self.acc[1:], self.brake[1:],
-                  self.time_gap[1:], want_min)
+        keeps = np.where(self.closing_until[1:] > self.time, 0.0, self.time_gap[1:])    # closing up: no time gap
+        acc = idm(self.v[1:], lead_v, lead_x - self.x[1:], self.flow, self.acc[1:], self.brake[1:], keeps, want_min)
         self.v[1:] = np.maximum(self.v[1:] + acc * dt, 0.0)
         self.v[0] = self.flow
         self.x += self.v * dt
@@ -235,6 +253,7 @@ class LaneEnv(gym.Env):
                 if self.leader < 1:
                     self.leader = None
                 self.mode, self.moving = "queue", None
+                self.pay_leaving = True
             return
         if self.mode == "queue":
             lx, lv = (np.inf, self.flow) if self.leader is None or self.leader < self.front else \
@@ -253,8 +272,11 @@ class LaneEnv(gym.Env):
         i = self.beside() if self.mode == "left" and self.moving is None and self.legal() and self.v_e <= SIGNAL_SPEED else None
         if i != self.beside_since[0]:
             self.beside_since = (i, self.time)
-        elif i is not None and self.willing[i] and self.time - self.beside_since[1] >= c["notice"]:
-            self.opening[i] = True
+        elif i is not None and self.time - self.beside_since[1] >= c["notice"]:
+            if self.willing[i]:
+                self.opening[i] = True
+            elif self.closing_until[i] <= self.time:
+                self.closing_until[i] = self.time + c["hold"]
         for j in np.flatnonzero(self.opening):
             if self.moving is not None and self.moving["car"] == j:
                 continue
@@ -265,6 +287,24 @@ class LaneEnv(gym.Env):
                 self.opening[j], self.open_at[j] = False, np.nan
                 if self.beside_since[0] == j:
                     self.beside_since = (j, self.time)
+
+    def _behind(self, dt: float, leaving: bool = False) -> float:
+        """Cost of the delay the ego causes cars behind it in the faster lane, at the price of its own time."""
+        c = self.config
+        price = -c["rewards"]["step"] * c["policy_frequency"]
+        out = self.held * dt
+        if leaving or self.pay_leaving:
+            self.pay_leaving = False
+            out += self.held ** 2 / (2 * (c["leave_rate"] - self.behind_rate))      # the time they need to clear
+            self.held = 0.0
+        elif self.mode == "left":
+            slow = max(1.0 - self.v_e / DRIVE_SPEED[2], 0.0)
+            if slow > 0.05:
+                self.held += self.behind_rate * slow * dt
+            else:
+                self.held = max(self.held - (c["leave_rate"] - self.behind_rate) * dt, 0.0)
+        self.caused += out
+        return price * out
 
     def _minds(self):
         """Drivers reconsider now and then; over time the share who would let the ego in stays the same."""
@@ -323,4 +363,5 @@ class LaneEnv(gym.Env):
 
     def _info(self) -> dict:
         return {"cars": len(self.x) - 1, "flow": self.flow, "detour": self.detour, "cost": self.cost,
+                "density": self.density, "caused": self.caused,
                 "delay": self.delay, "time": self.time, "reason": self.done_reason, **self.log}
