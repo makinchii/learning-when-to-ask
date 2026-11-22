@@ -2,6 +2,50 @@
 
 Newest first.
 
+## 2026-11-22: Corner prototype: details pinned down before the first run
+- **Context:** the two entries below left gaps that only showed up while writing the code. They
+  are fixed here, after a 12-episode smoke test that only checked the code runs and before the
+  dev seeds or the check, so they can't bend to a result.
+- **Options:** leave them as code-only choices; write them down first.
+- **Choice:** write them down.
+  - *Traffic:* the opposite approach carries the same kind of traffic as the side streets (same
+    rate, about 9 m/s, half connected). The blind turn's faster oncoming stream doesn't fit a
+    street with a yield sign.
+  - *Answers:* any car that is asked reports both side streets: how far it can see the lane is
+    empty, and the nearest car if it sees one. One reply is 64 bits, no noise. Nobody in that
+    street: the header is paid and no reply comes.
+  - *Driving:* every driver goes only if nothing can reach its path before it is clear, plus
+    1 s. A car that could be just beyond what is known is assumed to come at 12 m/s (cross
+    speed + 3 sd); answers are aged at that speed, with no fixed freshness cutoff. To look, the
+    driver stops with its nose at the edge of the cross road.
+  - *Simple rules:* each one runs in two versions: "when stale" (older than 2 s, as on the
+    blind turn) and "timed" (ask once, so the answer lands just before the last moment to
+    brake, allowing for the longest reply delay). The timed versions are added on purpose:
+    they are stronger, so the cheating rule can't win on timing alone. Random asking is
+    matched to the cheating rule's request rate.
+  - *Cheating rule:* copies the episode, tries each set of neighbors, and asks the smallest set
+    whose answers let the driver keep rolling; nobody if none would. Ties are broken at random.
+    "2 s earlier" is the same procedure with every question sent 10 steps sooner.
+  - *Reading the check:* condition 1 is the mean gap. Condition 2 uses the better "everyone"
+    rule. The cost formula uses whichever simple asking rule breaks even last. Inside a traffic
+    level, condition 3 means interval above 0 at 2 of 3 costs. The 30% and 70% connected runs
+    are 500 episodes each on seeds 210,000+ and 220,000+.
+- **Two bugs fixed on dev seeds 0–399, before the check run:** (1) cars on the opposite approach
+  drove into cross traffic and left wrecks that blocked the road, which caused most of the
+  8–14% timeouts in the first dev run. They now wait at the edge for a gap, the way the ego's
+  own cautious driver does (0 wrecks in 100 dev episodes after). (2) At the start of an episode
+  no car had already crossed, so cars driving away, which can see back down both streets, were
+  missing just when the ego needs to ask. Cars are now also placed on the way out. Both changes
+  make asking more useful, not less. Neither touches a number in the entries below.
+- **Why:** each is the plainest reading of the entries below, or makes the bar harder to clear.
+- **Cost:** more hand-written choices than those entries admitted. The driver's caution numbers
+  (1 s, 12 m/s) are mine and untested.
+- **Expectation, by arithmetic before any run:** with buildings 2.5–5 m behind the curb, the car
+  can stop at the edge and see both streets without being in a lane. So looking costs only the
+  stop, about 3 s or 0.15 per episode, and only when the road was clear anyway. That puts the
+  information gap well under 0.30: B likely fails condition 1 too, not only condition 3.
+- **Hindsight:**
+
 ## 2026-11-22: New situation, first try: a city corner as a rough prototype
 - **Context:** the blind turn failed its check (Nov 20): one neighbor, the truck, was always the
   best source, and the driver wasted good answers. Tweaks weren't enough, so I looked for a new
