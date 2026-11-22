@@ -26,7 +26,16 @@ Newest first.
 - **Prediction:** missing gets expensive, so information is worth much more than +0.75 and
   asking recovers more of it, because the best never-ask rule misses 17% of the time. Who
   matters should grow with it. Forcing drops out entirely.
-- **Hindsight:**
+- **Hindsight (Nov 22, after the one rerun):** **pass, 4 of 4** (`docs/RESULTS_exit_detour.md`,
+  2,000 episodes per rule, seeds 410,000+, rule code unchanged since `d987f7c`). Information
+  +1.70 ± 0.14. Asking everyone recovers 76%. The cheating rule beats the best simple rule by
+  +0.49, +0.76 and +0.86 (± 0.08 to 0.12), in every speed band, with no position above 22% of
+  its questions. When matters: +0.08 ± 0.03. The prediction held. What to keep in mind: this is
+  the second run on a situation I changed after seeing the first (which failed by two points,
+  and stays in `docs/RESULTS_exit.md`); the pass comes from missing the exit now costing 6 to 9
+  where it cost 1, which is my real detour but also exactly the kind of change that helps. And
+  the honest hint-only rule still does not beat the simple rules, so the room is still shown
+  only for a rule that knows the answers in advance. Training is the test of that.
 
 ## 2026-11-22: The learner on the exit lane, and its pass/fail (written before any training)
 - **Context:** the exit lane goes forward as "3 of 4". The check only showed room for a rule
