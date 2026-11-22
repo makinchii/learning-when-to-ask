@@ -2,6 +2,91 @@
 
 Newest first.
 
+## 2026-11-22: New situation, first try: a city corner as a rough prototype
+- **Context:** the blind turn failed its check (Nov 20): one neighbor, the truck, was always the
+  best source, and the driver wasted good answers. Tweaks weren't enough, so I looked for a new
+  situation. I want it recognizable from real driving, stable when settings change, and giving
+  learning a real job. My core complaint so far: nothing gave a learned policy a reason to beat
+  a simple rule.
+- **Options:** (A) passing a slow truck on a two-lane road: a pass needs roughly 500 m of clear
+  road, more than one vehicle's sensors cover, so no single neighbor can clear it; new road,
+  2–3 days. (B) a city corner where buildings hide both side streets: same road as now, about
+  half a day. (C) stopped traffic ahead on a three-lane highway: the stakes are mostly minutes,
+  and real cars broadcast that warning unasked. A highway merge was dropped: it needed a barrier
+  to hide things, and a turn signal already does the asking.
+- **Choice:** B first, as a rough runnable prototype judged by the check in the next entry.
+  Hand-written rules only, no training, new files; the blind turn stays as it is. If B fails,
+  it is dropped without retuning and A gets the same check. What B is:
+  - The same four-way intersection, with buildings on all four corners hiding both side streets.
+  - The car comes from the south at 8 m/s with a yield sign and goes straight across. If it
+    knows both side streets are clear it keeps rolling; otherwise it has to slow down and look.
+  - No truck. Helpers are whoever is around and connected: a car in the west street, a car in
+    the east street, a car waiting opposite (it sees both streets once it is near its own line).
+    Each answers with what it can see from where it is.
+  - Three prices, as before: slow down and look (time), roll through blind (risk), ask (bits
+    and a reply delay).
+- **Fixed before building:** every number the blind turn already uses stays: side-street traffic
+  at 0.04 / 0.08 / 0.12 cars per second per direction and about 9 m/s, half of all cars
+  connected, 30% of cross drivers inattentive, reply delay 0.6–1.4 s, 100 header + 64 payload
+  bits, 70 m witness range, rewards, 30 s limit. Two new numbers: buildings start 2.5–5 m back
+  from the curb, drawn per episode (downtown sidewalks are about 8–12 ft plus a frontage strip;
+  that figure is secondhand, to confirm on NACTO's sidewalk page before building), and the car
+  starts 40 m before the line.
+- **Why:** B is the cheapest to try and keeps the road my professor approved. A rule wins by
+  default unless three things hold: the cast changes every episode, one answer is not enough to
+  act, and there is a deadline. B has the second (both streets), the third (the last moment to
+  brake) and part of the first (no always-connected truck).
+- **Cost:** B is close to the blind-turn tweaks I had already passed on. US sign rules list a
+  restricted view as a reason for a stop sign, so a yield sign at a blind corner is the less
+  common version. I chose it because at a stop sign the car can sit and re-ask forever, which
+  is how "ask again when stale" won before. Going straight replaces the left turn (in this road
+  model a left turn only conflicts with one side street).
+- **Prediction, written before building:** B passes "information is worth a lot" and "when
+  matters" and fails "who matters". Both side streets are needed together, so "ask both" is the
+  obvious rule and choosing who is worth about one message per episode.
+- **Hindsight:**
+
+## 2026-11-22: The check that decides whether a new situation is good (written before building)
+- **Context:** my worry with any new situation is that it is "invented": tuned until the model
+  wins. On the blind turn the pass/fail rule was written only after the first sweep. This time
+  it comes before any code, and it uses hand-written rules only, so it measures the situation
+  and not the learner.
+- **Options:** (1) build, train PPO, see if it wins; (2) build rough versions of several
+  situations and keep the one with the best numbers; (3) one fixed check per candidate, run
+  once, pass or fail.
+- **Choice:** 3. 2,000 new episodes per rule on seeds 200,000+ (never used before), run once.
+  Every asking rule uses the same driver (the cautious driver plus trust in fresh answers).
+  Rules compared: never ask (bold and cautious), ask one fixed neighbor when its answer is
+  stale (one rule per neighbor), ask both side streets when stale, ask everyone when stale,
+  random asking at a matched rate, free full information, and a cheating rule that reads from
+  the simulator which one question, if any, would settle go or wait, and sends it so the answer
+  lands just before the last moment to brake. Differences are paired on the same episodes, with
+  a 95% interval.
+- **Pass needs all four:**
+  1. *Information is worth a lot.* Free full information beats the best never-ask rule by at
+     least 0.30 per episode.
+  2. *The driver uses answers.* Asking everyone for free recovers at least two thirds of that gap.
+  3. *Who matters.* The cheating rule beats the best simple rule, with the whole interval above
+     +0.05, at 2 of 3 costs. The costs come from a formula, not from me: 25%, 50% and 75% of
+     the cost at which the best simple asking rule stops beating never asking. And no one
+     neighbor gets more than 70% of the cheating rule's questions.
+  4. *When matters.* At the middle cost the cheating rule beats the same rule asking 2 s
+     earlier, interval above 0.
+
+  Conditions 1 and 3 must also hold (interval above 0) inside each traffic level, not only on
+  average. Reported but not pass/fail: 30% and 70% of cars connected, short vs. long reply delay.
+- **Why:** each bar is tied to what the blind turn showed. Its information gap was 0.60 and it
+  still failed, so 0.30 is a floor, not a target. Its driver recovered about half of the gap;
+  two thirds would have rejected it. One neighbor alone was its best rule; the 70% cap is aimed
+  at that. Costs by formula from the baselines keep me from moving the grid.
+- **Cost:** the margins (0.30, two thirds, 0.05, 70%, 2 s) are judgment calls, fixed here so
+  they can't drift. The cheating rule is a hand-written upper estimate, not the true best.
+  Passing says learning has room, not that PPO will find it: PPO asked 4–5x too often on the
+  blind turn, and a new road doesn't fix that. While building I can fix bugs on dev seeds 0–399
+  but can't change a number in these two entries; if I do, it gets its own entry and the extra
+  run is reported.
+- **Hindsight:**
+
 ## 2026-11-19: Second cost grid where asking can pay off (written before training or running it)
 - **Context:** in the first sweep PPO tied random asking at every cost. The baselines alone show
   why the grid can't tell them apart: truck-only gains 0.36 per episode over never asking with
