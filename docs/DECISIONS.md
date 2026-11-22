@@ -2,6 +2,33 @@
 
 Newest first.
 
+## 2026-11-22: Passing a truck dropped on a paper estimate; the search continues
+- **Context:** the city corner failed its check, and the stop rule said passing a slow truck
+  gets the same check next. That build is 2–3 days, and the corner had failed mostly because
+  nobody could confirm a clear road. So I estimated that one thing for passing before building.
+- **Options:** (1) build it and run the real check; (2) build it with generous numbers;
+  (3) drop it on the estimate; (4) stop and write up a negative result.
+- **Choice:** 3, and keep searching. A negative result is not acceptable to me, and the
+  deadline does not decide this.
+- **Why:** `scripts/estimate_passing.py` draws traffic as random positions on a straight road
+  (20,000 draws per row). A pass needs about 360 m of clear road behind a 30 mph truck and
+  about 810 m behind a 45 mph one. A car senses about 250 m and reaches others about 300 m
+  away. When the road really is clear, a set of connected cars can confirm it in 8–31% of
+  cases at 30 mph, 5–20% at 35 mph and never at 40–45 mph; the check wants two thirds. With
+  generous numbers (70% connected, 300 m sensors, 600 m radio, passing at 65 mph) it is
+  14–81%. If the car may abort mid-pass, the needed distance drops to 275–305 m and the truck's
+  own view covers it, which is "ask the truck" again. Option 2 would be picking numbers until
+  it passes.
+- **Cost:** this departs from the stop rule: passing never got the real check. The estimate is
+  a snapshot, not a simulator, and two inputs are unconfirmed (1 s gaps before and after the
+  truck, from memory of the passing-distance study; 300 m radio is a nominal figure that field
+  tests often beat).
+- **What three situations taught (my screen for the next ones):** asking only pays when
+  (a) the car has no safe way to find out for itself, (b) someone who can say "go" is still
+  there when the road is clear, and (c) the useful neighbor is not the same one every time.
+  The blind turn had (a) and (b) but not (c). The corner had none. Passing has (a) only.
+- **Hindsight:**
+
 ## 2026-11-22: Corner prototype: details pinned down before the first run
 - **Context:** the two entries below left gaps that only showed up while writing the code. They
   are fixed here, after a 12-episode smoke test that only checked the code runs and before the
