@@ -1,0 +1,66 @@
+"""Log driving data on the right-turn lane (second version) for the world model.
+
+Each episode is driven by one hand-written rule picked at random. To cover what the rules never
+do, 15% of steps swap the question for a random one and 3% swap the drive action for a random
+one. Hidden truth (would the car in each slot let the ego in) is saved as a training target
+only. Seeds start at 5,000,000, apart from everything used for checks, tests and training.
+
+Usage: python scripts/collect_lane.py [episodes]   -> runs/lane_data/shard_*.npz
+"""
+
+import multiprocessing as mp
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, ".")
+from lwta.lane import SLOTS, LaneEnv  # noqa: E402
+from lwta.lane_policies import make  # noqa: E402
+
+RULES = ("back", "window_turn", "window_hint", "choose_hint", "next", "roomiest", "everyone")
+COSTS = [0.0, 0.0246, 0.0492, 0.0738]       # 0 and the three costs from the check
+P_ASK, P_DRIVE = 0.15, 0.03
+SEED0, WORKERS = 5_000_000, 16
+OUT = "runs/lane_data"
+
+
+def run(args):
+    worker, seeds = args
+    env = LaneEnv({"cost_levels": COSTS})
+    rng = np.random.default_rng(SEED0 + 999_983 * (worker + 1))
+    rows = {k: [] for k in ("obs", "drive", "request", "reward", "done", "truth", "seed")}
+    ends = []
+    for seed in seeds:
+        obs, _ = env.reset(seed=seed)
+        rule = make(RULES[rng.integers(len(RULES))])
+        rule.reset(env, seed)
+        done = False
+        while not done:
+            drive, request = rule.act(env)
+            if rng.uniform() < P_ASK:
+                request = int(rng.integers(0, SLOTS + 1))
+            if rng.uniform() < P_DRIVE:
+                drive = int(rng.integers(0, 4))
+            truth = [(-1 if env.mode != "left" or env.slot_car(s) is None else int(env.willing[env.slot_car(s)]))
+                     for s in range(SLOTS)]
+            nxt, reward, term, trunc, info = env.step((drive, request))
+            done = term or trunc
+            for k, val in (("obs", obs), ("drive", drive), ("request", request), ("reward", reward), ("done", done),
+                           ("truth", truth), ("seed", seed)):
+                rows[k].append(val)
+            obs = nxt
+        ends.append(info["reason"])
+    np.savez_compressed(f"{OUT}/shard_{worker:02d}.npz", **{k: np.array(v) for k, v in rows.items()},
+                        final_obs=obs, ends=np.array(ends))
+    return len(rows["reward"]), ends
+
+
+if __name__ == "__main__":
+    n = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
+    os.makedirs(OUT, exist_ok=True)
+    jobs = [(w, list(range(SEED0 + w, SEED0 + n, WORKERS))) for w in range(WORKERS)]
+    with mp.Pool(WORKERS) as pool:
+        res = pool.map(run, jobs)
+    ends = [e for _, es in res for e in es]
+    print("episodes", len(ends), "steps", sum(s for s, _ in res), {k: ends.count(k) for k in sorted(set(ends))})
