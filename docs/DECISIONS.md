@@ -23,7 +23,17 @@ Newest first.
   misled me twice. More invented behavior. "When to ask" does not matter in it, so the question
   it can answer is who to ask and whether it is worth the price. The planner failed its gate on
   the blind turn and may again.
-- **Hindsight:**
+- **Hindsight on parts 1–3 (Nov 22):** the data and world model took four rounds. The first
+  model's return estimate was worse than a constant because random "move over" actions in the
+  data ended 8% of episodes in a −100 crash; logging half the episodes without random driving
+  and training the return on those fixed it (error 0.81 against 1.58 for a constant). On 6,000
+  episodes it puts 79% on a crash when one happens and almost none otherwise. **The planner
+  failed its gate** (2,000 episodes, seeds 440,000+): −25.72 against −5.28 for the best
+  hand-written never-ask rule, a difference of −20.44 ± 2.29. It made the turn 59% of the time,
+  missed 36%, crashed 5% and held traffic up for 269 s per episode. It stalls in the faster
+  lane, a state no logged driver was ever in, where the model's return estimate is a guess.
+  The same failure as on the blind turn. Fallback as planned: the hand-written window driver
+  drives, and the world model only informs requests.
 
 ## 2026-11-22: Turn lane, second version: waiting is not free, and gaps do not open for everyone
 - **Context:** a 60-episode smoke test of the second version showed that driving to the window
