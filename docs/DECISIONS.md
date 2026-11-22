@@ -2,6 +2,58 @@
 
 Newest first.
 
+## 2026-11-22: Third situation: getting into a backed-up exit lane (numbers fixed before building)
+- **Context:** the corner, passing a truck and the blind turn all ended the same way. Asking
+  pays when one well-placed bystander is reliably there, and then who to ask is trivial. When
+  that bystander is missing, asking is worth little. They were all about one hidden lane. This
+  one is a different kind: each car answers about its own gap, so who to ask is a choice among
+  alternatives.
+- **Options:** (1) the lane I need flows at speed: nearly any gap works without help, so
+  nothing depends on asking; (2) it is backed up and crawling: no gap fits unless a driver
+  opens one. A second choice: (a) an answer only reveals whether a driver would let me in;
+  (b) a yes is a promise and the driver starts making room.
+- **Choice:** 2 and b, written before any code. The situation:
+  - Two lanes. Mine is clear. The exit lane beside me is a crawling queue. I must be in it
+    before the lanes split, 120–240 m ahead; past that I have missed the exit.
+  - 30% of queue drivers would let me in. Three ways to find one: *test* (pull alongside a gap
+    with the signal on: such a driver notices after 1.5 s and opens it, anyone else never
+    does; costs time), *force* (steer into a gap that is not open; risks a crash), or *ask*
+    (a connected car within 70 m answers yes or no after the reply delay; costs bits).
+  - A yes is a promise: that car opens a gap at once and holds it for 5 s. Miss the window and
+    the promise is gone.
+  - A hint, as in the blind turn: drivers who would let me in tend to leave more room. Their
+    time gap to the car ahead is drawn from 1.3–2.3 s, everyone else's from 1.0–2.0 s, so a
+    bigger gap makes a yes more likely without settling it (right about 3 times in 4).
+- **Fixed numbers.** *Already in the project:* 30% willing, half of cars connected, reply delay
+  0.6–1.4 s, 100 header + 64 payload bits, 70 m range, rewards, 30 s limit, my speeds 0 / 2 /
+  8 m/s, 5 m cars, 2 m standstill gap. *Physical:* I need a 7 m gap (my length plus 1 m each
+  end); 1.5 s to react to a turn signal. *Assumed, no good source:* the queue crawls at
+  0.5–2 m/s; the time-gap ranges above; a promise holds 5 s; my lane has no other traffic, so
+  testing costs time only. I found no measured share of drivers who yield in a queue, so 30%
+  stays an assumption too.
+- **The check:** the four conditions of the Nov 22 check entry, 2,000 episodes per rule on
+  seeds 400,000+, once. Adaptations: the never-ask rules are "test each gap in turn", "force
+  the first gap" and "wait at the split"; the simple asking rules ask the car beside me, the
+  next one ahead in turn, the biggest gap first, or everyone in range; the top row knows every
+  driver's answer, and connected willing drivers open for it at the best moment for free.
+  "No one neighbor" becomes: no one position in the queue gets over 70% of the cheating
+  rule's questions. Reported, not pass/fail: a who-aware rule that sees only the hint.
+- **Why:** it has what the others lacked. Many possible answerers (15 to 25 cars), so someone
+  who would say yes is almost always in reach. The cars that answer are there whether or not
+  the answer is yes. No safe way to find out without spending time. A deadline. And a real
+  standard for it: SAE J3186 defines a request and response between two cars for a lane change.
+- **Cost:** more invented behavior than any earlier situation: the promise, the hint and the
+  crawl speed are mine. Nobody can crash except by forcing, so most of the stakes are seconds
+  and a missed exit, not safety. Asking changes what the other driver does, so "free full
+  information" had to be redefined as above. It is a new road and new behaviors: 2–3 days.
+- **Prediction, by arithmetic before building:** a failed test costs about 3 s and it takes
+  2.3 of them on average to find a willing driver, so information is worth about +0.4 to +0.5
+  (pass). Asking everyone recovers most of it (pass). The cheating rule saves about two
+  wasted questions, +0.1 to +0.2 (pass). When matters only because of the 5 s promise (pass
+  if it binds). The honest hint-only rule gains about half of what the cheating rule does. My
+  last arithmetic prediction of this kind (the turn screen) was badly off, so this is weak.
+- **Hindsight:**
+
 ## 2026-11-22: Real check for the blind turn with the truck connected half the time
 - **Context:** screening on 400 dev seeds with throwaway code showed the blind turn is better
   than I had concluded once the truck stops being special. Full information is worth +0.62 per
