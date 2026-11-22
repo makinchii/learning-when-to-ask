@@ -2,6 +2,36 @@
 
 Newest first.
 
+## 2026-11-22: Back to the assignment: a reply only informs, the driver plans with a world model
+- **Context:** PPO learning to drive and ask together collapsed to "never move over, always take
+  the detour" (200 iterations, with and without asking). Rereading the assignment showed I had
+  drifted from it in four ways: it wants a model-based driver (world model plus planner) and a
+  separate RL request policy, where I had one model-free PPO; it wants HighwayEnv extended,
+  where the exit lane is my own line-of-cars simulator; it says being asked does not change a
+  neighbor's behavior, where my "yes" made the car open a gap; and its baselines are no
+  communication, full communication, random requests and the planning-value score, not my
+  hand-written rules.
+- **Options:** (1) keep going with model-free PPO and block forcing or warm-start it; (2) go
+  back to the assignment's structure, one step at a time.
+- **Choice:** 2. This replaces the "learn driving and asking together" entry below; its
+  pass/fail is withdrawn untested. Steps: (a) a yes only reveals intent, and the exit check is
+  rerun once on seeds 420,000+ to see what survives; (b) the driver becomes world model plus
+  planner, RL learns requests only; (c) ask the professor how much of HighwayEnv the simulator
+  must use. For (a) nothing else changes: same queue, detour and crash price. A willing driver
+  still opens its gap only when it sees my signal beside it. The cheating rule asks the one car
+  it will use, once; re-asking is dropped because there is no promise to renew.
+- **Why:** the collapse is what learning to drive by trial and error does when a mistake costs
+  100; a planner with a model does not have to crash to learn that. And the promise is the rule
+  the assignment excludes, so the exit lane has to be judged without it.
+- **Cost:** the pass of the exit lane with the detour leaned on the promise, so it may not
+  survive. Timing probably stops mattering, since an intention does not go stale. The
+  assignment's own bar is lower than mine (beat random requests at the same budget over a
+  range of costs) and it allows adjusting the scenario until information creates a gap; I keep
+  my stricter check as a filter but should not treat a miss on it as failing the assignment.
+- **Prediction for (a):** information is still worth a lot and who still matters, both by less;
+  "when matters" fails.
+- **Hindsight:**
+
 ## 2026-11-22: Exit lane: a real detour for missing the exit, and a crash priced as a crash
 - **Context:** the exit lane is the turn I make every day: north on Capitol Expressway, right
   onto Aborn Road, where the right-turn lane backs up. If I don't get in, I carry on to Nieman
