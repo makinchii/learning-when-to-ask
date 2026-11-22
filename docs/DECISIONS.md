@@ -2,6 +2,23 @@
 
 Newest first.
 
+## 2026-11-22: Take the exit lane forward, with caution
+- **Context:** the backed-up exit lane failed its check by the written rule: 3 of 4, with
+  "asking everyone recovers the gap" at 65% against two thirds. Four earlier situations failed
+  by much more.
+- **Options:** (1) hold the bar, drop it and keep searching; (2) take it forward as it is and
+  test the real question, whether a trained policy beats the best simple rule; (3) adjust the
+  situation or the bar until it passes.
+- **Choice:** 2, and stay ready to look for another situation if training shows nothing.
+- **Why:** it is the only one where who to ask clearly matters (+0.23 to +0.39), the miss is
+  two points and inside the resampling interval (62–68%), and only training can answer what I
+  care about. Option 3 is the tuning I want to avoid.
+- **Cost:** I am going past my own bar, and it must be reported that way: "3 of 4, condition 2
+  missed by two points", never as a pass. The room was shown only for a rule that knows the
+  answers in advance; my honest hint rule found none. Much of the behavior is invented. The
+  learner needs its own pass/fail written before any training.
+- **Hindsight:**
+
 ## 2026-11-22: Exit queue: details pinned before the real run, and what changed on the dev seeds
 - **Context:** building the exit queue showed gaps the entry below left open. I also ran the
   dev seeds (0–399) four times while fixing my own rules, and the reading on them went from
