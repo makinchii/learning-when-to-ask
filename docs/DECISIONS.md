@@ -30,7 +30,13 @@ Newest first.
   my stricter check as a filter but should not treat a miss on it as failing the assignment.
 - **Prediction for (a):** information is still worth a lot and who still matters, both by less;
   "when matters" fails.
-- **Hindsight:**
+- **Hindsight on (a) (Nov 22, one run, seeds 420,000+, `docs/RESULTS_exit_intent.md`):** as
+  predicted, 3 of 4. Information +1.57 ± 0.14; asking everyone recovers 72%; the cheating rule
+  beats the best simple rule by +0.41, +0.61 and +0.71 (± 0.10 to 0.13). "When matters" fails
+  (−0.04): an intention does not go stale, so asking 2 s earlier loses nothing. The exit lane
+  survives the assignment's rule that a reply only informs; what it loses is timing. That
+  leaves "who to ask, and whether it is worth the cost" as the question this situation can
+  answer. The honest hint-only rule still loses to the simple rules.
 
 ## 2026-11-22: Exit lane: a real detour for missing the exit, and a crash priced as a crash
 - **Context:** the exit lane is the turn I make every day: north on Capitol Expressway, right
