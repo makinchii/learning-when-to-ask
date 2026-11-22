@@ -2,7 +2,8 @@
 
 Each episode is driven by one hand-written rule picked at random. To cover what the rules never
 do, 15% of steps swap the question for a random one and 3% swap the drive action for a random
-one. Hidden truth (would the car in each slot let the ego in) is saved as a training target
+one, and in 5% of episodes the car simply drives past the window, so the model sees what a
+missed turn costs. Hidden truth (would the car in each slot let the ego in) is saved as a training target
 only. Seeds start at 5,000,000, apart from everything used for checks, tests and training.
 
 Usage: python scripts/collect_lane.py [episodes]   -> runs/lane_data/shard_*.npz
@@ -20,7 +21,7 @@ from lwta.lane_policies import make  # noqa: E402
 
 RULES = ("back", "window_turn", "window_hint", "choose_hint", "next", "roomiest", "everyone")
 COSTS = [0.0, 0.0246, 0.0492, 0.0738]       # 0 and the three costs from the check
-P_ASK, P_DRIVE = 0.15, 0.03
+P_ASK, P_DRIVE, P_PASS = 0.15, 0.03, 0.05
 SEED0, WORKERS = 5_000_000, 16
 OUT = "runs/lane_data"
 
@@ -35,9 +36,12 @@ def run(args):
         obs, _ = env.reset(seed=seed)
         rule = make(RULES[rng.integers(len(RULES))])
         rule.reset(env, seed)
+        drive_past = rng.uniform() < P_PASS
         done = False
         while not done:
             drive, request = rule.act(env)
+            if drive_past:
+                drive = 2                      # keep going: never moves over
             if rng.uniform() < P_ASK:
                 request = int(rng.integers(0, SLOTS + 1))
             if rng.uniform() < P_DRIVE:
