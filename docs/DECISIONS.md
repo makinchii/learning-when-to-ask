@@ -33,7 +33,24 @@ Newest first.
   so it is an upper estimate; the honest version is reported next to it.
 - **Prediction:** passes condition 1, fails condition 2 (so fails overall), condition 3 lands
   near the bar, condition 4 I can't call.
-- **Hindsight:**
+- **Hindsight (Nov 22, after the one run):** **fail**, 2 of 4 (`docs/RESULTS_turn.md`).
+  - *Passed:* information is worth +0.51 ± 0.09, and when matters: +0.13 ± 0.04 over the same
+    questions sent 2 s earlier.
+  - *Failed:* asking everyone recovers 11% of the gap, and the cheating rule beats the best
+    simple rule by only +0.05 to +0.08 (± 0.08).
+  - *What the screen got wrong:* it said 53–58% recovered. On the 400 dev seeds the two
+    never-ask drivers tied (−0.64, −0.65). On 2,000 new episodes the bold one is far better
+    (−0.40 vs. −0.66), as it already was in the Nov 19 sweep (−0.49 vs. −0.68). 400 episodes
+    are too few here (±0.2); later screens use 2,000 seeds from a range nothing else uses.
+  - *What it means:* asking does help the cautious driver (+0.32 ± 0.09), and a who-aware rule
+    clearly beats truck-only (+0.21 to +0.26 ± 0.08 at costs 0.01–0.03). But every asking rule
+    drives with the cautious driver, and a driver that never asks and just goes when it sees
+    nothing is nearly as good as the best of them (−0.40 vs. −0.31). Caution costs 5 s a turn
+    and does not even crash less (14.0% vs. 15.5%).
+  - *Lesson:* the bottleneck is the driver the answers feed, more than who is asked. Answers
+    that say "don't go" exist (a hidden car can announce itself). Answers that say "go" mostly
+    don't. The cautious driver waits for "go". With the truck always connected (500 episodes)
+    the picture is the same: 13% recovered.
 
 ## 2026-11-22: Passing a truck dropped on a paper estimate; the search continues
 - **Context:** the city corner failed its check, and the stop rule said passing a slow truck

@@ -126,7 +126,7 @@ def check(by: dict) -> dict:
 
 
 def rule_table(by: dict, costs=()) -> str:
-    head = "| Rule | Return, free asking | " + "".join(f"At cost {c:.3f} | " for c in costs) + \
+    head = "| Rule | Return, free asking | " + "".join(f"At cost {c:.4f} | " for c in costs) + \
         "Success | Crash | Timeout | Time to arrive | Requests | Bits |"
     lines = [head, "|" + "---|" * (head.count("|") - 1)]
     for k in ORDER:
@@ -165,7 +165,7 @@ def report(name: str = "final") -> str:
          f"| 2. The driver uses answers (asking everyone for free recovers ≥ 2/3 of that) | "
          f"{c['recovered']:.0%} | {yn(c['pass2'])} |"]
     if c["costs"]:
-        who = "; ".join(f"{pm(*w['diff'])} at {w['cost']:.3f}" for w in c["who"])
+        who = "; ".join(f"{pm(*w['diff'])} at {w['cost']:.4f}" for w in c["who"])
         t += [f"| 3. Who matters (cheating rule beats the best simple rule, interval above +0.05 at 2 of 3 costs; "
               f"no neighbor gets over 70% of its questions) | {who}. Questions: {pct(c['share'])} | {yn(c['pass3'])} |",
               f"| 4. When matters (cheating rule beats its own questions sent 2 s earlier, middle cost) | "
@@ -173,7 +173,7 @@ def report(name: str = "final") -> str:
     else:
         t += [f"| 3. Who matters | cannot be tested: no simple asking rule beats never asking | {yn(False)} |",
               f"| 4. When matters | cannot be tested, same reason | {yn(False)} |"]
-    t += ["", f"Costs come from the formula: 25%, 50% and 75% of {c['breakeven']:.3f}, the cost at which the best "
+    t += ["", f"Costs come from the formula: 25%, 50% and 75% of {c['breakeven']:.4f}, the cost at which the best "
           f"simple asking rule ({LABEL[c['breakeven_rule']]}) stops beating never asking.", "",
           "## Every rule", "", rule_table(by, c["costs"]), "",
           "## Condition 1 inside each traffic level", "", "| Traffic | Free full information minus best never-ask |",
@@ -184,7 +184,7 @@ def report(name: str = "final") -> str:
         if rows:
             t += ["", f"## {title}", "", "| Cost | Best simple rule | Minus it | " + " | ".join(c["levels"]) + " |",
                   "|---|---|---|" + "---|" * len(c["levels"])]
-            t += [f"| {w['cost']:.3f} | {LABEL[w['best']]} | {pm(*w['diff'])} | "
+            t += [f"| {w['cost']:.4f} | {LABEL[w['best']]} | {pm(*w['diff'])} | "
                   + " | ".join(pm(*w["by_level"][lv]) for lv in c["levels"]) + " |" for w in rows]
     tc = np.array([r["truck_connected"] for r in by["cheat"]])
     t += ["", "## Who the cheating rule asks", "", "| Episodes | Share | Its questions |", "|---|---|---|"]
@@ -199,7 +199,7 @@ def report(name: str = "final") -> str:
         o = check(other)
         t += ["", "## Reported only: the truck always connected (500 episodes, seeds 310,000+)", "",
               f"Information gap {pm(*o['gap'])}; asking everyone recovers {o['recovered']:.0%}; cheating rule minus "
-              "best simple rule " + "; ".join(f"{pm(*w['diff'])} at {w['cost']:.3f}" for w in o["who"])
+              "best simple rule " + "; ".join(f"{pm(*w['diff'])} at {w['cost']:.4f}" for w in o["who"])
               + f"; its questions: {pct(o['share'])}."]
     return "\n".join(t) + "\n"
 
