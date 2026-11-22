@@ -39,6 +39,8 @@ EXIT_CONFIG = {
     "need": 7.0,                    # bumper-to-bumper gap the ego fits into [m]
     "move_over": 3.0,               # time to move over one lane at walking pace [s]
     "header": 100, "payload": 64,   # bits per question, and per answer
+    "detour": (120.0, 180.0),       # extra time if the exit is missed: on to the next road and back [s]
+    "crash": 100.0,                 # a crash is far worse than any detour
 }
 
 LENGTH = 5.0
@@ -73,6 +75,7 @@ class ExitEnv(gym.Env):
         self.delay = int(rng.integers(c["delay_steps"][0], c["delay_steps"][1] + 1))
         self.crawl = float(rng.uniform(*c["crawl"]))
         self.split = float(rng.uniform(*c["split"]))
+        self.detour = float(rng.uniform(*c["detour"]))
         self.time, self.steps = 0.0, 0
         self.x_e, self.v_e = 0.0, DRIVE_SPEED[2]
 
@@ -153,17 +156,18 @@ class ExitEnv(gym.Env):
         reward -= self._deliver()
 
         terminated, truncated = False, False
+        missed = c["rewards"]["step"] * c["policy_frequency"] * self.detour     # the detour, at the price of time
         if crashed:
-            reward += c["rewards"]["crash"]
+            reward -= c["crash"]
             terminated, self.done_reason = True, "crash"
         elif self.moving is not None and self.moving["left"] <= 0:
             reward += c["rewards"]["arrive"]
             terminated, self.done_reason = True, "arrive"
         elif self.moving is None and self.x_e >= self.split:
-            reward += c["rewards"]["timeout"]
+            reward += missed
             terminated, self.done_reason = True, "missed"
         elif self.time >= c["duration"]:
-            reward += c["rewards"]["timeout"]
+            reward += missed
             truncated, self.done_reason = True, "timeout"
         return self._observe(), float(reward), terminated, truncated, self._info()
 
@@ -260,5 +264,5 @@ class ExitEnv(gym.Env):
         return np.array(vec, np.float32)
 
     def _info(self) -> dict:
-        return {"crawl": self.crawl, "split": self.split, "cost": self.cost, "delay": self.delay,
+        return {"crawl": self.crawl, "split": self.split, "detour": self.detour, "cost": self.cost, "delay": self.delay,
                 "time": self.time, "reason": self.done_reason, **self.log}
