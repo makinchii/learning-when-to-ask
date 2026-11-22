@@ -2,6 +2,42 @@
 
 Newest first.
 
+## 2026-11-22: Exit lane, second version: my real right turn, with the back of the line as the safe choice
+- **Context:** with replies that only inform, the exit lane kept "who to ask" but lost "when",
+  because nothing in it changes over time. It also ended the moment I got into the lane, so
+  getting in near the front counted the same as at the back. My real turn (Capitol Expressway
+  onto Aborn Road) is not like that: the lane moves in fits, the back of the line is safe but
+  slow, cutting in further up saves time if someone lets me in, and some days the line already
+  reaches past where I come on.
+- **Options:** (1) keep the first version and accept that timing does not matter; (2) rebuild
+  around the real turn, trimmed to two lanes; (3) model the whole road: four lanes and the
+  signal before it.
+- **Choice:** 2, written before any code.
+  - Two lanes: the right-turn queue and one faster lane beside it.
+  - The queue's length varies, so I sometimes arrive behind its tail (joining the back needs
+    nobody's help) and sometimes beside it.
+  - The episode runs until I make the turn, so time spent riding the queue counts. Reward is
+    time, the detour (120–180 s) if I miss, and 100 for a crash, as before.
+  - The queue moves in fits: the front car stops for pedestrians, some drivers stop for no
+    reason, and each driver has their own acceleration, braking and time gap.
+  - A driver's willingness to let me in can change (1% per step, the blind turn's number).
+  - A solid-line stretch before the turn where my car may not cut in.
+  - Replies only inform. Gap-closing drivers, the other two lanes and the first signal are left
+    out for now.
+- **Numbers that are my guesses until I correct them from the real road:** queue of 8–25 cars;
+  I come on 250 m before the turn; solid line over the last 30 m; a pedestrian stop every 20 s
+  on average, lasting 5–8 s (one lane at walking pace); one driver in five hesitates about 2 s
+  at the front; the queue flows at 3–4 m/s between stops. Everything else keeps its value.
+- **Why:** the back of the line turns the value of an answer into seconds of queue saved, which
+  I can count. Fits and changing minds give answers a reason to go stale. It is the turn I
+  drive every day, so I can check each number against what I see.
+- **Cost:** a rebuild, not a tweak: longer episodes (one to two minutes), a new episode
+  structure, new hand-written rules, and the three earlier exit results stop being comparable.
+  When the queue flows, gaps may fit me without help, which could make asking worth little, as
+  on the corner. This is the fourth version of this situation; I stop adding after it until a
+  driver and a request policy exist.
+- **Hindsight:**
+
 ## 2026-11-22: Back to the assignment: a reply only informs, the driver plans with a world model
 - **Context:** PPO learning to drive and ask together collapsed to "never move over, always take
   the detour" (200 iterations, with and without asking). Rereading the assignment showed I had
