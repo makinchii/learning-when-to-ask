@@ -34,6 +34,14 @@ Newest first.
   their minds an answer is not worth much more than a look. I did not run the real check: on
   these numbers it cannot pass, and the first exit lane with answers that only inform (3 of 4)
   remains the better base. The second version stays in the repo as an attempt.
+- **Hindsight, corrected (Nov 22, the real run, 2,000 episodes per rule, seeds 430,000+,
+  `docs/RESULTS_lane.md`):** the dev-seed reading above was wrong. **3 of 4.** Information
+  +1.01 ± 0.35; asking everyone recovers 73%; the cheating rule beats the best simple rule by
+  +0.40, +0.53 and +0.58 (± 0.28), in every queue-length band; "when matters" fails (−0.05).
+  The delay I cause others has a long tail (a few episodes with a minute or more of it), so
+  400 episodes swing by ±0.6 and told me nothing. This is the second time a 400-seed reading
+  has misled me; I should not have said it could not pass. The second version is as good a
+  base as the first exit lane on the check, and it is my real road. Its intervals are wider.
 
 ## 2026-11-22: Exit lane, second version: my real right turn, with the back of the line as the safe choice
 - **Context:** with replies that only inform, the exit lane kept "who to ask" but lost "when",
