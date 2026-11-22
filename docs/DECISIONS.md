@@ -2,6 +2,32 @@
 
 Newest first.
 
+## 2026-11-22: Turn lane, second version: waiting is not free, and gaps do not open for everyone
+- **Context:** a 60-episode smoke test of the second version showed that driving to the window
+  and waiting always works (60 of 60, about 90 s) without asking anyone. When the queue moves
+  its gaps stretch past what I need, and nothing stops me sitting at the end of the window until
+  one comes by. With looking free, a question has nothing to do, as on the corner.
+- **Options:** for waiting: (1) charge me for the delay I cause the cars behind me; (2) a chance
+  of being hit from behind. For gaps: drivers who close up when they see my signal, which I had
+  left out.
+- **Choice:** 1, plus the gap-closing drivers, plus one physical rule. Before any check.
+  - *Delay I cause:* cars arrive behind me in the faster lane at the project's existing traffic
+    rates (0.1 / 0.2 / 0.3 per second). While I go slower than that lane's speed they pile up in
+    proportion to how much slower; once I am out of the way they leave at one car per 2 s. Every
+    second each of them is held up costs me what my own second costs. No chance involved.
+  - *Closing the gap:* a driver who would not let me in and sees my signal beside their gap
+    closes up to the car ahead, for as long as a willing one would hold a gap open.
+  - *Moving over needs matched speed:* I can only move into a gap if my speed is within
+    2.5 m/s of the car ahead of it. Otherwise I could step from a standstill into a gap going
+    by at 5 m/s.
+- **Why:** on the real road, stopping beside the queue stacks cars up behind me, and the gap
+  beside me closes unless that driver means to let me in. Option 2 would hang the whole result
+  on a crash chance I would have to make up; option 1 only counts seconds.
+- **Cost:** three more behaviors of my own design, though each matches what I see daily. The
+  2.5 m/s match is a round number. If these make the window too costly, joining the back wins
+  every time and there is again nothing to ask.
+- **Hindsight:**
+
 ## 2026-11-22: Exit lane, second version: my real right turn, with the back of the line as the safe choice
 - **Context:** with replies that only inform, the exit lane kept "who to ask" but lost "when",
   because nothing in it changes over time. It also ended the moment I got into the lane, so
