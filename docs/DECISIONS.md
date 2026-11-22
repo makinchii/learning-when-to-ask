@@ -2,6 +2,32 @@
 
 Newest first.
 
+## 2026-11-22: Exit lane: a real detour for missing the exit, and a crash priced as a crash
+- **Context:** the exit lane is the turn I make every day: north on Capitol Expressway, right
+  onto Aborn Road, where the right-turn lane backs up. If I don't get in, I carry on to Nieman
+  Boulevard and come back, which takes 2–3 minutes longer. In the prototype a missed exit cost a
+  flat −1 that I had made up. Putting the real detour in exposed the reward scale: time costs
+  0.05 per second and a crash 5, so a crash was priced like 100 s of delay and a 2–3 minute
+  detour came out worse than crashing. A learner would rightly ram its way in.
+- **Options:** (1) keep time and the real detour, and raise the crash price until the order is
+  right; (2) keep the crash at 5 and shrink the detour to fit; (3) remove forcing.
+- **Choice:** 1. Missing the split or running out of the 30 s costs the detour, drawn per
+  episode from 120–180 s at the usual 0.05 per second (6 to 9). A crash costs 100. Nothing else
+  changes: same queue, same rules, same frozen rule code. The check is rerun once on seeds
+  410,000+, and both runs are kept and reported.
+- **Why:** a crash is extremely bad in real life and the detour is the safe choice; the prices
+  have to say so, or the detour means nothing. At 100, forcing a closed gap averages about −70,
+  far below any detour. The detour is my own measured-by-feel number, not a tuned one.
+- **Cost:** 100 is a judgment call; only the order (crash far above detour far above a few
+  seconds) is principled. This changes the situation after I saw its first result, so the two
+  runs are not comparable and the first one stays in the record. Bigger penalties mean noisier
+  training. The learner's pass/fail (entry below) is unchanged but now applies to these numbers,
+  with its costs taken from this rerun.
+- **Prediction:** missing gets expensive, so information is worth much more than +0.75 and
+  asking recovers more of it, because the best never-ask rule misses 17% of the time. Who
+  matters should grow with it. Forcing drops out entirely.
+- **Hindsight:**
+
 ## 2026-11-22: The learner on the exit lane, and its pass/fail (written before any training)
 - **Context:** the exit lane goes forward as "3 of 4". The check only showed room for a rule
   that knows answers in advance. The real question is whether a trained policy beats the best
