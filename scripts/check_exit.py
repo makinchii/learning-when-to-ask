@@ -23,7 +23,7 @@ sys.path.insert(0, ".")
 from lwta.exit import SLOTS, ExitEnv  # noqa: E402
 from lwta.exit_policies import NEVER, RULES, SIMPLE_ASKING, run_rule  # noqa: E402
 
-MODES = {"dev": (0, 400), "final": (400_000, 2000), "detour": (410_000, 2000)}
+MODES = {"dev": (0, 400), "final": (400_000, 2000), "detour": (410_000, 2000), "intent": (420_000, 2000)}
 OUT = "runs/exit"
 WORKERS = min(16, os.cpu_count() or 4)
 LABEL = {"tester": "never ask: test each gap in turn", "hint_tester": "never ask: test the roomiest gap first",
@@ -162,7 +162,8 @@ def report(name: str = "final") -> str:
     n = len(by["oracle"])
     pm = "{:+.2f} ± {:.2f}".format
     pct = lambda s: ", ".join(f"{k} {v:.0%}" for k, v in s.items()) or "it never asked"  # noqa: E731
-    t = ["# Results, backed-up exit lane" + (", with the real detour" if name == "detour" else ""), "",
+    t = ["# Results, backed-up exit lane" + {"detour": ", with the real detour",
+                                                  "intent": ", real detour, a yes only informs"}.get(name, ""), "",
          f"Made by `scripts/check_exit.py`: {n:,} new episodes per rule (seeds {MODES[name][0]:,}+), hand-written rules only, "
          "run once. The situation, its numbers and the check were written in `docs/DECISIONS.md` (Nov 22) before "
          "the code. Return is the mean ± 95% interval; differences are paired on the same episodes.", "",
@@ -203,8 +204,8 @@ def main():
     if mode == "report":                 # "report dev" only prints, to test this script
         name = sys.argv[2] if len(sys.argv) > 2 else "final"
         text = report(name)
-        if name == "detour":
-            open("docs/RESULTS_exit_detour.md", "w", encoding="utf-8").write(text)
+        if name in ("detour", "intent"):
+            open(f"docs/RESULTS_exit_{name}.md", "w", encoding="utf-8").write(text)
         sys.stdout.buffer.write(text.encode("utf-8"))
         return
     path = f"{OUT}/{mode}.json"

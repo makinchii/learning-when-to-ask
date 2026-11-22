@@ -41,6 +41,7 @@ EXIT_CONFIG = {
     "header": 100, "payload": 64,   # bits per question, and per answer
     "detour": (120.0, 180.0),       # extra time if the exit is missed: on to the next road and back [s]
     "crash": 100.0,                 # a crash is far worse than any detour
+    "promise": False,               # does a yes make the car open its gap? The assignment says no.
 }
 
 LENGTH = 5.0
@@ -238,7 +239,7 @@ class ExitEnv(gym.Env):
                 self.log["paid"] += self.cost * bits / 100.0
                 cost += self.cost * bits / 100.0
                 self.answers[car] = bool(self.willing[car])
-                if self.willing[car]:
+                if self.willing[car] and self.config["promise"]:
                     self.promise(car)
         self.pending = still
         return cost

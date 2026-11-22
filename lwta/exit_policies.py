@@ -201,10 +201,13 @@ class Asker(HintTester):
         if self.who == "random":
             return int(self.rng.integers(1, SLOTS + 1)) if self.rng.uniform() < self.p else 0
         t = self.target
-        if t in self.yes:                # heading for a car that says yes: get its gap open in time
-            answered = env.steps - self.asked.get(t, -100) > MAX_DELAY
-            if answered and not env.making_room(t) and self.timed(env, t):
-                return self.ask(env, t)
+        if t in self.yes:                # heading for a car that says yes
+            if env.config["promise"]:    # a yes opens the gap: get it open in time, again if it ran out
+                answered = env.steps - self.asked.get(t, -100) > MAX_DELAY
+                if answered and not env.making_room(t) and self.timed(env, t):
+                    return self.ask(env, t)
+            elif self.who == "cheat" and t not in self.asked:
+                return self.ask(env, t)  # a yes only informs: the one question it pays for
             if not self.who.startswith("everyone"):
                 return 0
         if self.who == "cheat":
@@ -231,7 +234,7 @@ class Oracle(Planner):
 
     def finish_time(self, env, j) -> float:
         travel, opening = travel_time(env, j), open_time(env, j)
-        if env.opening[j] or env.connected[j]:
+        if env.opening[j] or (env.connected[j] and env.config["promise"]):
             return max(travel, opening) + env.config["move_over"]
         return travel + env.config["notice"] + opening + env.config["move_over"]
 
@@ -245,7 +248,7 @@ class Oracle(Planner):
 
     def request(self, env, cands):
         t = self.target
-        if env.moving is None and t is not None and env.connected[t] and not env.opening[t] \
+        if env.config["promise"] and env.moving is None and t is not None and env.connected[t] and not env.opening[t] \
                 and travel_time(env, t) <= open_time(env, t) + env.config["hold"] / 2:
             self.asked[t] = env.steps
             env.promise(t)               # free and instant
