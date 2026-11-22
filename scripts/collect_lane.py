@@ -3,7 +3,8 @@
 Each episode is driven by one hand-written rule picked at random. To cover what the rules never
 do, 15% of steps swap the question for a random one and 3% swap the drive action for a random
 one, and in 5% of episodes the car simply drives past the window, so the model sees what a
-missed turn costs. Hidden truth (would the car in each slot let the ego in) is saved as a training target
+missed turn costs. Half of the episodes are "clean": no random drive actions and no driving
+past, so their returns are what a sensible driver gets. Only those train the return estimate. Hidden truth (would the car in each slot let the ego in) is saved as a training target
 only. Seeds start at 5,000,000, apart from everything used for checks, tests and training.
 
 Usage: python scripts/collect_lane.py [episodes]   -> runs/lane_data/shard_*.npz
@@ -30,13 +31,14 @@ def run(args):
     worker, seeds = args
     env = LaneEnv({"cost_levels": COSTS})
     rng = np.random.default_rng(SEED0 + 999_983 * (worker + 1))
-    rows = {k: [] for k in ("obs", "drive", "request", "reward", "done", "truth", "seed")}
+    rows = {k: [] for k in ("obs", "drive", "request", "reward", "done", "truth", "seed", "clean")}
     ends = []
     for seed in seeds:
         obs, _ = env.reset(seed=seed)
         rule = make(RULES[rng.integers(len(RULES))])
         rule.reset(env, seed)
-        drive_past = rng.uniform() < P_PASS
+        clean = rng.uniform() < 0.5
+        drive_past = not clean and rng.uniform() < 2 * P_PASS
         done = False
         while not done:
             drive, request = rule.act(env)
@@ -44,14 +46,14 @@ def run(args):
                 drive = 2                      # keep going: never moves over
             if rng.uniform() < P_ASK:
                 request = int(rng.integers(0, SLOTS + 1))
-            if rng.uniform() < P_DRIVE:
+            if not clean and rng.uniform() < 2 * P_DRIVE:
                 drive = int(rng.integers(0, 4))
             truth = [(-1 if env.mode != "left" or env.slot_car(s) is None else int(env.willing[env.slot_car(s)]))
                      for s in range(SLOTS)]
             nxt, reward, term, trunc, info = env.step((drive, request))
             done = term or trunc
             for k, val in (("obs", obs), ("drive", drive), ("request", request), ("reward", reward), ("done", done),
-                           ("truth", truth), ("seed", seed)):
+                           ("truth", truth), ("seed", seed), ("clean", clean)):
                 rows[k].append(val)
             obs = nxt
         ends.append(info["reason"])

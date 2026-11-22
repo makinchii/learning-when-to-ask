@@ -45,14 +45,15 @@ def load():
             nxt = np.concatenate([d["obs"][sl][1:], d["obs"][sl][-1:]])
             eps.append({"obs": d["obs"][sl].astype(np.float32), "next": nxt.astype(np.float32),
                         "drive": d["drive"][sl], "request": d["request"][sl], "cost": cost * R_SCALE,
-                        "event": event, "ret": ret * R_SCALE, "truth": d["truth"][sl], "seed": int(d["seed"][start])})
+                        "event": event, "ret": ret * R_SCALE, "truth": d["truth"][sl], "seed": int(d["seed"][start]),
+                        "clean": d["clean"][sl].astype(np.float32)})
             start = stop + 1
     return eps
 
 
 def batch(eps, rng, size=BATCH):
     """Chunks that start while the car is still deciding (before it is in the lane) or at the episode start."""
-    out = {k: [] for k in ("obs", "next", "drive", "request", "cost", "event", "ret", "truth", "mask")}
+    out = {k: [] for k in ("obs", "next", "drive", "request", "cost", "event", "ret", "truth", "clean", "mask")}
     for _ in range(size):
         e = eps[rng.integers(len(eps))]
         n = len(e["cost"])
@@ -77,10 +78,11 @@ def losses(model, b):
     ev_w = torch.tensor([1.0, 20.0, 20.0, 20.0])
     return {
         "obs": (((p["next_obs"] - b["next"]) ** 2).mean(-1) * going).sum() / going.sum(),
-        "cost": (((p["cost"] - b["cost"]) ** 2) * m).sum() / m.sum(),
+        "cost": (nn.functional.huber_loss(p["cost"], b["cost"], reduction="none", delta=0.01) * m).sum() / m.sum() * 100,
         "event": (nn.functional.cross_entropy(p["event"].flatten(0, 1), b["event"].flatten(), weight=ev_w,
                                               reduction="none") * m.flatten()).sum() / m.sum(),
-        "value": (((p["value"] - b["ret"]) ** 2) * m).sum() / m.sum(),
+        "value": (nn.functional.huber_loss(p["value"], b["ret"], reduction="none", delta=0.2) * m * b["clean"]).sum()
+        / (m * b["clean"]).sum().clamp(min=1) * 5,   # only episodes driven sensibly say what the return is
         "willing": (nn.functional.binary_cross_entropy_with_logits(
             p["willing"], b["truth"].clamp(min=0).float(), reduction="none") * known).sum() / known.sum().clamp(min=1),
     }, p
@@ -101,7 +103,7 @@ def evaluate(model, eps, rng):
             stats["obs"].append(float(((p["next_obs"] - b["next"]) ** 2).mean(-1)[going].mean()))
             stats["obs_copy"].append(float(((b["obs"] - b["next"]) ** 2).mean(-1)[going].mean()))
             stats["cost"].append(float((p["cost"] - b["cost"]).abs()[m].mean() / 0.1))
-            stats["cost_mean"].append(float((b["cost"][m].mean() - b["cost"]).abs()[m].mean() / 0.1))
+            stats["cost_mean"].append(float((b["cost"][m].median() - b["cost"]).abs()[m].mean() / 0.1))
             prob = p["event"].softmax(-1)
             stats["event_hit"].append(float((prob.argmax(-1) == b["event"])[m & (b["event"] > 0)].float().mean()))
             for name, idx in (("crash", 2), ("miss", 3), ("arrive", 1)):
@@ -113,8 +115,9 @@ def evaluate(model, eps, rng):
             guess = p["willing"] > 0
             stats["willing_acc"].append(float((guess == (b["truth"] > 0))[known].float().mean()))
             stats["willing_base"].append(float(1 - (b["truth"] > 0)[known].float().mean()))
-            stats["value"].append(float((p["value"] - b["ret"]).abs()[m].mean() / 0.1))
-            stats["value_mean"].append(float((b["ret"][m].mean() - b["ret"]).abs()[m].mean() / 0.1))
+            c = m & (b["clean"] > 0.5)
+            stats["value"].append(float((p["value"] - b["ret"]).abs()[c].mean() / 0.1))
+            stats["value_mean"].append(float((b["ret"][c].median() - b["ret"]).abs()[c].mean() / 0.1))
     model.train()
     return {k: float(np.mean(v)) for k, v in stats.items() if v}
 

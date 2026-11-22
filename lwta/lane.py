@@ -78,7 +78,7 @@ class LaneEnv(gym.Env):
             self.config.update(config)
         self.open_cc = self.config["need"] + LENGTH
         self.action_space = spaces.MultiDiscrete([4, 1 + SLOTS])
-        self.observation_space = spaces.Box(-10.0, 10.0, (8 + SLOTS * 7,), np.float32)
+        self.observation_space = spaces.Box(-10.0, 10.0, (10 + SLOTS * 7,), np.float32)
 
     # ------------------------------------------------------------------ setup
     def reset(self, *, seed: int | None = None, options: dict | None = None):
@@ -349,7 +349,9 @@ class LaneEnv(gym.Env):
     def _observe(self) -> np.ndarray:
         c = self.config
         vec = [self.v_e / 10.0, self.x_e / 100.0, (c["window"][0] - self.x_e) / 100.0, (c["window"][1] - self.x_e) / 100.0,
-               self.tail() / 100.0, float(self.mode == "left"), float(self.legal()), self.cost]
+               self.tail() / 100.0, float(self.mode == "left"), float(self.legal()), self.cost,
+               float(((self.x > self.x_e) & (self.x < c["turn"])).sum()) / 10.0,    # queue cars still ahead of the ego
+               self.held / 5.0]                                                       # cars it is holding up behind it
         pending = {car for _, car in self.pending}
         for slot in range(SLOTS):
             car = self.slot_car(slot) if self.mode == "left" else None
