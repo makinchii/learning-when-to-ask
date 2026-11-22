@@ -24,8 +24,16 @@ Newest first.
   - A solid-line stretch before the turn where my car may not cut in.
   - Replies only inform. Gap-closing drivers, the other two lanes and the first signal are left
     out for now.
-- **Numbers that are my guesses until I correct them from the real road:** queue of 8–25 cars;
-  I come on 250 m before the turn; solid line over the last 30 m; a pedestrian stop every 20 s
+- **Correction the same day, before any code:** the solid line is not the last 30 m. On the
+  road it now runs most of the way back from Aborn, about 250 m (my mark on the map; not
+  measured). So the last legal place to get in is where the solid line starts, which becomes
+  the deadline. If the queue is shorter than that stretch I just move right before the line and
+  need nobody. Asking can only matter on days the queue spills back past the start of the solid
+  line, so how often that happens decides most of the result. I now come on about 450 m before
+  the turn, and the queue is 8–45 cars so that it sometimes spills past the line. The right lane
+  is also a carpool lane at peak hours; left out.
+- **Numbers that are my guesses until I correct them from the real road:** queue length as
+  corrected above; a pedestrian stop every 20 s
   on average, lasting 5–8 s (one lane at walking pace); one driver in five hesitates about 2 s
   at the front; the queue flows at 3–4 m/s between stops. Everything else keeps its value.
 - **Why:** the back of the line turns the value of an answer into seconds of queue saved, which
