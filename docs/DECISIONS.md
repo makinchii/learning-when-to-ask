@@ -2,6 +2,39 @@
 
 Newest first.
 
+## 2026-11-22: Real check for the blind turn with the truck connected half the time
+- **Context:** screening on 400 dev seeds with throwaway code showed the blind turn is better
+  than I had concluded once the truck stops being special. Full information is worth +0.62 per
+  episode. A rule that knows who would answer beats the best simple rule by about +0.1 without
+  seeing the truth and +0.2 with it, but the intervals (±0.19) can't settle that. Asking
+  everyone recovers 53–58% of the gap. I decided to try three things in order: screen a richer
+  turn, run the real check on this turn as it is, then build the exit scenario.
+- **Options:** (1) keep screening only; (2) run the written check unchanged; (3) loosen the
+  two-thirds bar first, since the screen says this turn misses it.
+- **Choice:** 2. Same four conditions and bars as the Nov 22 check entry, 2,000 new episodes
+  per rule on seeds 300,000+, run once. Fixed before any of its code:
+  - *Situation:* the blind turn exactly as it is, except the truck is connected with the same
+    50% chance as every other car. An unconnected truck never answers; the question still
+    costs its header.
+  - *Driver:* the existing informed driver, unchanged.
+  - *Simple rules:* never ask (bold, cautious); one rule per neighbor (truck, lane broadcast,
+    the car it knows, west, east) that asks while the driver is still waiting and the last
+    answer is older than 2 s; the same for everyone at once; random asking at the cheating
+    rule's rate. The truck rule gives up after two unanswered questions.
+  - *Cheating rule:* copies the episode and asks one neighbor only if that answer would make
+    the driver go and going would be right.
+  - *"2 s earlier" (condition 4):* this turn has no brake point, so it means replaying the
+    episode with each of the cheating rule's questions sent 10 steps sooner.
+  - *Reported, not pass/fail:* a who-aware rule that cannot see the truth; the same run with
+    the truck always connected (500 episodes, seeds 310,000+).
+- **Why:** 400 episodes can't tell +0.1 from 0; 2,000 can (about ±0.085). Option 3 would be
+  moving a bar after seeing which side of it the candidate falls on.
+- **Cost:** not blind: I have seen the dev-seed estimates. The cheating rule sees the truth,
+  so it is an upper estimate; the honest version is reported next to it.
+- **Prediction:** passes condition 1, fails condition 2 (so fails overall), condition 3 lands
+  near the bar, condition 4 I can't call.
+- **Hindsight:**
+
 ## 2026-11-22: Passing a truck dropped on a paper estimate; the search continues
 - **Context:** the city corner failed its check, and the stop rule said passing a slow truck
   gets the same check next. That build is 2–3 days, and the corner had failed mostly because
