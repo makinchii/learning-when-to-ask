@@ -2,6 +2,40 @@
 
 Newest first.
 
+## 2026-11-23: Real check for the busy turn lane (written before the run)
+- **Context:** against a fair never-asking car the friendly road as it was leaves asking about
+  +0.3 (entry below), because most days the queue is short and there is nothing to ask. An asked
+  for the road to be shifted, a fresh check, and then the learner; if this does not pass, the
+  whole scenario gets re-evaluated.
+- **Road, `BUSY_CONFIG` (picked on tuning seeds, 7,000,000+ and 7,100,000+):** the friendly
+  road with 35 to 57 cars in the queue (was 8 to 57) and 80% of cars connected (was 50%).
+  Every rule joins the back when it sees fewer than 40 queue cars ahead. Tried and dropped:
+  30-57 and 40-57 cars; 50% connected (asking recovered 51%: half the queue cannot answer).
+- **A fault fixed in the hand-written asking driver, also on tuning seeds:** a driver who said
+  yes holds back to open a gap, the ego ends up just ahead of it and cannot ask it again, the
+  yes went stale after 5 s and the driver abandoned a gap that was opening. Now a yes stays
+  believed while the ego can see that driver making room. Before the fix asking recovered 61%
+  and scored below not asking on friendly days; after, 79%.
+- **The check, `scripts/check_lane_busy.py 480000 2000`, run once on seeds 480,000-481,999
+  (never used):** the same three parts and the same bars as the friendly-queue check.
+  1. Knowing everything gains at least +1.0 over the best never-asking rule, interval above
+     +0.5. Never-asking rules: back, window, and back-if-short at 35/40/45/50 cars; the best on
+     the check episodes is the baseline.
+  2. Honest asking with questions free (`q40_everyone`) recovers at least two thirds of that.
+  3. Knowing who to ask (`q40_cheat`) beats the best simple asking rule, interval above 0, at
+     2 of 3 prices (0.0211/0.0422/0.0633), with no position taking over 70% of its questions.
+     Simple rules: everyone, roomiest, next, each with and without 5 or 9 early questions.
+  PASS needs all three.
+- **Rehearsal on tuning seeds 7,000,000+ (2,000 episodes):** 3 of 3. Never asking −8.97;
+  knowing everything +1.61 ± 0.21; asking +1.27 ± 0.19 (79%); knowing who minus best simple
+  +0.36/+0.43/+0.50 (± 0.14); best simple minus never asking +1.00/+0.85/+0.71.
+- **Why:** same bars as before so the bar is not what moved; what moved is the baseline (fair),
+  the road (busy, more connected) and one driver fault.
+- **Cost:** three things were changed after seeing tuning numbers: queue range, connected
+  share, the driver fix. All are stated here and belong in the paper. With 80% connected there
+  is less variety in who can answer.
+- **Hindsight:**
+
 ## 2026-11-23: The never-asking baseline was too weak; queue length goes into the driver
 - **Context:** the learner that makes its own back-or-window call gained +0.9 over never asking
   with no questions at all (entry below). The car can see how long the queue is, and that

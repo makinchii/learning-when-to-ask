@@ -61,6 +61,9 @@ class Driver:
             for car, (answer, step) in env.answers.items():
                 (self.yes if answer else self.no)[car] = max(step, (self.yes if answer else self.no).get(car, -1))
                 (self.no if answer else self.yes).pop(car, None) if step >= max(self.yes.get(car, -1), self.no.get(car, -1)) else None
+            i = env.signalling()
+            if i in self.yes and env.making_room(i):
+                self.yes[i] = env.steps                   # it can see this one making room: no need to ask again
             for book in (self.yes, self.no):
                 for car in [c for c, step in book.items() if env.steps - step > TRUST]:
                     del book[car]                         # too old to believe

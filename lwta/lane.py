@@ -59,6 +59,11 @@ LANE_CONFIG = {
 # The friendly-or-not queue: some days nobody lets you in, and the window can fail.
 FRIENDLY_CONFIG = {"friendly": (0.0, 0.9), "patience": 20.0, "need": 14.0, "range": 400.0, "signal_moving": True}
 
+# The busy turn lane: the queue is long on most days, so the window is usually the plan and the open
+# question is who lets you in. SHORT: with fewer queue cars ahead than this the driver joins the back.
+BUSY_CONFIG = {**FRIENDLY_CONFIG, "queue": (35, 57), "p_connected": 0.8}
+SHORT = 40
+
 LENGTH, STANDSTILL = 5.0, 7.0
 SLOTS = 9
 STOP, CREEP, GO, MOVE = 0, 1, 2, 3
