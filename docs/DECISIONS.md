@@ -2,6 +2,33 @@
 
 Newest first.
 
+## 2026-11-23: The learner on the friendly queue, and its pass/fail (written before training)
+- **Context:** the friendly-queue road passed its rules-only check. There are two kinds of
+  question (early: what kind of day is it; in the window: will you let me in) and an early
+  back-or-window choice that someone has to make.
+- **Options:** (1) a fixed rule makes the choice (back unless one early answer is a yes) and
+  the learner only picks questions; (2) the learner makes the choice too; (3) the world model
+  makes it by comparing its predicted score for the two plans.
+- **Choice (An):** 1. Option 3 is a follow-up if 1 passes.
+- **Design:** PPO picks none or one of the nine nearest cars each step, for the first 16
+  steps after the signal and again in the window. The hand-written window driver drives.
+  Input: observation (with the patience clock added), world-model state, cost as a one-hot
+  code. Training as the failed runs taught: each episode scored against never asking on the
+  same episode, each question pays at once, small exploration bonus. Costs 0, 0.0211, 0.0422,
+  0.0633. Settings may be adjusted on training and tuning seeds only.
+- **Pass/fail, fixed now.** Three training seeds; one run on seeds 470,000+, 2,000 episodes
+  per cost. At a cost the learner passes if the 95% interval of the paired difference (mean
+  of three seeds minus the baseline) is above 0 against both never asking (join the back) and
+  random asking at its own rate in the same two phases. It passes overall at 2 of the 3
+  nonzero costs. Reported, not pass/fail: against the best simple asking rule, against the
+  rule that knows who to ask, and who it asks.
+- **Why:** fewest moving parts, and it matches the assignment's split of a driver plus RL
+  for requests. Joint driving and asking collapsed on the exit lane.
+- **Cost:** the learner steers the plan only through how many cars it samples early. The
+  patience clock adds a number to the observation, so the old turn-lane world model has to be
+  retrained before its results can be rerun.
+- **Hindsight:**
+
 ## 2026-11-23: Real check for the friendly queue (written before the run)
 - **Context:** on tuning seeds the turn lane with a friendly-or-not queue passes checks 1 and
   3 and misses check 2 by a hair. Road and rule settings were picked on those seeds, so the
