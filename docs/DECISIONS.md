@@ -2,6 +2,40 @@
 
 Newest first.
 
+## 2026-11-23: The learner on the busy turn lane, and its pass/fail (written before training)
+- **Context:** the busy turn lane passed its rules-only check (entry below). The earlier
+  learner design (early questions, then "back unless one yes") is retired: most of what its
+  early questions bought, the car gets free from the queue length. This entry replaces the
+  pass/fail in "The learner on the friendly queue"; seeds 470,000+ were never run.
+- **Design:** the hand-written driver makes the back-or-window call from the queue length
+  (under 40 cars: back) and drives. The learner (PPO) only chooses a question, or none, on
+  each step while the car is in the faster lane heading for the window. Input: observation,
+  world-model state (new model trained on busy-road data, seeds 9,000,000+), price. Reward:
+  each question's price at once; at the end, the episode's score minus the same driver's
+  score with no questions on the same episode. Training settings unchanged
+  (`scripts/train_lane_ppo.py`).
+- **Options for the reference in the reward:** join the back (old); the same driver with no
+  questions (chosen: it is the fair baseline, and it makes "do nothing" worth exactly 0).
+- **Budget:** three seeds, 300 iterations each. One trial run on tuning seeds first to check
+  the wiring; any setting changed after it gets noted here before the test.
+- **Test, once:** `scripts/eval_lane_ppo.py <three runs> 2000 470000`, seeds 470,000-471,999,
+  each price. The learner's score on an episode is the mean over the three seeds.
+- **PASS:** at 2 of the 3 nonzero prices, the learner beats never asking AND random asking at
+  its own rate, both intervals above 0.
+- **Questions-off control:** with no questions the learner's driver is exactly the
+  never-asking baseline (checked: identical on 40 episodes), so beating never asking is the
+  control.
+- **Reported with a label fixed now, not part of PASS (the professor's question):** learner
+  minus the best simple asking rule at each price (best of roomiest/next/everyone on the test
+  episodes). "Beats" = interval above 0 at 2 of 3 prices; "loses" = interval below 0 at 2 of
+  3; otherwise "ties".
+- **Also reported:** against the knowing rule, questions per episode, who it asks (by
+  position), and whether it asks more as the price falls.
+- **If it fails:** An's call: re-evaluate the scenario as a whole.
+- **Cost:** one world-model member, not an ensemble. The driver is hand-written, so the
+  learner can only gain through what the driver does with answers.
+- **Hindsight:**
+
 ## 2026-11-23: Real check for the busy turn lane (written before the run)
 - **Context:** against a fair never-asking car the friendly road as it was leaves asking about
   +0.3 (entry below), because most days the queue is short and there is nothing to ask. An asked

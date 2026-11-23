@@ -1,6 +1,6 @@
-"""Evaluate trained request policies on the friendly-queue turn lane against never asking (join
-the back), random asking at the learner's own rate, the best simple asking rules and the rule
-that knows who to ask. Same episodes for everything, paired differences. With several runs,
+"""Evaluate trained request policies on the busy turn lane against never asking (the same driver
+with no questions), random asking at the learner's own rate, the simple asking rules and the
+rule that knows who to ask. Same episodes for everything, paired differences. With several runs,
 the learner's score on an episode is the mean over the runs.
 
 Usage: python scripts/eval_lane_ppo.py <run_name[,run_name...]> [episodes] [seed0]
@@ -15,18 +15,19 @@ import numpy as np
 import torch
 
 sys.path.insert(0, ".")
-from lwta.lane import FRIENDLY_CONFIG, SLOTS, LaneEnv  # noqa: E402
+from lwta.lane import BUSY_CONFIG, SLOTS, LaneEnv  # noqa: E402
 from lwta.lane_policies import run_rule  # noqa: E402
-from lwta.lane_ppo import BACK, COSTS, Agent, RequestNet, call_of, load_wm  # noqa: E402
+from lwta.lane_ppo import BACK, COSTS, NEVER, Agent, RequestNet, call_of, load_wm  # noqa: E402
 
 WORKERS = 16
-RULES = ("back", "sample_roomiest_9_1", "sample_next_5_1", "sample_cheat_9_1")
+Q = NEVER.split("_")[0] + "_"
+RULES = (NEVER, Q + "roomiest", Q + "next", Q + "everyone", Q + "cheat")
 
 
 def run(args):
     kind, name, cost, seeds, p = args
     torch.set_num_threads(1)
-    env = LaneEnv({"cost": cost, **FRIENDLY_CONFIG})
+    env = LaneEnv({"cost": cost, **BUSY_CONFIG})
     out = []
     if kind == "rule":
         for s in seeds:
@@ -88,7 +89,7 @@ def main():
             tot = {k: sum(r[k] for r in flat) for k in ("requests", "decisions", "early", "early_steps")}
             p = (tot["early"] / max(tot["early_steps"], 1),
                  (tot["requests"] - tot["early"]) / max(tot["decisions"] - tot["early_steps"], 1))
-            rows = {"random": batch(pool, "random", "", cost, seeds, p)}
+            rows = {"random": batch(pool, "random", names[0], cost, seeds, p)}
             rows.update({k: batch(pool, "rule", k, cost, seeds) for k in RULES})
             results[cost] = {"ppo": runs, **rows}
             ppo = np.mean([[r["return"] for r in rs] for rs in runs], axis=0)

@@ -1,5 +1,6 @@
-"""PPO request policy for the right-turn lane: decides who to ask (or nobody) while the
-hand-written window driver drives and uses the answers.
+"""PPO request policy for the busy turn lane: decides who to ask (or nobody) while the
+hand-written driver drives and uses the answers. The driver makes the back-or-window call from
+the queue length it can see; the learner only chooses questions on the way to the window.
 
 Input: the observation, the world model's state, and the cost level as a one-hot code.
 Output: one of ten request options. It only chooses while the car is still getting into the
@@ -12,12 +13,13 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from .lane import FRIENDLY_CONFIG, SLOTS, LaneEnv
+from .lane import BUSY_CONFIG, SHORT, SLOTS, LaneEnv
 from .lane_policies import Driver, run_rule
 from .lane_wm import HID, N_ACT, N_OBS, LaneWorldModel
 
 COSTS = (0.0, 0.0211, 0.0422, 0.0633)
-EARLY = (9, 1)                           # the early phase lasts as if asking 9 cars; back unless 1 says yes
+EARLY = (9, 1)                           # only for the learner-call option: how long its early phase lasts
+NEVER = f"q{SHORT}_window_hint"          # the same driver with no questions: the reward's reference
 N_FEAT = N_OBS + HID + len(COSTS)
 BACK = 1 + SLOTS                         # extra choice in the early phase when the learner makes the call: join the back now
 
@@ -46,12 +48,13 @@ class RequestNet(nn.Module):
 
 class Agent:
     """The window driver, the world model kept in step (if given), and a request chosen by ``choose``.
-    call "rule": the driver joins the back unless an early answer is a yes. call "learner": the car
-    goes to the window unless ``choose`` picks BACK during the early phase."""
+    call "rule": the driver joins the back if the queue is short, else goes to the window. call
+    "learner" (explored, not used): the car goes to the window unless ``choose`` picks BACK early."""
 
     def __init__(self, wm, choose, call="rule"):
         self.wm, self.choose, self.call = wm, choose, call
-        self.driver = Driver("driver", who="external", sample=EARLY if call == "rule" else (EARLY[0], 0))
+        self.driver = Driver("driver", who="external", sample=None if call == "rule" else (EARLY[0], 0))
+        self.driver.short = SHORT if call == "rule" else None
 
     def reset(self, env: LaneEnv, seed: int = 0):
         self.driver.reset(env, seed)
@@ -86,7 +89,7 @@ class Agent:
         return drive, request
 
 
-def load_wm(path: str = "runs/lane_friendly_wm/model0.pt") -> LaneWorldModel:
+def load_wm(path: str = "runs/lane_busy_wm/model0.pt") -> LaneWorldModel:
     wm = LaneWorldModel()
     wm.load_state_dict(torch.load(path))
     wm.eval()
@@ -99,7 +102,7 @@ _W = {}
 
 def init_worker():
     torch.set_num_threads(1)
-    _W["env"] = LaneEnv({"cost": None, "cost_levels": list(COSTS), **FRIENDLY_CONFIG})
+    _W["env"] = LaneEnv({"cost": None, "cost_levels": list(COSTS), **BUSY_CONFIG})
     _W["wm"] = load_wm()
 
 
@@ -124,7 +127,7 @@ def collect(args):
     agent = Agent(_W["wm"], choose, call)
     env = _W["env"]
     while len(buf["r"]) < steps:
-        base = run_rule(env, "back", seed)["return"]          # the same episode with no questions: it joins the back
+        base = run_rule(env, NEVER, seed)["return"]           # the same episode, same driver, no questions
         env.reset(seed=seed)
         agent.reset(env, seed)
         seed += 1

@@ -10,6 +10,8 @@ only. Seeds start at 5,000,000, apart from everything used for checks, tests and
 Usage: python scripts/collect_lane.py [episodes]            -> runs/lane_data/shard_*.npz
        python scripts/collect_lane.py [episodes] friendly   -> runs/lane_friendly_data/ (the friendly-or-not
        queue: its own rules, costs and seeds from 8,000,000)
+       python scripts/collect_lane.py [episodes] busy       -> runs/lane_busy_data/ (the busy turn lane,
+       every rule with the short-queue rule, seeds from 9,000,000)
 """
 
 import multiprocessing as mp
@@ -19,7 +21,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, ".")
-from lwta.lane import FRIENDLY_CONFIG, SLOTS, LaneEnv  # noqa: E402
+from lwta.lane import BUSY_CONFIG, FRIENDLY_CONFIG, SHORT, SLOTS, LaneEnv  # noqa: E402
 from lwta.lane_policies import make  # noqa: E402
 
 RULES = ("back", "window_turn", "window_hint", "choose_hint", "next", "roomiest", "everyone")
@@ -33,6 +35,12 @@ if sys.argv[2:] == ["friendly"]:
              "sample_roomiest_5_1", "sample_next_3_1")
     COSTS = [0.0, 0.0211, 0.0422, 0.0633]
     SEED0, OUT, CONFIG = 8_000_000, "runs/lane_friendly_data", FRIENDLY_CONFIG
+
+
+if sys.argv[2:] == ["busy"]:
+    RULES = ("back",) + tuple(f"q{SHORT}_{k}" for k in ("window_hint", "window_hint", "next", "roomiest", "everyone"))
+    COSTS = [0.0, 0.0211, 0.0422, 0.0633]
+    SEED0, OUT, CONFIG = 9_000_000, "runs/lane_busy_data", BUSY_CONFIG
 
 
 def run(args):
