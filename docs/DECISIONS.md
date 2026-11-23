@@ -34,7 +34,14 @@ Newest first.
 - **Cost:** three things were changed after seeing tuning numbers: queue range, connected
   share, the driver fix. All are stated here and belong in the paper. With 80% connected there
   is less variety in who can answer.
-- **Hindsight:**
+- **Hindsight:** real run, seeds 480,000-481,999, once: **PASS, 3 of 3.** Never asking −9.02
+  (back if under 40 cars, else window). Knowing everything +1.64 ± 0.21. Asking, free,
+  +1.45 ± 0.20 (88%). Knowing who minus best simple +0.47/+0.54/+0.62 (± 0.15 to 0.17); best
+  simple (ask the roomiest; ask the next car at the top price) minus never asking
+  +0.95/+0.81/+0.66; knowing who minus never asking +1.42/+1.35/+1.28. Knowing who asks 2.1
+  questions, largest position share 30%, no crashes. Raw rows in
+  `runs/lane_busy/check_480000.json`. The friendly-queue write-up
+  (`docs/RESULTS_lane_friendly.md`) is superseded: its baseline was too weak.
 
 ## 2026-11-23: The never-asking baseline was too weak; queue length goes into the driver
 - **Context:** the learner that makes its own back-or-window call gained +0.9 over never asking
