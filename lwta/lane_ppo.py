@@ -1,0 +1,130 @@
+"""PPO request policy for the right-turn lane: decides who to ask (or nobody) while the
+hand-written window driver drives and uses the answers.
+
+Input: the observation, the world model's state, and the cost level as a one-hot code.
+Output: one of ten request options. It only chooses while the car is still getting into the
+lane; a slot with no car in it cannot be chosen.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from .lane import SLOTS, LaneEnv
+from .lane_policies import Driver
+from .lane_wm import HID, N_ACT, N_OBS, LaneWorldModel
+
+COSTS = (0.0, 0.0246, 0.0492, 0.0738)
+N_FEAT = N_OBS + HID + len(COSTS)
+SCALE = 0.2                              # rewards are scaled for training
+
+
+class RequestNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.body = nn.Sequential(nn.Linear(N_FEAT, 128), nn.Tanh(), nn.Linear(128, 128), nn.Tanh())
+        self.pi = nn.Linear(128, 1 + SLOTS)
+        self.v = nn.Linear(128, 1)
+        nn.init.zeros_(self.pi.weight)
+        nn.init.zeros_(self.pi.bias)
+        with torch.no_grad():
+            self.pi.bias[0] = 4.0        # start out asking on a few percent of steps
+
+    def forward(self, x, mask):
+        y = self.body(x)
+        return self.pi(y).masked_fill(~mask, -1e9), self.v(y)[..., 0]
+
+
+class Agent:
+    """The window driver, the world model kept in step, and a request chosen by ``choose``."""
+
+    def __init__(self, wm: LaneWorldModel, choose):
+        self.wm, self.choose = wm, choose
+        self.driver = Driver("driver", plan="window", hint=True)
+
+    def reset(self, env: LaneEnv, seed: int = 0):
+        self.driver.reset(env, seed)
+        self.h = None
+
+    def deciding(self, env: LaneEnv) -> bool:
+        return env.mode == "left" and env.moving is None
+
+    def features(self, env: LaneEnv, obs: np.ndarray):
+        onehot = np.zeros(len(COSTS), np.float32)
+        onehot[int(np.argmin([abs(env.cost - c) for c in COSTS]))] = 1.0
+        h = np.zeros(HID, np.float32) if self.h is None else self.h[0, 0].numpy()
+        mask = np.ones(1 + SLOTS, bool)
+        mask[1:] = obs[10::7][:SLOTS] > 0.5          # only slots that hold a car
+        return np.concatenate([obs, h, onehot]), mask
+
+    @torch.no_grad()
+    def act(self, env: LaneEnv):
+        obs = env._observe()
+        drive = self.driver.act(env)[0]
+        request = self.choose(self, env, obs) if self.deciding(env) else 0
+        a = torch.zeros(1, 1, N_ACT)
+        a[0, 0, drive] = 1.0
+        a[0, 0, 4 + request] = 1.0
+        _, self.h = self.wm(torch.from_numpy(obs)[None, None], a, self.h)
+        return drive, request
+
+
+def load_wm(path: str = "runs/lane_wm/model0.pt") -> LaneWorldModel:
+    wm = LaneWorldModel()
+    wm.load_state_dict(torch.load(path))
+    wm.eval()
+    return wm
+
+
+# ------------------------------------------------------------- rollout worker
+_W = {}
+
+
+def init_worker():
+    torch.set_num_threads(1)
+    _W["env"] = LaneEnv({"cost_levels": list(COSTS)})
+    _W["wm"] = load_wm()
+
+
+def collect(args):
+    """Run whole episodes with the current policy until at least ``steps`` decision steps."""
+    state, seed, steps = args
+    net = RequestNet()
+    net.load_state_dict(state)
+    torch.manual_seed(seed)
+    buf = {k: [] for k in ("x", "mask", "a", "logp", "v", "r", "done")}
+    eps = []
+
+    def choose(agent, env, obs):
+        x, mask = agent.features(env, obs)
+        logits, v = net(torch.from_numpy(x), torch.from_numpy(mask))
+        dist = torch.distributions.Categorical(logits=logits)
+        a = dist.sample()
+        buf["x"].append(x), buf["mask"].append(mask), buf["a"].append(int(a))
+        buf["logp"].append(float(dist.log_prob(a))), buf["v"].append(float(v))
+        return int(a)
+
+    agent = Agent(_W["wm"], choose)
+    env = _W["env"]
+    while len(buf["r"]) < steps:
+        env.reset(seed=seed)
+        agent.reset(env, seed)
+        seed += 1
+        ret, done, carried = 0.0, False, 0.0
+        while not done:
+            n = len(buf["a"])
+            act = agent.act(env)
+            _, r, term, trunc, info = env.step(act)
+            done = term or trunc
+            ret += r
+            if len(buf["a"]) > n:                    # a decision step: it owns the reward until the next one
+                buf["r"].append(r * SCALE), buf["done"].append(False)
+            elif buf["r"] and not buf["done"][-1]:
+                buf["r"][-1] += r * SCALE
+            if done and buf["done"]:
+                buf["done"][-1] = True
+        eps.append({"return": ret, "reason": info["reason"], "requests": info["requests"], "cost": info["cost"],
+                    "caused": info["caused"]})
+    return {k: np.array(v) for k, v in buf.items()}, eps
