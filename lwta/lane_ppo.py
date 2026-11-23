@@ -113,15 +113,20 @@ def collect(args):
         env.reset(seed=seed)
         agent.reset(env, seed)
         seed += 1
-        ret, done = 0.0, False
+        ret, done, bits, paid, first = 0.0, False, 0, 0.0, len(buf["r"])
         while not done:
+            n = len(buf["a"])
             _, r, term, trunc, info = env.step(agent.act(env))
             done = term or trunc
             ret += r
-        n = len(buf["a"]) - len(buf["r"])            # this episode's decision steps
-        if n:                                        # reward: what the questions changed, paid at the end
-            buf["r"] += [0.0] * (n - 1) + [(ret - base) * SCALE]
-            buf["done"] += [False] * (n - 1) + [True]
+            if len(buf["a"]) > n:                    # a decision step pays for its own question at once
+                price = env.cost * (info["bits"] - bits) / 100.0
+                paid += price
+                buf["r"].append(-price * SCALE), buf["done"].append(False)
+            bits = info["bits"]
+        if len(buf["r"]) > first:                    # what the questions changed in the driving, paid at the end
+            buf["r"][-1] += (ret + paid - base) * SCALE
+            buf["done"][-1] = True
         eps.append({"return": ret, "gain": ret - base,"reason": info["reason"], "requests": info["requests"], "cost": info["cost"],
                     "caused": info["caused"]})
     return {k: np.array(v) for k, v in buf.items()}, eps
