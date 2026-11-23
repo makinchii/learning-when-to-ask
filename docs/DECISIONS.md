@@ -27,7 +27,17 @@ Newest first.
 - **Cost:** the learner steers the plan only through how many cars it samples early. The
   patience clock adds a number to the observation, so the old turn-lane world model has to be
   retrained before its results can be rerun.
-- **Hindsight:**
+- **Hindsight:** before training, random asking was checked against never asking on tuning
+  seeds: +0.20 +- 0.08 at 2.4 questions, +1.26 at cost 0 when asking on every step, so a
+  random question helps on this road (on the old one it did not). World model retrained on
+  6,000 episodes of this road (seeds 8,000,000+): next observation 0.0055 against 0.0133 for
+  a copy, willingness 72% against a 54% base, score estimate off by 0.92 against 1.93.
+  First short run (150 iterations, one seed, about 65,000 episodes), 2,000 tuning episodes
+  per cost: against never asking +1.03, +0.74, +0.60, +0.43; against random asking at its own
+  rate in each phase +0.43, +0.38, +0.36, +0.40 (all +- 0.14 to 0.15). Questions fall with
+  cost: 9.5, 7.7, 5.8, 5.4. About level with the best simple rules (-0.24 to +0.33), behind
+  the rule that knows who to ask by 0.5 to 0.7. Turn made 94 to 95%, no crashes. Tuning
+  seeds only; the three-seed run and the test on 470,000+ are still to come.
 
 ## 2026-11-23: Real check for the friendly queue (written before the run)
 - **Context:** on tuning seeds the turn lane with a friendly-or-not queue passes checks 1 and

@@ -16,7 +16,7 @@ sys.path.insert(0, ".")
 from lwta.lane_ppo import RequestNet, collect, init_worker  # noqa: E402
 from lwta.ppo import gae  # noqa: E402
 
-WORKERS, STEPS = 16, 8192
+WORKERS, STEPS = 16, 2048
 EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 2048, 0.2, 0.001, 3e-4
 SEED0 = 6_000_000          # training seeds, apart from everything used for data, checks and tests
 
