@@ -16,7 +16,7 @@ sys.path.insert(0, ".")
 from lwta.lane_ppo import RequestNet, collect, init_worker  # noqa: E402
 from lwta.ppo import gae  # noqa: E402
 
-WORKERS, STEPS = 8, 2048
+WORKERS, STEPS = 16, 8192
 EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 2048, 0.2, 0.01, 3e-4
 SEED0 = 6_000_000          # training seeds, apart from everything used for data, checks and tests
 
@@ -39,7 +39,7 @@ def main():
             res = pool.map(collect, [(state, base + w * 10_000, STEPS) for w in range(WORKERS)])
             eps = [e for _, es in res for e in es]
             cat = lambda k: np.concatenate([b[k] for b, _ in res])  # noqa: E731
-            targets = [gae(b["r"], b["v"], b["done"], gamma=0.995) for b, _ in res]
+            targets = [gae(b["r"], b["v"], b["done"], gamma=1.0) for b, _ in res]
             x, mask = torch.from_numpy(cat("x")).float(), torch.from_numpy(cat("mask"))
             a, old = torch.from_numpy(cat("a")).long(), torch.from_numpy(cat("logp")).float()
             adv = torch.from_numpy(np.concatenate([t[0] for t in targets])).float()
@@ -57,6 +57,7 @@ def main():
                     torch.nn.utils.clip_grad_norm_(net.parameters(), 0.5)
                     opt.step()
             row = {"iter": it, "episodes": len(eps), "return": float(np.mean([e["return"] for e in eps])),
+                   "gain": float(np.mean([e["gain"] for e in eps])),
                    "questions": float(np.mean([e["requests"] for e in eps])),
                    "delay_caused": float(np.mean([e["caused"] for e in eps])),
                    "ask_rate": float((a > 0).float().mean()), "secs": time.time() - t0}

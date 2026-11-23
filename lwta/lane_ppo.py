@@ -13,12 +13,12 @@ import torch
 import torch.nn as nn
 
 from .lane import SLOTS, LaneEnv
-from .lane_policies import Driver
+from .lane_policies import Driver, run_rule
 from .lane_wm import HID, N_ACT, N_OBS, LaneWorldModel
 
 COSTS = (0.0, 0.0246, 0.0492, 0.0738)
 N_FEAT = N_OBS + HID + len(COSTS)
-SCALE = 0.2                              # rewards are scaled for training
+SCALE = 1.0                              # the reward is already a small difference
 
 
 class RequestNet(nn.Module):
@@ -109,22 +109,19 @@ def collect(args):
     agent = Agent(_W["wm"], choose)
     env = _W["env"]
     while len(buf["r"]) < steps:
+        base = run_rule(env, "window_hint", seed)["return"]   # the same episode with no questions
         env.reset(seed=seed)
         agent.reset(env, seed)
         seed += 1
-        ret, done, carried = 0.0, False, 0.0
+        ret, done = 0.0, False
         while not done:
-            n = len(buf["a"])
-            act = agent.act(env)
-            _, r, term, trunc, info = env.step(act)
+            _, r, term, trunc, info = env.step(agent.act(env))
             done = term or trunc
             ret += r
-            if len(buf["a"]) > n:                    # a decision step: it owns the reward until the next one
-                buf["r"].append(r * SCALE), buf["done"].append(False)
-            elif buf["r"] and not buf["done"][-1]:
-                buf["r"][-1] += r * SCALE
-            if done and buf["done"]:
-                buf["done"][-1] = True
-        eps.append({"return": ret, "reason": info["reason"], "requests": info["requests"], "cost": info["cost"],
+        n = len(buf["a"]) - len(buf["r"])            # this episode's decision steps
+        if n:                                        # reward: what the questions changed, paid at the end
+            buf["r"] += [0.0] * (n - 1) + [(ret - base) * SCALE]
+            buf["done"] += [False] * (n - 1) + [True]
+        eps.append({"return": ret, "gain": ret - base,"reason": info["reason"], "requests": info["requests"], "cost": info["cost"],
                     "caused": info["caused"]})
     return {k: np.array(v) for k, v in buf.items()}, eps
