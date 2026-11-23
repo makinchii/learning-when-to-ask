@@ -54,7 +54,15 @@ Newest first.
   0, +0.11 ± 0.04 at 0.0633). It did not learn to ask; it learned to drive: its back-or-window
   choice follows queue length (correlation 0.84) and not friendliness (0.01). See the entry
   above. The "random asking" row for this run was wrong (it used the fixed-rule call, so it was
-  really "join the back"); not used. (a) not read yet when this was written.
+  really "join the back"); not used.
+  (a), `friendly_long`, 300 iterations, same episodes: minus back +1.18/+0.96/+0.78/+0.68
+  (± 0.15); minus random at its own rate +0.53/+0.68/+0.70/+0.64; minus `sample_roomiest_9_1`
+  −0.09/+0.08/+0.30/+0.57; minus `sample_next_5_1` +0.29/+0.26/+0.28/+0.36; minus the knowing
+  rule −0.34/−0.44/−0.48/−0.47; questions 12.6/9.4/6.6/5.4. Longer training helped and it now
+  beats both simple rules at the two higher prices. But the fair never-asking car (entry above)
+  is +0.93 over back on these same episodes, so this learner only beats it when questions are
+  free (about +0.25) and loses at the higher prices (about −0.15, −0.25; by subtraction, not a
+  paired run). The old design's early questions were mostly buying what queue length gives free.
 
 ## 2026-11-23: The learner on the friendly queue, and its pass/fail (written before training)
 - **Context:** the friendly-queue road passed its rules-only check. There are two kinds of
