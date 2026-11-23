@@ -41,6 +41,7 @@ LANE_CONFIG = {
     "brake": (2.0, 4.0),
     "time_gap_willing": (1.3, 2.3),  # time gap a willing driver keeps [s]
     "time_gap_other": (1.0, 2.0),
+    "friendly": None,               # (low, high): share of willing drivers drawn per episode; None = p_yield
     "p_change": 0.01,               # chance per step that a driver reconsiders letting the ego in
     "pedestrian_every": 20.0,       # mean time between pedestrians at the turn [s]
     "pedestrian_stop": (5.0, 8.0),  # how long one holds the front car up [s]
@@ -95,7 +96,8 @@ class LaneEnv(gym.Env):
         self.pay_leaving = False
         self.detour = float(rng.uniform(*c["detour"]))
         n = int(rng.integers(c["queue"][0], c["queue"][1] + 1)) + 1     # + car 0, already through the turn
-        self.willing = rng.uniform(size=n) < c["p_yield"]
+        self.p_yield = float(rng.uniform(*c["friendly"])) if c["friendly"] else c["p_yield"]
+        self.willing = rng.uniform(size=n) < self.p_yield
         self.time_gap = np.where(self.willing, rng.uniform(*c["time_gap_willing"], n), rng.uniform(*c["time_gap_other"], n))
         self.acc, self.brake = rng.uniform(*c["accel"], n), rng.uniform(*c["brake"], n)
         self.connected = rng.uniform(size=n) < c["p_connected"]
@@ -310,7 +312,7 @@ class LaneEnv(gym.Env):
         """Drivers reconsider now and then; over time the share who would let the ego in stays the same."""
         c = self.config
         again = self.np_random.uniform(size=len(self.x)) < c["p_change"]
-        fresh = self.np_random.uniform(size=len(self.x)) < c["p_yield"]
+        fresh = self.np_random.uniform(size=len(self.x)) < self.p_yield
         busy = self.opening.copy()
         if self.moving is not None and self.moving["car"] is not None:
             busy[self.moving["car"]] = True

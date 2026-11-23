@@ -35,7 +35,19 @@ Newest first.
 - **Cost:** options 1 and 2 are invented settings, though both match the commute (some days
   nobody lets you in; some days one driver holds the whole lane). Option 1 risks the same end
   as before: "ask three, count the yeses" may be all there is to learn.
-- **Hindsight:**
+- **Choice (An, Nov 23):** option 1, the friendly queue. Share of willing drivers drawn per
+  episode from 5% to 60%, off by default so earlier results still reproduce. Check 1 runs
+  first: the back-or-window cut-off for the driver that knows the share is picked on seeds
+  7,100,000+ and read on 7,000,000+.
+- **Hindsight:** check 1 fails, option 1 dropped. Knowing the share of willing drivers gains
+  +0.00: the best cut-off is "never join the back". The window driver gets in on every one of
+  2,000 episodes even when 5 to 15% of drivers are willing (gaps open by themselves because
+  drivers accelerate differently), scoring -5.9 there against -7.6 for the back. Unfriendly
+  days cost the window driver about one point (52 s of delay caused against 30 s), never the
+  turn. Knowing every driver as well gains +0.41 +- 0.37, as before. Lesson: the window is the
+  better plan in every kind of episode, so nothing hidden can change the early choice. Option
+  2 (held-up turn) would make the back worse still, so it is expected to fail the same way.
+  The `friendly` setting stays in `lwta/lane.py`, off by default.
 
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is
