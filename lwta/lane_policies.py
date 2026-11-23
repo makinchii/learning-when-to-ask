@@ -33,11 +33,12 @@ class Driver:
     """plan: "back" joins the back at once; "window" always drives to the window; "choose" joins the
     back only if the queue already reaches past the window. hint: go for the roomiest nearby gap.
     who: who it asks in the window (see ``request``). sample: (n, yeses) asks the n nearest cars
-    right after the signal and joins the back unless at least that many say yes."""
+    right after the signal and joins the back unless at least that many say yes. short: with fewer
+    queue cars than this ahead at the start, it just joins the back and asks nothing."""
 
     def __init__(self, name, plan="window", hint=True, who=None, force=False, p=0.0, script=None, sample=None):
         self.name, self.plan, self.hint, self.who, self.force, self.p, self.script = name, plan, hint, who, force, p, script
-        self.sample = sample
+        self.sample, self.short = sample, None
 
     def reset(self, env: LaneEnv, seed: int = 0):
         self.no, self.yes, self.asked = {}, {}, {}       # car -> step it was learned / asked
@@ -46,6 +47,8 @@ class Driver:
         w0 = env.config["window"][0]
         self.back = self.plan == "back" or (self.plan == "choose" and env.tail() < w0 - 20.0)
         self.sampling = self.sample is not None
+        if self.short and ((env.x > env.x_e) & (env.x < env.config["turn"])).sum() < self.short:
+            self.back, self.sampling = True, False        # a short queue: the back is cheap, nothing worth asking
 
     # ---------------------------------------------------------------- knowledge
     def learn(self, env: LaneEnv):
@@ -175,6 +178,11 @@ RULES = NEVER + SIMPLE_ASKING + ("oracle", "cheat", "cheat_early")
 
 
 def make(name: str, p: float = 0.0, script=None):
+    if name[0] == "q" and name[1].isdigit():              # q<N>_<rule>: join the back if fewer than N queue cars ahead, else <rule>
+        short, rest = name[1:].split("_", 1)
+        rule = make(rest, p, script)
+        rule.name, rule.short = name, int(short)
+        return rule
     if name.startswith("sample_"):                        # sample_<who>_<n>_<yeses>: early questions, then <who> in the window
         _, who, n, yeses = name.split("_")
         return Driver(name, who=who, sample=(int(n), int(yeses)))

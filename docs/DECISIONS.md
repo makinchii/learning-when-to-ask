@@ -2,6 +2,37 @@
 
 Newest first.
 
+## 2026-11-23: The never-asking baseline was too weak; queue length goes into the driver
+- **Context:** the learner that makes its own back-or-window call gained +0.9 over never asking
+  with no questions at all (entry below). The car can see how long the queue is, and that
+  mostly settles back or window: short queue, the back is cheap; long queue, the back is very
+  slow and the window is worth trying. My never-asking baseline always joined the back, so the
+  real check (3 of 3, `docs/RESULTS_lane_friendly.md`) credited asking with gains that come
+  from going to the window at all. My miss: no never-asking rule in the check looked at queue
+  length.
+- **Options:** (1) fix the baseline, keep the road; (2) also make long queues more common;
+  (3) change the road so the back-or-window call depends on something hidden.
+- **Choice (An):** 1.
+- **What changed:** `q<N>_<rule>` in `lwta/lane_policies.py`: with fewer than N queue cars
+  ahead at the start, join the back and ask nothing; otherwise run `<rule>`. N = 40 picked on
+  the settings seeds 7,100,000+ (never asking, minus back, 1,000 episodes: 25: +0.50,
+  30: +0.73, 35: +0.91, 40: +0.96, 45: +0.91, 50: +0.51; plain window +0.06).
+- **Why:** the model-based driver should make every call it can make from what it sees; the
+  learner is for the questions. That is also the assignment's split.
+- **Cost:** the passed check no longer stands as written, and its write-up overstates the value
+  of asking. One threshold, picked for the never-asking car and reused for the asking rules.
+- **Hindsight:** against the fair never-asking car (`q40_window_hint`, −6.77), 2,000 tuning
+  episodes per price (0.0211/0.0422/0.0633), every rule with the same 40-car rule:
+  knowing everything +0.79 ± 0.15; knowing who to ask +0.62/+0.59/+0.56 (0.8 questions);
+  ask the roomiest at the window +0.35/+0.28/+0.20 ± 0.13 (2.7 questions); ask the next car
+  +0.12/+0.08/+0.03; ask everyone +0.27/+0.02/−0.22; the early-sampling rules are no better
+  than not asking (roomiest_9_1 +0.17/+0.04/−0.09, next_5_1 −0.11/−0.17/−0.24). So asking
+  still pays and knowing who still beats the simple rules, but by the old three-part bar this
+  would fail: knowing everything is under +1.0 and simple asking recovers under half of it.
+  All of the value sits in long-queue episodes (about 36%); there the blind window car scores
+  −9.3 and the knowing rule −7.9 at price 0. Early sampling, the centre of the earlier design,
+  is not what helps once the queue rule is in. Tuning seeds only; no fresh check run.
+
 ## 2026-11-23: Exploring whether the learner can beat the simple rule (tuning seeds only)
 - **Context:** the first short run beats never asking and random asking but only ties my best
   simple asking rule, and "no reason to use RL over a simple rule" was the professor's
@@ -15,7 +46,15 @@ Newest first.
 - **Cost:** whichever version goes forward is picked on tuning seeds, and the pass/fail entry
   below gets amended before the test, not after. If (b) is picked the design is no longer
   "RL for requests only": the learner also makes one driving decision.
-- **Hindsight:**
+- **Hindsight:** (b), `friendly_learnercall`, 300 iterations, 2,000 tuning episodes per price:
+  minus never asking (back) +0.90/+0.85/+0.86/+0.78 (± 0.18); minus `sample_roomiest_9_1`
+  −0.37/−0.03/+0.37/+0.68; minus `sample_next_5_1` +0.01/+0.15/+0.35/+0.46; minus the knowing
+  rule −0.62/−0.55/−0.41/−0.36. But it asks about 1 question (0.1 early), and a control with
+  every question switched off scores the same (no-ask minus with-questions +0.02 ± 0.04 at price
+  0, +0.11 ± 0.04 at 0.0633). It did not learn to ask; it learned to drive: its back-or-window
+  choice follows queue length (correlation 0.84) and not friendliness (0.01). See the entry
+  above. The "random asking" row for this run was wrong (it used the fixed-rule call, so it was
+  really "join the back"); not used. (a) not read yet when this was written.
 
 ## 2026-11-23: The learner on the friendly queue, and its pass/fail (written before training)
 - **Context:** the friendly-queue road passed its rules-only check. There are two kinds of
