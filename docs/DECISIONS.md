@@ -22,7 +22,14 @@ Newest first.
   costs, and no position takes over 70% of its questions. Reported as well: best simple rule
   against never asking at each cost. The road passes only if all three pass.
 - **Cost:** one shot. If check 2 misses again it is a miss, and the log says so.
-- **Hindsight:**
+- **Hindsight:** pass, 3 of 3 (`docs/RESULTS_lane_friendly.md`). Never asking -7.67 (the
+  back). Knowing everything +1.89 +- 0.17. Asking recovers 76% (+1.43 +- 0.18). Knowing who
+  to ask beats the best simple rule by +0.68, +0.87, +0.94 (+- 0.15 to 0.17); largest share
+  of questions to one position 18%. Best simple rule beats never asking at all three costs
+  (+0.80, +0.48, +0.29). First situation of six to pass every check on unused seeds. What
+  made the difference, in order: the window can fail, so there are two plans; which plan is
+  right depends on something only the queue knows; and the asking driver had two faults that
+  hid the value of answers until they were traced.
 
 ## 2026-11-23: Proposal, not yet chosen: ask about what the car cannot find out for itself
 - **Context:** on the turn lane, even full information gains about half a point over never
