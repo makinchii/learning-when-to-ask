@@ -94,6 +94,16 @@ Newest first.
   questions, turn made 91%, no crashes. Recovered 66%, against a bar of two thirds: check 2
   misses by a hair on tuning seeds. Asking the roomiest instead reaches about the same score
   with 9 to 14 questions. Before the fixes the best asking rule gained +0.00.
+  Check 3 passes on tuning seeds. Break-even cost of the best simple asking rule 0.0843, so
+  costs 0.0211, 0.0422, 0.0633. Best simple rule at each: ask the 5 nearest after the signal,
+  back unless 1 says yes, then the roomiest gaps in the window (8.8 questions). The rule that
+  knows who to ask (knows what the 9 nearest connected cars would say, pays for one early
+  question, then one per car it goes for; 3.6 questions) beats it by +0.55, +0.67, +0.79
+  (each +- 0.14), and no position takes more than 21% of its questions. The best simple rule
+  beats never asking by +0.73, +0.48, +0.24 (+- 0.22), the rule that knows who by +1.28,
+  +1.15, +1.03. Assumption to flag: the knowing rule pays for one early question even when
+  it learns that nobody nearby is willing, which a real asker could not do with one.
+  All of this is on tuning seeds 7,000,000+ and 7,100,000+, with settings picked on them.
 
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is

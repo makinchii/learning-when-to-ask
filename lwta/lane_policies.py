@@ -149,6 +149,13 @@ class Driver:
     def act(self, env: LaneEnv):
         if self.sampling:                                 # the early questions: how friendly is the queue today?
             n, yeses = self.sample
+            if self.who == "cheat":                       # knows what the n nearest would say; pays for one question
+                cars = [c for c in (env.slot_car(k) for k in range(n)) if c is not None and env.connected[c]]
+                said_yes = [c for c in cars if env.willing[c]]
+                self.sampling, self.back = False, len(said_yes) < yeses
+                self.learn(env)
+                self.target = None
+                return self.drive(env), self.ask(env, (said_yes or cars or [None])[0])
             last_chance = min(env.config["early"], env.tail() - 8.0)
             if env.steps < n + MAX_DELAY and env.x_e + 3 * env.v_e * DT <= last_chance:
                 return GO, (env.steps + 1 if env.steps < n and env.slot_car(env.steps) is not None else 0)
