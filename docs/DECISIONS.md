@@ -2,6 +2,41 @@
 
 Newest first.
 
+## 2026-11-23: Proposal, not yet chosen: ask about what the car cannot find out for itself
+- **Context:** on the turn lane, even full information gains about half a point over never
+  asking, because the one thing a question tells you ("will you let me in?") can be found out
+  in 2 s by signalling beside the gap. Across all five situations, asking paid only when the
+  car could not safely find out for itself, someone who knows was there in time, and who knows
+  varied. None had all three; the turn lane lacks the first.
+- **Idea:** keep the road, change what is hidden. The decision that cannot be tested or undone
+  is the early one: join the back, or drive on to the window. Questions should feed that.
+- **Measured first (tuning episodes 7,000,000+, 2,000, cost 0):** joining the back beats the
+  window in 31% of episodes, by more than a point in 7%. Picking the better plan with hindsight
+  gains +0.83 +- 0.23, but hindsight includes luck. What predicts the better plan is queue
+  length (correlation 0.37), which the car already sees. The share of hesitant drivers and the
+  share of willing drivers predict nothing (0.01 and -0.02), because both are the same in
+  every episode (20% and 30%). So as built, there is nothing hidden worth asking about early.
+- **Options for the hidden thing** (each a change to the road, each needs its own check):
+  1. *How friendly today's queue is.* The share of drivers who let people in varies by
+     episode (say 5% to 60%). In an unfriendly queue the window fails and the detour costs 6
+     to 9 points, so the back is right. Each driver only knows itself, so one answer is a
+     sample: how many to ask before committing is the decision. Needs questions to reach the
+     window from the early point (today the range is 70 m).
+  2. *Whether the turn is held up.* Some episodes have a long hold-up at the front (a driver
+     who will not go). Only cars near the front see it. If it is there, the back barely moves
+     and the window is the only way; if not, a long queue still clears.
+  3. Both, so the front cars and the window cars know different things.
+- **Check, before anything learned is built.** Tuning seeds only, 2,000 episodes, cost 0,
+  every number against the best never-ask rule: (1) a driver that knows the hidden thing gains
+  at least +1.0, with the whole 95% interval above +0.5; (2) asking for it recovers at least
+  two thirds; (3) a rule that knows who to ask beats the best simple asking rule at 2 of 3
+  costs, interval above 0. Then one real run on unused seeds, as before. If (1) fails, the
+  option is dropped within the hour.
+- **Cost:** options 1 and 2 are invented settings, though both match the commute (some days
+  nobody lets you in; some days one driver holds the whole lane). Option 1 risks the same end
+  as before: "ask three, count the yeses" may be all there is to learn.
+- **Hindsight:**
+
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is
   left to learn is the part the project is named for: who to ask, and whether it is worth it.
