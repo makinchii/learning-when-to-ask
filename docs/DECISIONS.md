@@ -2,6 +2,31 @@
 
 Newest first.
 
+## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
+- **Context:** the planner failed its gate, so the hand-written window driver drives. What is
+  left to learn is the part the project is named for: who to ask, and whether it is worth it.
+- **Options:** (1) hold the learner to my own bar, beating the best hand-written asking rule;
+  (2) hold it to the assignment's bar, better driving than random requests at the same
+  communication budget, and report the comparison with my rules next to it.
+- **Choice:** 2. A PPO policy picks the question (none, or one of nine cars) each step while
+  the car is still getting into the lane; the hand-written driver uses the answers. Input: the
+  observation, the world model's state, and the cost level as a one-hot code. Costs 0 and the
+  three from the check (0.0246, 0.0492, 0.0738). Three training seeds, one fixed budget.
+  Settings may be adjusted on training and dev seeds only. Test seeds 450,000+, 2,000 episodes
+  per cost, run once.
+- **Pass/fail, fixed now.** At a cost, the learner passes if the 95% interval of the paired
+  difference (mean of three seeds minus the baseline, same test episodes) is above 0 against
+  both no communication and random asking at the learner's own rate. It passes overall at 2 of
+  the 3 nonzero costs. Reported, not pass/fail: against asking everyone, against my best
+  hand-written asking rule, against the planning-value score, and who it asks.
+- **Why:** the assignment's bar is the one I am graded on, and I had been holding myself to a
+  stricter one. The stricter comparison is still reported, so nothing is hidden.
+- **Cost:** a lower bar than I set for the blind turn, where PPO beat random asking but lost to
+  "ask the truck". If it passes here and loses to my hand-written rule, the honest summary is
+  "learns something, not better than a simple rule". Timing does not matter on this road, so
+  the policy can only show who and whether.
+- **Hindsight:**
+
 ## 2026-11-22: Build the learned parts on the second version of the turn lane
 - **Context:** two lanes scored 3 of 4 on my check: the first exit lane (missing the exit is the
   stake, tight intervals) and the second version (my real turn: join the back early or cut in
