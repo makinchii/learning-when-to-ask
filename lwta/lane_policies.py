@@ -173,6 +173,9 @@ RULES = NEVER + SIMPLE_ASKING + ("oracle", "cheat", "cheat_early")
 
 
 def make(name: str, p: float = 0.0, script=None):
+    if name.startswith("sample_"):                        # sample_<who>_<n>_<yeses>: early questions, then <who> in the window
+        _, who, n, yeses = name.split("_")
+        return Driver(name, who=who, sample=(int(n), int(yeses)))
     if name == "back":
         return Driver(name, plan="back")
     if name == "window_turn":

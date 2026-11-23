@@ -56,6 +56,9 @@ LANE_CONFIG = {
     "match": 2.5,                   # moving over needs the ego within this speed of the car ahead of the gap [m/s]
 }
 
+# The friendly-or-not queue: some days nobody lets you in, and the window can fail.
+FRIENDLY_CONFIG = {"friendly": (0.0, 0.9), "patience": 20.0, "need": 14.0, "range": 400.0, "signal_moving": True}
+
 LENGTH, STANDSTILL = 5.0, 7.0
 SLOTS = 9
 STOP, CREEP, GO, MOVE = 0, 1, 2, 3
