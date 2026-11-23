@@ -42,6 +42,7 @@ LANE_CONFIG = {
     "time_gap_willing": (1.3, 2.3),  # time gap a willing driver keeps [s]
     "time_gap_other": (1.0, 2.0),
     "friendly": None,               # (low, high): share of willing drivers drawn per episode; None = p_yield
+    "patience": None,               # seconds the ego may sit in the faster lane before it has to drive on; None = no limit
     "p_change": 0.01,               # chance per step that a driver reconsiders letting the ego in
     "pedestrian_every": 20.0,       # mean time between pedestrians at the turn [s]
     "pedestrian_stop": (5.0, 8.0),  # how long one holds the front car up [s]
@@ -91,6 +92,7 @@ class LaneEnv(gym.Env):
         names = list(c["densities"])
         self.density = names[rng.choice(len(names))]
         self.behind_rate = c["densities"][self.density]["oncoming_rate"]   # cars per second in the faster lane
+        self.waited = 0.0                             # seconds spent sitting in the faster lane
         self.held = 0.0                               # cars the ego is holding up right now
         self.caused = 0.0                             # seconds of other people's time it has cost so far
         self.pay_leaving = False
@@ -188,6 +190,8 @@ class LaneEnv(gym.Env):
             self._ego(dt, DRIVE_SPEED[min(drive, 2)])
             reward -= self._behind(dt)
             self.time += dt
+            if self.mode == "left" and self.moving is None and self.v_e <= SIGNAL_SPEED:
+                self.waited += dt
         self.steps += 1
         self._signals()
         self._minds()
@@ -195,7 +199,8 @@ class LaneEnv(gym.Env):
 
         terminated, truncated = False, False
         price = c["rewards"]["step"] * c["policy_frequency"]            # reward per second, negative
-        if crashed or (self.mode == "left" and self.moving is None and self.x_e > c["window"][1]):
+        gave_up = c["patience"] is not None and self.waited > c["patience"] and self.mode == "left" and self.moving is None
+        if crashed or gave_up or (self.mode == "left" and self.moving is None and self.x_e > c["window"][1]):
             reward -= self._behind(0.0, leaving=True)
         if crashed:
             reward -= c["crash"]
@@ -203,7 +208,7 @@ class LaneEnv(gym.Env):
         elif self.mode == "queue" and self.x_e >= c["turn"]:
             reward += c["rewards"]["arrive"]
             terminated, self.done_reason = True, "arrive"
-        elif self.mode == "left" and self.moving is None and self.x_e > c["window"][1]:
+        elif gave_up or (self.mode == "left" and self.moving is None and self.x_e > c["window"][1]):
             reward += price * self.detour
             terminated, self.done_reason = True, "missed"
         elif self.time >= c["duration"]:

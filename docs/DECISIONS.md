@@ -48,6 +48,22 @@ Newest first.
   better plan in every kind of episode, so nothing hidden can change the early choice. Option
   2 (held-up turn) would make the back worse still, so it is expected to fail the same way.
   The `friendly` setting stays in `lwta/lane.py`, off by default.
+  Then (An: let the window fail on unfriendly days). Why it never failed: the queue is
+  finite, so the car could wait for it to pass and slip in behind; and gaps open by
+  themselves whenever the queue stops and restarts. Tried on the same tuning episodes, cost 0,
+  gain of knowing friendliness and every driver over the best never-ask rule:
+  tighter unwilling drivers (time gap 0.4 to 0.9 s): window still 100%, +0.92 +- 0.76 and
+  -0.09 +- 0.51 in two variants; plus a new `patience` limit (sit in the faster lane longer
+  than this and you have to drive on; off by default) of 20 s or 10 s: window still 90%+,
+  +0.20, -0.16, -0.57; patience 20 s with a bigger gap needed to merge (`need` 12 m, tight
+  drivers): window 57 to 69%, +0.29 +- 0.14; `need` 14 m: window 39 to 69% by friendliness,
+  +0.83 +- 0.16; `need` 14 m with friendliness 0 to 90%: **+1.38 +- 0.17** (patience 30 s:
+  +1.25 +- 0.17). Check 1 passes for patience 20 s, need 14 m, friendliness 0 to 90%.
+  Caveats: picked as the best of eight settings on the same 2,000 episodes, so the real figure
+  is likely a little lower; the best never-ask rule is now "join the back" (-7.6) and the
+  never-ask window driver is poor; knowing friendliness alone gains nothing (-0.02), it only
+  pays together with knowing which driver will make room; the informed driver here knows
+  cars that cannot be asked, which check 2 has to settle.
 
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is
