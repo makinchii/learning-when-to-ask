@@ -25,7 +25,13 @@ Newest first.
   "ask the truck". If it passes here and loses to my hand-written rule, the honest summary is
   "learns something, not better than a simple rule". Timing does not matter on this road, so
   the policy can only show who and whether.
-- **Hindsight:**
+- **Hindsight:** first short run (150 iterations, about 10,000 episodes, one seed) learned
+  nothing. On 2,000 tuning episodes per cost (seeds 7,000,000+) it asks about 3 questions an
+  episode at every cost, and scores the same as random asking at that rate (+0.03, +0.02,
+  -0.03, -0.04, each +- 0.15 to 0.18) and no better than never asking (+0.06 to -0.21 +- 0.14).
+  Likely cause: a question is worth a few tenths of a point, one episode's score swings by
+  about 5, and each update saw only about 70 episodes. Asking everyone for free gained +0.35
+  on the same episodes, so answers do reach the driver. Test seeds not touched.
 
 ## 2026-11-22: Build the learned parts on the second version of the turn lane
 - **Context:** two lanes scored 3 of 4 on my check: the first exit lane (missing the exit is the
