@@ -73,6 +73,15 @@ Newest first.
   Even on the friendliest days (70 to 90% willing) asking everyone in the window scores -7.3
   against -5.4 for the driver who knows, and -7.7 for the back. Not yet known: whether that
   last loss is the reply delay and the 20 s patience, or my asking rule driving badly.
+  Answer: the rule. With instant replies, every car connected and no changes of mind, the
+  asking rules still lose to joining the back (-0.25 to -1.14) while the cheating rule, which
+  then holds the same information, gains +0.98 +- 0.21. Reply delay and connection alone
+  change little. A traced friendly-day episode (dev seed 1, 85% willing) shows two faults in
+  the hand-written asking driver: (1) an answer is dropped after 5 s and asked again, so the
+  list of drivers who said yes flickers and the car keeps switching which gap it goes for;
+  (2) beside a willing driver it creeps along at 2.6 to 2.8 m/s, just above the 2.5 m/s under
+  which its signal counts, so the driver never makes room. Also seen: while the queue stands
+  still nobody can open a 14 m gap, and the patience clock keeps running.
 
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is
