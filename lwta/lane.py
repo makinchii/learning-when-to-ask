@@ -84,7 +84,7 @@ class LaneEnv(gym.Env):
             self.config.update(config)
         self.open_cc = self.config["need"] + LENGTH
         self.action_space = spaces.MultiDiscrete([4, 1 + SLOTS])
-        self.observation_space = spaces.Box(-10.0, 10.0, (10 + SLOTS * 7,), np.float32)
+        self.observation_space = spaces.Box(-10.0, 10.0, (10 + SLOTS * 7 + 1,), np.float32)
 
     # ------------------------------------------------------------------ setup
     def reset(self, *, seed: int | None = None, options: dict | None = None):
@@ -380,6 +380,7 @@ class LaneEnv(gym.Env):
             ans = self.answers.get(car)
             vec += [1.0, (self.x[car] - self.x_e) / 100.0, (self.gap(car) - LENGTH) / 10.0, self.v[car] / 4.0,
                     0.0 if ans is None else (1.0 if ans[0] else -1.0), float(self.making_room(car)), float(car in pending)]
+        vec.append(self.waited / 10.0)                 # the patience clock: seconds it has sat in the faster lane
         return np.array(vec, np.float32)
 
     def _info(self) -> dict:

@@ -7,7 +7,9 @@ missed turn costs. Half of the episodes are "clean": no random drive actions and
 past, so their returns are what a sensible driver gets. Only those train the return estimate. Hidden truth (would the car in each slot let the ego in) is saved as a training target
 only. Seeds start at 5,000,000, apart from everything used for checks, tests and training.
 
-Usage: python scripts/collect_lane.py [episodes]   -> runs/lane_data/shard_*.npz
+Usage: python scripts/collect_lane.py [episodes]            -> runs/lane_data/shard_*.npz
+       python scripts/collect_lane.py [episodes] friendly   -> runs/lane_friendly_data/ (the friendly-or-not
+       queue: its own rules, costs and seeds from 8,000,000)
 """
 
 import multiprocessing as mp
@@ -17,7 +19,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, ".")
-from lwta.lane import SLOTS, LaneEnv  # noqa: E402
+from lwta.lane import FRIENDLY_CONFIG, SLOTS, LaneEnv  # noqa: E402
 from lwta.lane_policies import make  # noqa: E402
 
 RULES = ("back", "window_turn", "window_hint", "choose_hint", "next", "roomiest", "everyone")
@@ -25,11 +27,17 @@ COSTS = [0.0, 0.0246, 0.0492, 0.0738]       # 0 and the three costs from the che
 P_ASK, P_DRIVE, P_PASS = 0.15, 0.03, 0.05
 SEED0, WORKERS = 5_000_000, 16
 OUT = "runs/lane_data"
+CONFIG = {}
+if sys.argv[2:] == ["friendly"]:
+    RULES = ("back", "window_hint", "next", "roomiest", "everyone", "sample_everyone_9_1", "sample_everyone_5_2",
+             "sample_roomiest_5_1", "sample_next_3_1")
+    COSTS = [0.0, 0.0211, 0.0422, 0.0633]
+    SEED0, OUT, CONFIG = 8_000_000, "runs/lane_friendly_data", FRIENDLY_CONFIG
 
 
 def run(args):
     worker, seeds = args
-    env = LaneEnv({"cost_levels": COSTS})
+    env = LaneEnv({"cost_levels": COSTS, **CONFIG})
     rng = np.random.default_rng(SEED0 + 999_983 * (worker + 1))
     rows = {k: [] for k in ("obs", "drive", "request", "reward", "done", "truth", "seed", "clean")}
     ends = []

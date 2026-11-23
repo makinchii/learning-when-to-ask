@@ -107,7 +107,7 @@ class Driver:
         return max(cands[:LOOK_AHEAD], key=lambda j: room_kept(env, j)) if self.hint else cands[0]
 
     def request(self, env: LaneEnv, cands: list) -> int:
-        if self.who is None or env.mode != "left" or env.moving is not None or self.back:
+        if self.who in (None, "external") or env.mode != "left" or env.moving is not None or self.back:
             return 0
         if self.who == "script":
             car = self.script.get(env.steps)
@@ -158,6 +158,8 @@ class Driver:
                 return self.drive(env), self.ask(env, (said_yes or cars or [None])[0])
             last_chance = min(env.config["early"], env.tail() - 8.0)
             if env.steps < n + MAX_DELAY and env.x_e + 3 * env.v_e * DT <= last_chance:
+                if self.who == "external":                # someone else picks the questions
+                    return GO, 0
                 return GO, (env.steps + 1 if env.steps < n and env.slot_car(env.steps) is not None else 0)
             self.sampling = False
             self.back = sum(answer for answer, _ in env.answers.values()) < yeses

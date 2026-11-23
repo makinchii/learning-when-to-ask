@@ -12,11 +12,12 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from .lane import SLOTS, LaneEnv
+from .lane import FRIENDLY_CONFIG, SLOTS, LaneEnv
 from .lane_policies import Driver, run_rule
 from .lane_wm import HID, N_ACT, N_OBS, LaneWorldModel
 
-COSTS = (0.0, 0.0246, 0.0492, 0.0738)
+COSTS = (0.0, 0.0211, 0.0422, 0.0633)
+EARLY = (9, 1)                           # the early phase lasts as if asking 9 cars; back unless 1 says yes
 N_FEAT = N_OBS + HID + len(COSTS)
 SCALE = 1.0                              # the reward is already a small difference
 
@@ -38,18 +39,19 @@ class RequestNet(nn.Module):
 
 
 class Agent:
-    """The window driver, the world model kept in step, and a request chosen by ``choose``."""
+    """The window driver, the world model kept in step (if given), and a request chosen by ``choose``.
+    The driver joins the back unless an early answer is a yes."""
 
-    def __init__(self, wm: LaneWorldModel, choose):
+    def __init__(self, wm, choose):
         self.wm, self.choose = wm, choose
-        self.driver = Driver("driver", plan="window", hint=True)
+        self.driver = Driver("driver", who="external", sample=EARLY)
 
     def reset(self, env: LaneEnv, seed: int = 0):
         self.driver.reset(env, seed)
         self.h = None
 
     def deciding(self, env: LaneEnv) -> bool:
-        return env.mode == "left" and env.moving is None
+        return env.mode == "left" and env.moving is None and (self.driver.sampling or not self.driver.back)
 
     def features(self, env: LaneEnv, obs: np.ndarray):
         onehot = np.zeros(len(COSTS), np.float32)
@@ -62,8 +64,11 @@ class Agent:
     @torch.no_grad()
     def act(self, env: LaneEnv):
         obs = env._observe()
+        deciding = self.deciding(env)
         drive = self.driver.act(env)[0]
-        request = self.choose(self, env, obs) if self.deciding(env) else 0
+        request = self.choose(self, env, obs) if deciding else 0
+        if self.wm is None:
+            return drive, request
         a = torch.zeros(1, 1, N_ACT)
         a[0, 0, drive] = 1.0
         a[0, 0, 4 + request] = 1.0
@@ -71,7 +76,7 @@ class Agent:
         return drive, request
 
 
-def load_wm(path: str = "runs/lane_wm/model0.pt") -> LaneWorldModel:
+def load_wm(path: str = "runs/lane_friendly_wm/model0.pt") -> LaneWorldModel:
     wm = LaneWorldModel()
     wm.load_state_dict(torch.load(path))
     wm.eval()
@@ -84,7 +89,7 @@ _W = {}
 
 def init_worker():
     torch.set_num_threads(1)
-    _W["env"] = LaneEnv({"cost_levels": list(COSTS)})
+    _W["env"] = LaneEnv({"cost": None, "cost_levels": list(COSTS), **FRIENDLY_CONFIG})
     _W["wm"] = load_wm()
 
 
@@ -109,7 +114,7 @@ def collect(args):
     agent = Agent(_W["wm"], choose)
     env = _W["env"]
     while len(buf["r"]) < steps:
-        base = run_rule(env, "window_hint", seed)["return"]   # the same episode with no questions
+        base = run_rule(env, "back", seed)["return"]          # the same episode with no questions: it joins the back
         env.reset(seed=seed)
         agent.reset(env, seed)
         seed += 1

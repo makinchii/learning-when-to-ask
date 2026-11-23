@@ -14,7 +14,7 @@ import torch.nn as nn
 
 from .lane import SLOTS
 
-N_OBS = 10 + SLOTS * 7
+N_OBS = 10 + SLOTS * 7 + 1
 N_ACT = 4 + 1 + SLOTS
 HID = 128
 EVENTS = ("none", "arrive", "crash", "missed")

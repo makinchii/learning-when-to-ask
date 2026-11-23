@@ -1,6 +1,6 @@
 """Train the turn-lane world model on the logged data and report how well it predicts.
 
-Usage: python scripts/train_lane_wm.py [seed] [updates]   -> runs/lane_wm/model{seed}.pt
+Usage: python scripts/train_lane_wm.py [seed] [updates] [friendly]   -> runs/lane[_friendly]_wm/model{seed}.pt
 """
 
 import glob
@@ -16,12 +16,13 @@ sys.path.insert(0, ".")
 from lwta.lane_wm import EVENTS, GAMMA, R_SCALE, LaneWorldModel, encode_action  # noqa: E402
 
 CHUNK, BATCH = 64, 256
+TAG = "_" + sys.argv[3] if len(sys.argv) > 3 else ""      # "friendly": the friendly-or-not queue
 
 
 def load():
     """Episodes as dicts of arrays, with the event at each step and the return still to come."""
     eps = []
-    for f in sorted(glob.glob("runs/lane_data/shard_*.npz")):
+    for f in sorted(glob.glob(f"runs/lane{TAG}_data/shard_*.npz")):
         d = np.load(f)
         ends = list(d["ends"])
         stops = np.flatnonzero(d["done"])
@@ -143,10 +144,10 @@ def main():
         opt.step()
         if step % 500 == 0 or step == updates - 1:
             print(f"update {step}: " + " ".join(f"{k} {float(v):.4f}" for k, v in ls.items()), flush=True)
-    os.makedirs("runs/lane_wm", exist_ok=True)
-    torch.save(model.state_dict(), f"runs/lane_wm/model{seed}.pt")
+    os.makedirs(f"runs/lane{TAG}_wm", exist_ok=True)
+    torch.save(model.state_dict(), f"runs/lane{TAG}_wm/model{seed}.pt")
     stats = evaluate(model, held, np.random.default_rng(1000 + seed))
-    json.dump(stats, open(f"runs/lane_wm/eval{seed}.json", "w"), indent=1)
+    json.dump(stats, open(f"runs/lane{TAG}_wm/eval{seed}.json", "w"), indent=1)
     print(json.dumps(stats, indent=1))
 
 
