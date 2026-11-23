@@ -2,6 +2,28 @@
 
 Newest first.
 
+## 2026-11-23: Real check for the friendly queue (written before the run)
+- **Context:** on tuning seeds the turn lane with a friendly-or-not queue passes checks 1 and
+  3 and misses check 2 by a hair. Road and rule settings were picked on those seeds, so the
+  numbers lean optimistic. One run on unused seeds decides.
+- **Frozen.** Road: friendliness 0 to 90% per episode, patience 20 s, gap needed 14 m,
+  question range 400 m, signalling while rolling, everything else as the second version
+  (`FRIENDLY_CONFIG` in `lwta/lane.py`). Seeds 460,000 to 461,999, used for nothing else.
+  Never asking: the better of "join the back" and the window driver on these episodes.
+  Knows everything: joins the back if friendliness is under 10%, else the window driver that
+  knows every driver. Asking rule for check 2: ask the 9 nearest after the signal, back
+  unless 1 says yes, everyone in the window. Knows who to ask: the 9-nearest, 1-yes version.
+  Costs 0.0211, 0.0422, 0.0633. Simple asking rules: all 21 variants; at each cost the
+  knowing rule is compared with whichever scores best on these same episodes, which favours
+  the simple rules.
+- **Pass/fail.** (1) Knowing everything gains at least +1.0 over never asking, whole 95%
+  interval above +0.5. (2) The asking rule at cost 0 recovers at least two thirds of that.
+  (3) Knowing who to ask beats the best simple asking rule, interval above 0, at 2 of 3
+  costs, and no position takes over 70% of its questions. Reported as well: best simple rule
+  against never asking at each cost. The road passes only if all three pass.
+- **Cost:** one shot. If check 2 misses again it is a miss, and the log says so.
+- **Hindsight:**
+
 ## 2026-11-23: Proposal, not yet chosen: ask about what the car cannot find out for itself
 - **Context:** on the turn lane, even full information gains about half a point over never
   asking, because the one thing a question tells you ("will you let me in?") can be found out
