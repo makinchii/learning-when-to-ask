@@ -32,6 +32,19 @@ Newest first.
   Likely cause: a question is worth a few tenths of a point, one episode's score swings by
   about 5, and each update saw only about 70 episodes. Asking everyone for free gained +0.35
   on the same episodes, so answers do reach the driver. Test seeds not touched.
+  Two fixes tried, one seed each, same tuning episodes. (a) Score each training episode against
+  never asking on the same episode, 8x more episodes per update: asking blew up to 100
+  questions an episode (-2.65, -5.40, -8.07 against never asking), because the whole score
+  was paid at the end and the exploration bonus pushed toward asking. (b) Each question pays
+  its price at once, exploration bonus 10x smaller: it stopped asking altogether, also at
+  cost 0. Control, same episodes, hand-written rules against never asking: the cheating rule
+  gains +0.33, +0.26, +0.19, +0.11 (each +- 0.36) at the four costs with 1.8 questions; the
+  best simple rule +0.33 +- 0.33 at cost 0 and nothing above cost 0.0246. So the room above
+  never asking is about a third of a point and inside the noise of 2,000 episodes. The check
+  measured the cheating rule against the simple asking rules, not against never asking, and
+  its +1.01 for full information counts cars that cannot be asked. Lesson: a random question
+  is worth less than its price here, so the learner's first lesson is "ask less", and there
+  is too little to gain for it to find the few questions that pay.
 
 ## 2026-11-22: Build the learned parts on the second version of the turn lane
 - **Context:** two lanes scored 3 of 4 on my check: the first exit lane (missing the exit is the
