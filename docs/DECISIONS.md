@@ -64,6 +64,15 @@ Newest first.
   never-ask window driver is poor; knowing friendliness alone gains nothing (-0.02), it only
   pays together with knowing which driver will make room; the informed driver here knows
   cars that cannot be asked, which check 2 has to settle.
+  Check 2 fails (same tuning episodes, cost 0, question range raised to 400 m so the early
+  questions reach the queue). The asking rule asks the nearest 5 cars right after the signal,
+  joins the back unless 2 say yes, and asks everyone in the window; its settings were picked
+  on seeds 7,100,000+. It gains +0.00 +- 0.13 over joining the back with 10 questions, where
+  the driver who knows everything gains +1.38: 0% recovered. Two losses: knowing only the
+  connected drivers already halves the gain (+0.75 +- 0.16), and real asking loses the rest.
+  Even on the friendliest days (70 to 90% willing) asking everyone in the window scores -7.3
+  against -5.4 for the driver who knows, and -7.7 for the back. Not yet known: whether that
+  last loss is the reply delay and the 20 s patience, or my asking rule driving badly.
 
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is

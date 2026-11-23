@@ -32,10 +32,12 @@ def room_kept(env: LaneEnv, i: int) -> float:
 class Driver:
     """plan: "back" joins the back at once; "window" always drives to the window; "choose" joins the
     back only if the queue already reaches past the window. hint: go for the roomiest nearby gap.
-    who: who it asks in the window (see ``request``)."""
+    who: who it asks in the window (see ``request``). sample: (n, yeses) asks the n nearest cars
+    right after the signal and joins the back unless at least that many say yes."""
 
-    def __init__(self, name, plan="window", hint=True, who=None, force=False, p=0.0, script=None):
+    def __init__(self, name, plan="window", hint=True, who=None, force=False, p=0.0, script=None, sample=None):
         self.name, self.plan, self.hint, self.who, self.force, self.p, self.script = name, plan, hint, who, force, p, script
+        self.sample = sample
 
     def reset(self, env: LaneEnv, seed: int = 0):
         self.no, self.yes, self.asked = {}, {}, {}       # car -> step it was learned / asked
@@ -43,6 +45,7 @@ class Driver:
         self.rng = np.random.default_rng(seed)
         w0 = env.config["window"][0]
         self.back = self.plan == "back" or (self.plan == "choose" and env.tail() < w0 - 20.0)
+        self.sampling = self.sample is not None
 
     # ---------------------------------------------------------------- knowledge
     def learn(self, env: LaneEnv):
@@ -142,6 +145,13 @@ class Driver:
         return CREEP if d > 0.3 else STOP
 
     def act(self, env: LaneEnv):
+        if self.sampling:                                 # the early questions: how friendly is the queue today?
+            n, yeses = self.sample
+            last_chance = min(env.config["early"], env.tail() - 8.0)
+            if env.steps < n + MAX_DELAY and env.x_e + 3 * env.v_e * DT <= last_chance:
+                return GO, (env.steps + 1 if env.steps < n and env.slot_car(env.steps) is not None else 0)
+            self.sampling = False
+            self.back = sum(answer for answer, _ in env.answers.values()) < yeses
         self.learn(env)
         cands = self.candidates(env) if env.mode == "left" else []
         self.target = self.choose(env, cands)
