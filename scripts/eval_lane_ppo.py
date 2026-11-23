@@ -17,7 +17,7 @@ import torch
 sys.path.insert(0, ".")
 from lwta.lane import FRIENDLY_CONFIG, SLOTS, LaneEnv  # noqa: E402
 from lwta.lane_policies import run_rule  # noqa: E402
-from lwta.lane_ppo import COSTS, Agent, RequestNet, load_wm  # noqa: E402
+from lwta.lane_ppo import BACK, COSTS, Agent, RequestNet, call_of, load_wm  # noqa: E402
 
 WORKERS = 16
 RULES = ("back", "sample_roomiest_9_1", "sample_next_5_1", "sample_cheat_9_1")
@@ -49,7 +49,7 @@ def run(args):
             ok = np.flatnonzero(obs[10:10 + SLOTS * 7:7] > 0.5)
             return int(rng.choice(ok)) + 1 if len(ok) and rng.uniform() < p[0 if agent.driver.sampling else 1] else 0
 
-    agent = Agent(load_wm() if kind == "ppo" else None, choose)
+    agent = Agent(load_wm() if kind == "ppo" else None, choose, call_of(name))
     for s in seeds:
         torch.manual_seed(s)
         rng = np.random.default_rng(s)
@@ -60,7 +60,7 @@ def run(args):
         while not done:
             sampling = agent.driver.sampling
             act = agent.act(env)
-            early += int(sampling and act[1] > 0)
+            early += int(sampling and 0 < act[1] < BACK)
             early_steps += int(sampling)
             _, r, term, trunc, info = env.step(act)
             ret += r

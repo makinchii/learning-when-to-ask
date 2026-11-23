@@ -1,6 +1,7 @@
 """Train the PPO request policy on the turn lane, with the hand-written window driver driving.
 
 Usage: python scripts/train_lane_ppo.py <run_name> [iterations] [seed]
+A run name containing "learnercall" lets the learner make the back-or-window call itself.
 """
 
 import json
@@ -13,7 +14,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, ".")
-from lwta.lane_ppo import RequestNet, collect, init_worker  # noqa: E402
+from lwta.lane_ppo import RequestNet, call_of, collect, init_worker  # noqa: E402
 from lwta.ppo import gae  # noqa: E402
 
 WORKERS, STEPS = 16, 2048
@@ -36,7 +37,7 @@ def main():
             t0 = time.time()
             state = {k: v.clone() for k, v in net.state_dict().items()}
             base = SEED0 + seed * 10_000_000 + it * WORKERS * 10_000
-            res = pool.map(collect, [(state, base + w * 10_000, STEPS) for w in range(WORKERS)])
+            res = pool.map(collect, [(state, base + w * 10_000, STEPS, call_of(name)) for w in range(WORKERS)])
             eps = [e for _, es in res for e in es]
             cat = lambda k: np.concatenate([b[k] for b, _ in res])  # noqa: E731
             targets = [gae(b["r"], b["v"], b["done"], gamma=1.0) for b, _ in res]

@@ -19,6 +19,12 @@ from .lane_wm import HID, N_ACT, N_OBS, LaneWorldModel
 COSTS = (0.0, 0.0211, 0.0422, 0.0633)
 EARLY = (9, 1)                           # the early phase lasts as if asking 9 cars; back unless 1 says yes
 N_FEAT = N_OBS + HID + len(COSTS)
+BACK = 1 + SLOTS                         # extra choice in the early phase when the learner makes the call: join the back now
+
+
+def call_of(run_name: str) -> str:
+    """Who makes the back-or-window call in a run: "learner" if its name says so, else the fixed rule."""
+    return "learner" if "learnercall" in run_name else "rule"
 SCALE = 1.0                              # the reward is already a small difference
 
 
@@ -26,7 +32,7 @@ class RequestNet(nn.Module):
     def __init__(self):
         super().__init__()
         self.body = nn.Sequential(nn.Linear(N_FEAT, 128), nn.Tanh(), nn.Linear(128, 128), nn.Tanh())
-        self.pi = nn.Linear(128, 1 + SLOTS)
+        self.pi = nn.Linear(128, 2 + SLOTS)
         self.v = nn.Linear(128, 1)
         nn.init.zeros_(self.pi.weight)
         nn.init.zeros_(self.pi.bias)
@@ -40,11 +46,12 @@ class RequestNet(nn.Module):
 
 class Agent:
     """The window driver, the world model kept in step (if given), and a request chosen by ``choose``.
-    The driver joins the back unless an early answer is a yes."""
+    call "rule": the driver joins the back unless an early answer is a yes. call "learner": the car
+    goes to the window unless ``choose`` picks BACK during the early phase."""
 
-    def __init__(self, wm, choose):
-        self.wm, self.choose = wm, choose
-        self.driver = Driver("driver", who="external", sample=EARLY)
+    def __init__(self, wm, choose, call="rule"):
+        self.wm, self.choose, self.call = wm, choose, call
+        self.driver = Driver("driver", who="external", sample=EARLY if call == "rule" else (EARLY[0], 0))
 
     def reset(self, env: LaneEnv, seed: int = 0):
         self.driver.reset(env, seed)
@@ -57,16 +64,19 @@ class Agent:
         onehot = np.zeros(len(COSTS), np.float32)
         onehot[int(np.argmin([abs(env.cost - c) for c in COSTS]))] = 1.0
         h = np.zeros(HID, np.float32) if self.h is None else self.h[0, 0].numpy()
-        mask = np.ones(1 + SLOTS, bool)
-        mask[1:] = obs[10::7][:SLOTS] > 0.5          # only slots that hold a car
+        mask = np.ones(2 + SLOTS, bool)
+        mask[1:BACK] = obs[10::7][:SLOTS] > 0.5      # only slots that hold a car
+        mask[BACK] = self.call == "learner" and self.driver.sampling
         return np.concatenate([obs, h, onehot]), mask
 
     @torch.no_grad()
     def act(self, env: LaneEnv):
         obs = env._observe()
         deciding = self.deciding(env)
-        drive = self.driver.act(env)[0]
         request = self.choose(self, env, obs) if deciding else 0
+        if request == BACK:
+            self.driver.sampling, self.driver.back, request = False, True, 0
+        drive = self.driver.act(env)[0]
         if self.wm is None:
             return drive, request
         a = torch.zeros(1, 1, N_ACT)
@@ -95,7 +105,7 @@ def init_worker():
 
 def collect(args):
     """Run whole episodes with the current policy until at least ``steps`` decision steps."""
-    state, seed, steps = args
+    state, seed, steps, call = args
     net = RequestNet()
     net.load_state_dict(state)
     torch.manual_seed(seed)
@@ -111,7 +121,7 @@ def collect(args):
         buf["logp"].append(float(dist.log_prob(a))), buf["v"].append(float(v))
         return int(a)
 
-    agent = Agent(_W["wm"], choose)
+    agent = Agent(_W["wm"], choose, call)
     env = _W["env"]
     while len(buf["r"]) < steps:
         base = run_rule(env, "back", seed)["return"]          # the same episode with no questions: it joins the back

@@ -2,6 +2,21 @@
 
 Newest first.
 
+## 2026-11-23: Exploring whether the learner can beat the simple rule (tuning seeds only)
+- **Context:** the first short run beats never asking and random asking but only ties my best
+  simple asking rule, and "no reason to use RL over a simple rule" was the professor's
+  objection. The pre-registered test (seeds 470,000+) has not been run and stays untouched.
+- **Options:** (a) the same design trained twice as long; (b) the learner also makes the
+  back-or-window call (one extra choice in the early phase: join the back now; otherwise it
+  goes to the window); (c) the world model makes the call from its predicted scores.
+- **Choice (An):** explore. (a) and (b) first, 300 iterations each, one seed, scored on the
+  2,000 tuning episodes. (c) only if (b) shows the call matters.
+- **Why:** the fixed rule "back unless one yes" caps what the early questions can do.
+- **Cost:** whichever version goes forward is picked on tuning seeds, and the pass/fail entry
+  below gets amended before the test, not after. If (b) is picked the design is no longer
+  "RL for requests only": the learner also makes one driving decision.
+- **Hindsight:**
+
 ## 2026-11-23: The learner on the friendly queue, and its pass/fail (written before training)
 - **Context:** the friendly-queue road passed its rules-only check. There are two kinds of
   question (early: what kind of day is it; in the window: will you let me in) and an early
