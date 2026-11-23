@@ -34,6 +34,16 @@ Newest first.
 - **If it fails:** An's call: re-evaluate the scenario as a whole.
 - **Cost:** one world-model member, not an ensemble. The driver is hand-written, so the
   learner can only gain through what the driver does with answers.
+- **Changed after the trial run, before the test:** the first trial (`busy_s0`, tuning seeds)
+  did not learn. It could ask any nearby car on every step of the approach, about 270 choices
+  an episode, nearly all useless; random asking there scored below not asking, the policy went
+  to zero questions by iteration 50 and stayed, then jumped to 21 questions at the last
+  iteration (−0.3 to −1.5 against never asking at nonzero prices). Fix: the learner may only
+  ask cars behind a gap in the window that the driver could still go for, the same cars the
+  hand-written asking rules consider, and it only chooses on steps where there is one. Random
+  asking at its rate uses the same restriction. Cost: I decide where questions can be useful;
+  the learner decides who, when and whether within that. Seeds 1 and 2 of the first attempt
+  were stopped unfinished. Budget and pass/fail unchanged; test seeds untouched.
 - **Hindsight:**
 
 ## 2026-11-23: Real check for the busy turn lane (written before the run)

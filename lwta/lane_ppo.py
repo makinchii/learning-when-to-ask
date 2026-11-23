@@ -60,22 +60,35 @@ class Agent:
         self.driver.reset(env, seed)
         self.h = None
 
-    def deciding(self, env: LaneEnv) -> bool:
-        return env.mode == "left" and env.moving is None and (self.driver.sampling or not self.driver.back)
+    def askable(self, env: LaneEnv, obs: np.ndarray) -> np.ndarray:
+        """Slots worth a question. With the fixed-rule driver: cars behind a gap in the window that the
+        driver could still go for, the same cars the hand-written asking rules consider."""
+        ok = obs[10::7][:SLOTS] > 0.5
+        if self.call == "rule":
+            cands = set(self.driver.candidates(env))
+            ok &= np.array([env.slot_car(k) in cands for k in range(SLOTS)])
+        return ok
+
+    def deciding(self, env: LaneEnv, obs: np.ndarray) -> bool:
+        if env.mode != "left" or env.moving is not None:
+            return False
+        if self.call == "rule":
+            return not self.driver.back and bool(self.askable(env, obs).any())
+        return self.driver.sampling or not self.driver.back
 
     def features(self, env: LaneEnv, obs: np.ndarray):
         onehot = np.zeros(len(COSTS), np.float32)
         onehot[int(np.argmin([abs(env.cost - c) for c in COSTS]))] = 1.0
         h = np.zeros(HID, np.float32) if self.h is None else self.h[0, 0].numpy()
         mask = np.ones(2 + SLOTS, bool)
-        mask[1:BACK] = obs[10::7][:SLOTS] > 0.5      # only slots that hold a car
+        mask[1:BACK] = self.askable(env, obs)
         mask[BACK] = self.call == "learner" and self.driver.sampling
         return np.concatenate([obs, h, onehot]), mask
 
     @torch.no_grad()
     def act(self, env: LaneEnv):
         obs = env._observe()
-        deciding = self.deciding(env)
+        deciding = self.deciding(env, obs)
         request = self.choose(self, env, obs) if deciding else 0
         if request == BACK:
             self.driver.sampling, self.driver.back, request = False, True, 0

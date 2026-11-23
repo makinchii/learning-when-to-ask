@@ -47,7 +47,7 @@ def run(args):
     else:                                            # random: any car in reach, at the learner's rate in each phase
         def choose(agent, env, obs):
             count[0] += 1
-            ok = np.flatnonzero(obs[10:10 + SLOTS * 7:7] > 0.5)
+            ok = np.flatnonzero(agent.askable(env, obs))
             return int(rng.choice(ok)) + 1 if len(ok) and rng.uniform() < p[0 if agent.driver.sampling else 1] else 0
 
     agent = Agent(load_wm() if kind == "ppo" else None, choose, call_of(name))
