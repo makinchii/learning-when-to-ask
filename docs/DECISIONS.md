@@ -45,6 +45,13 @@ Newest first.
   its +1.01 for full information counts cars that cannot be asked. Lesson: a random question
   is worth less than its price here, so the learner's first lesson is "ask less", and there
   is too little to gain for it to find the few questions that pay.
+  Where the value goes (Nov 23, same tuning episodes, cost 0, against never asking): full
+  information +0.47 +- 0.35 as built; +0.47 if every car can answer; +0.71 +- 0.32 if drivers
+  never reconsider; +0.71 with both. So neither is the main block: the ceiling itself is low.
+  Knowing who is willing cuts the delay caused to cars behind from 34 s to 19 s, but the
+  informed driver takes 6 s longer itself (93 s against 87 s), and the never-ask driver finds
+  out for itself by watching a gap for 2.2 s. The +1.01 from the check on seeds 430,000+ and
+  the +0.47 here are the same quantity on different episodes; each is +- 0.35.
 
 ## 2026-11-22: Build the learned parts on the second version of the turn lane
 - **Context:** two lanes scored 3 of 4 on my check: the first exit lane (missing the exit is the
