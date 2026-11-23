@@ -61,7 +61,7 @@ class Driver:
             for book in (self.yes, self.no):
                 for car in [c for c, step in book.items() if env.steps - step > TRUST]:
                     del book[car]                         # too old to believe
-        i = env.beside() if env.mode == "left" and env.legal() and env.v_e <= SIGNAL_SPEED and env.moving is None else None
+        i = env.signalling()
         if i != self.watch[0]:
             self.watch = (i, env.time)
         elif i is not None and i not in self.yes and env.time - self.watch[1] >= WATCH and not env.making_room(i):
@@ -91,7 +91,9 @@ class Driver:
         return r
 
     def unknown(self, env: LaneEnv, car: int) -> bool:
-        return car not in self.yes and car not in self.no and env.steps - self.asked.get(car, -1000) > TRUST
+        """Worth asking: nothing known, or its answer is about to go stale (ask again before it does)."""
+        known = car in self.yes or car in self.no
+        return env.steps - self.asked.get(car, -1000) > TRUST - MAX_DELAY - 1 and (not known or car in self.asked)
 
     # ------------------------------------------------------------------ the rule
     def choose(self, env: LaneEnv, cands: list):

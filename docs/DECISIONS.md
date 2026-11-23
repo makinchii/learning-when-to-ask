@@ -82,6 +82,18 @@ Newest first.
   (2) beside a willing driver it creeps along at 2.6 to 2.8 m/s, just above the 2.5 m/s under
   which its signal counts, so the driver never makes room. Also seen: while the queue stands
   still nobody can open a 14 m gap, and the patience clock keeps running.
+  Fixed: (1) an asker asks again before an answer goes stale, so the list no longer
+  flickers; (2) new road setting `signal_moving` (off by default): the signal also counts
+  while the car rolls along beside a driver at that driver's speed, not only below 2.5 m/s.
+  The second is a change to the road, and it helps the never-ask driver too. Rerun on the
+  same tuning episodes, cost 0, rule settings picked on 7,100,000+ and read on 7,000,000+,
+  against the best never-ask rule (now the window driver, -7.58; the back is -7.7):
+  knows friendliness and every driver +1.87 +- 0.22 (check 1 passes); knows friendliness
+  and every connected driver +1.72 +- 0.22; best asking rule (ask the 9 nearest after the
+  signal, back unless 1 says yes, then everyone in the window) +1.23 +- 0.23 with 31
+  questions, turn made 91%, no crashes. Recovered 66%, against a bar of two thirds: check 2
+  misses by a hair on tuning seeds. Asking the roomiest instead reaches about the same score
+  with 9 to 14 questions. Before the fixes the best asking rule gained +0.00.
 
 ## 2026-11-22: The request policy on the turn lane, and its pass/fail (written before training)
 - **Context:** the planner failed its gate, so the hand-written window driver drives. What is

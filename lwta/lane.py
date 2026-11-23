@@ -42,6 +42,7 @@ LANE_CONFIG = {
     "time_gap_willing": (1.3, 2.3),  # time gap a willing driver keeps [s]
     "time_gap_other": (1.0, 2.0),
     "friendly": None,               # (low, high): share of willing drivers drawn per episode; None = p_yield
+    "signal_moving": False,         # True: the signal also counts while rolling along beside a car at its speed
     "patience": None,               # seconds the ego may sit in the faster lane before it has to drive on; None = no limit
     "p_change": 0.01,               # chance per step that a driver reconsiders letting the ego in
     "pedestrian_every": 20.0,       # mean time between pedestrians at the turn [s]
@@ -156,6 +157,14 @@ class LaneEnv(gym.Env):
             i = len(self.x)                       # behind the whole queue: slot k is the k-th car ahead
         j = i - slot
         return j if 1 <= j < len(self.x) and 0 <= self.x[j] - self.x_e + LENGTH <= self.config["range"] + LENGTH else None
+
+    def signalling(self):
+        """The car the ego is signalling to (it is beside it, slow or at that car's speed), or None."""
+        if self.mode != "left" or self.moving is not None or not self.legal():
+            return None
+        i = self.beside()
+        along = self.config["signal_moving"] and i is not None and abs(self.v_e - float(self.v[i])) <= self.config["match"]
+        return i if self.v_e <= SIGNAL_SPEED or along else None
 
     def making_room(self, i: int) -> bool:
         return self.is_open(i) or self.v[i - 1] - self.v[i] > 0.3
@@ -276,7 +285,7 @@ class LaneEnv(gym.Env):
 
     def _signals(self):
         c = self.config
-        i = self.beside() if self.mode == "left" and self.moving is None and self.legal() and self.v_e <= SIGNAL_SPEED else None
+        i = self.signalling()
         if i != self.beside_since[0]:
             self.beside_since = (i, self.time)
         elif i is not None and self.time - self.beside_since[1] >= c["notice"]:
