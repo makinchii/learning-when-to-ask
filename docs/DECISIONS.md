@@ -44,7 +44,16 @@ Newest first.
   asking at its rate uses the same restriction. Cost: I decide where questions can be useful;
   the learner decides who, when and whether within that. Seeds 1 and 2 of the first attempt
   were stopped unfinished. Budget and pass/fail unchanged; test seeds untouched.
-- **Hindsight:**
+- **Hindsight:** test run once, seeds 470,000-471,999, runs `busyw_s0,s1,s2` (300 iterations
+  each, window-only questions): **PASS.** Learner minus never asking +1.20 / +1.02 / +0.83
+  (± 0.19) at prices 0.0211 / 0.0422 / 0.0633 (+1.38 when free). Learner minus random asking at
+  its own rate +0.47 / +0.47 / +0.44 (± 0.15). Label against the best simple rule: **beats**
+  (`q40_roomiest` +0.31 / +0.27 / +0.23 ± 0.15; `q40_next` +0.44 / +0.37 / +0.29). Still behind
+  the rule that is told who will say yes: −0.21 / −0.32 / −0.44 (± 0.11). Asks less as the price
+  rises: 8.3 questions free, then 6.1 / 4.9 / 4.3. Makes the turn 81-83%, no crashes.
+  Weak spot: 84-89% of its questions go to one window position, so what it learned is mostly
+  when to ask that car, not a choice among neighbors. The trial run (`busyw_s0` alone, tuning
+  seeds) gave the same picture and no setting was changed between it and the test.
 
 ## 2026-11-23: Real check for the busy turn lane (written before the run)
 - **Context:** against a fair never-asking car the friendly road as it was leaves asking about
