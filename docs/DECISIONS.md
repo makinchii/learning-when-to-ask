@@ -54,6 +54,15 @@ Newest first.
   Weak spot: 84-89% of its questions go to one window position, so what it learned is mostly
   when to ask that car, not a choice among neighbors. The trial run (`busyw_s0` alone, tuning
   seeds) gave the same picture and no setting was changed between it and the test.
+  Follow-up on that weak spot (exploratory, 1,000 tuning episodes × 3 runs, price 0.0422):
+  positions are relative to the ego, so position 1 is "the next car ahead", a different car as
+  the ego rolls along: 4.9 questions go to 2.6 different cars per episode. It does not choose
+  among cars (4.5 are askable on a typical step; 89% of asks go to position 1; only 18% go to the
+  car the driver is heading for). Its timing is learned: it beats asking position 1 at random
+  moments at its own rate by +0.27 ± 0.18, and asking the driver's target at random moments by
+  +0.27 ± 0.19, out of +0.78 over never asking. So about a third of the gain is when it asks,
+  the rest is asking the next car at all. Waste: 37% of its position-1 questions go to a car it
+  is already waiting on (header paid, nothing new).
 
 ## 2026-11-23: Real check for the busy turn lane (written before the run)
 - **Context:** against a fair never-asking car the friendly road as it was leaves asking about
