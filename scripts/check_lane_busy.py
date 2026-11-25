@@ -3,7 +3,8 @@ back when it can see the queue is short (see docs/DECISIONS.md, "Real check for 
 lane"). Every rule uses the same short-queue rule. Everything is run at cost 0 and priced
 afterwards, since no hand-written rule looks at the cost.
 
-Usage: python scripts/check_lane_busy.py [seed0] [episodes]   (the real run: 480000 2000)
+Usage: python scripts/check_lane_busy.py [seed0] [episodes] [hw]   (the real run: 480000 2000)
+With "hw" the lane is the one built on HighwayEnv (lwta/lane_hw.py); its real run: 450000 2000 hw.
 """
 
 import json
@@ -15,6 +16,7 @@ import numpy as np
 
 sys.path.insert(0, ".")
 from lwta.lane import BUSY_CONFIG, SHORT, LaneEnv  # noqa: E402
+from lwta.lane_hw import HwLaneEnv  # noqa: E402
 from lwta.lane_policies import make, run_episode  # noqa: E402
 
 WORKERS = 16
@@ -28,8 +30,8 @@ ASKS, KNOWS_WHO, KNOWS_ALL = Q + "everyone", Q + "cheat", Q + "oracle"
 
 
 def run(args):
-    name, seeds = args
-    env = LaneEnv({"cost": 0.0, **BUSY_CONFIG})
+    name, seeds, hw = args
+    env = (HwLaneEnv if hw else LaneEnv)({"cost": 0.0, **BUSY_CONFIG})
     out = []
     for s in seeds:
         e = run_episode(env, make(name), s)
@@ -54,12 +56,14 @@ def main():
     seed0 = int(sys.argv[1]) if len(sys.argv) > 1 else 0
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 64
     seeds = list(range(seed0, seed0 + n))
+    hw = len(sys.argv) > 3 and sys.argv[3] == "hw"
+    out = "runs/lane_hw" if hw else "runs/lane_busy"
     names = NEVER + SIMPLE + (KNOWS_ALL, KNOWS_WHO)
     with mp.Pool(WORKERS) as pool:
-        r = {k: np.array(sorted(x for ch in pool.map(run, [(k, seeds[w::WORKERS]) for w in range(WORKERS)]) for x in ch))
+        r = {k: np.array(sorted(x for ch in pool.map(run, [(k, seeds[w::WORKERS], hw) for w in range(WORKERS)]) for x in ch))
              for k in names}
-    os.makedirs("runs/lane_busy", exist_ok=True)
-    json.dump({k: v.tolist() for k, v in r.items()}, open(f"runs/lane_busy/check_{seed0}.json", "w"))
+    os.makedirs(out, exist_ok=True)
+    json.dump({k: v.tolist() for k, v in r.items()}, open(f"{out}/check_{seed0}.json", "w"))
 
     for k in names:
         print(f"{k:28s} {r[k][:, 1].mean():7.2f}  {r[k][:, 3].mean():5.1f} q  made the turn {r[k][:, 4].mean():4.0%}  crash {r[k][:, 5].mean():.1%}")

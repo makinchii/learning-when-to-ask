@@ -2,6 +2,34 @@
 
 Newest first.
 
+## 2026-11-24: The lane rebuilt on HighwayEnv, and its road check (written before the run)
+- **Context:** the busy turn lane and its learner passed, but against the assignment two gaps
+  are large: the lane is our own simulator (the spec says extend HighwayEnv), and the driver is
+  hand-written (the spec says model-based). An chose to close both in full, in stages: (1) the
+  lane on HighwayEnv, (2) a planner that drives, (3) the learner retrained. This is stage 1. The
+  passing result on the old lane stays as the fallback at every stage.
+- **Options:** (a) ask the professor how much HighwayEnv is needed; (b) wrap the old lane in
+  HighwayEnv classes for looks only; (c) hand the motion to HighwayEnv.
+- **Choice:** (c). `lwta/lane_hw.py`, `HwLaneEnv`: HighwayEnv's road network and lanes, its
+  `IDMVehicle` (unmodified `act`) for every queue car and for the ego once in the queue, its
+  speed controller for the ego before that. Ours on top: who lets the ego in, opening and closing
+  a gap (a floor on the desired gap, a zero time gap), no reversing, the window and move-over,
+  pedestrians (an `Obstacle` at the turn), questions and prices. Two of HighwayEnv's searches
+  are replaced because a single-file queue already knows the answer: the car ahead, and a car's
+  lane. Collisions stay our own rule. `LaneEnv` is unchanged (it reproduces a saved result to
+  0.0) apart from splitting `_at_turn` out of `_queue`.
+- **Why:** (b) would not survive a reading of the code; (c) is the same level of HighwayEnv use
+  as the first, approved scenario.
+- **Cost:** about 2.5 s per episode against 0.05 s. Decided with An for stage 3: train on a
+  fast twin (the vectorised lane, shown to match this one first), report only numbers from the
+  HighwayEnv lane.
+- **Pass/fail:** the same three parts and bars as "Real check for the busy turn lane", same
+  rules, same script: `python scripts/check_lane_busy.py 450000 2000 hw`, seeds
+  450,000-451,999 (reserved, never run), once. Rehearsal on 1,000 tuning episodes passed 3 of 3
+  with nothing tuned (knowing everything +1.52 ± 0.29; asking recovers 74%; knowing who minus
+  best simple +0.33 / +0.40 / +0.48 ± 0.21). If it fails: report to An before changing anything.
+- **Hindsight:**
+
 ## 2026-11-24: Visible car types to make "whom to ask" matter (tried, dropped)
 - **Context:** the learner on the busy turn lane passed its test but always asks the next car
   ahead; it times questions, it does not choose among cars (entry below).

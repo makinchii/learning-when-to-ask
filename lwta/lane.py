@@ -236,7 +236,8 @@ class LaneEnv(gym.Env):
     def _held(self) -> bool:
         return self.time < self.blocked_until
 
-    def _queue(self, dt: float):
+    def _at_turn(self, dt: float):
+        """Cars leaving at the front, and what holds the front car up (pedestrians, hesitant drivers)."""
         c = self.config
         while self.front < len(self.x) and self.x[self.front] >= c["turn"]:
             self.front += 1                       # that car has made the turn
@@ -245,6 +246,10 @@ class LaneEnv(gym.Env):
                 self.hesitant[self.front] = False
         if not self._held() and self.np_random.uniform() < dt / c["pedestrian_every"]:
             self.blocked_until = self.time + float(self.np_random.uniform(*c["pedestrian_stop"]))
+
+    def _queue(self, dt: float):
+        c = self.config
+        self._at_turn(dt)
         lead_x, lead_v = self.x[:-1].copy(), self.v[:-1].copy()
         if self.mode == "queue" and self.follower is not None:
             lead_x[self.follower - 1], lead_v[self.follower - 1] = self.x_e, self.v_e   # the ego is ahead of it
