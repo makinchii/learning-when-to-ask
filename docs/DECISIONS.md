@@ -2,6 +2,42 @@
 
 Newest first.
 
+## 2026-11-25: The manoeuvre planner, and its gate (written before building)
+- **Context:** the pedal-level planner was stopped after its six rounds (entry below): it
+  ranks pedal plans by a predicted score that is off by about 3 points. An chose the
+  manoeuvre planner over keeping the hand-written driver.
+- **Options for what the model decides:** (a) only back-or-window; (b) every choice the
+  hand-written driver makes by rule: back or window, which gap to go for, when to give one up;
+  (c) pedals too (the stopped attempt).
+- **Choice:** (b). `lwta/lane_planner.py`. Each step in the faster lane the planner lists the
+  manoeuvres open to it: join the back (only while it is still behind the whole queue), drive
+  on, or go for the gap behind one of the nine nearest cars ahead (gaps in the window only).
+  The world model, given the manoeuvre as its action, imagines holding each one and predicts
+  the score; the planner takes the best and decides again next step. A fixed controller turns
+  the manoeuvre into pedals: drive to the gap, hold beside it, move over once it is open and
+  the speeds match. That controller is the hand-written driver's own, so the model replaces
+  its three rules (the 40-car rule, "roomiest of the next four", "give up after 2.2 s") and
+  how it uses answers, not its pedal work. The safety rule stays in front of the car.
+- **Data:** `collect_lane.py ... man <round>`, seeds 11,000,000+. Round 0: the hand-written
+  rules, with the back-or-window call flipped at random in 30% of episodes and a random
+  manoeuvre held for 1 to 10 s now and then, so the model sees what the rules never do. Later
+  rounds: the planner drives three episodes in four, same random holds.
+- **Budget:** 4 rounds (0 to 3) and one setting, how far it imagines (1, 5 or 25 steps),
+  all on tuning seeds 7,000,000+.
+- **Gate, fixed now:** the same three parts and bars as the pedal planner's gate, on the
+  seeds it never used: `python scripts/gate_lane_planner.py 490000 2000 hw`, HighwayEnv lane,
+  questions free, once. (1) no crashes; (2) never asking, planner minus `q40_window_hint`,
+  lower end of the interval above −0.3; (3) with the "ask everyone" questions minus without,
+  interval above 0. PASS needs all three. If it fails: report to An before changing anything.
+- **Why:** it removes the two things that sank the pedal planner: speed matching (now the
+  controller's job) and scoring states the model imagined 5 s out. HighwayEnv's own agents
+  also choose manoeuvres and leave pedals to a controller.
+- **Cost:** the driver gap closes in part: pedals stay hand-written. If the best setting turns
+  out to be imagining one step, the "world model" is doing little more than scoring each
+  manoeuvre from where the car is, and the write-up has to say so. Stage 3 still carries the
+  risk that this driver uses answers differently.
+- **Hindsight:**
+
 ## 2026-11-24: The planner that drives, and its gate (written before building)
 - **Context:** stage 2 of closing the two gaps against the assignment: the driver has to be
   model-based (learn a world model, plan with it), and ours is hand-written. Two earlier
