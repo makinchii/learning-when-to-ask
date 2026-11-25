@@ -13,7 +13,7 @@ Usage: python scripts/collect_lane.py [episodes]            -> runs/lane_data/sh
        python scripts/collect_lane.py [episodes] busy       -> runs/lane_busy_data/ (the busy turn lane,
        every rule with the short-queue rule, seeds from 9,000,000)
        python scripts/collect_lane.py [episodes] man [round] -> runs/lane_man_data/ (busy turn lane, for the
-       planner's world model: the manoeuvre is logged, the back-or-window call is flipped at random in 30% of
+       planner's world model: the manoeuvre is logged, the back-or-window call is flipped at random in half the
        episodes and a random manoeuvre is held for 1-10 s now and then; from round 1 on the planner with the
        current model drives three episodes in four; seeds from 11,000,000 + 100,000 per round)
 """
@@ -37,7 +37,7 @@ SEED0, WORKERS = 5_000_000, 16
 OUT, NAME = "runs/lane_data", "shard"
 CONFIG = {}
 MAN, P_PLANNER = False, 0.0
-P_FLIP, P_HOLD, HOLD = 0.3, 0.03, (5, 50)       # man mode: flip back-or-window; start a random manoeuvre; hold it this many steps
+P_FLIP, P_HOLD, HOLD = 0.5, 0.03, (5, 50)       # man mode: flip back-or-window; start a random manoeuvre; hold it this many steps
 if sys.argv[2:] == ["friendly"]:
     RULES = ("back", "window_hint", "next", "roomiest", "everyone", "sample_everyone_9_1", "sample_everyone_5_2",
              "sample_roomiest_5_1", "sample_next_3_1")

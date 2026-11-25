@@ -28,6 +28,7 @@ N_MAN = 2 + SLOTS
 N_ACT = N_MAN + 1 + SLOTS         # manoeuvre and request, one-hot
 HORIZON = 1                       # steps a manoeuvre is imagined for
 END_PRICE = torch.tensor([0.0, 1.0, -100.0, -7.5])    # none, made the turn, crash, missed (a typical detour)
+MARGIN = 0.25                     # another manoeuvre has to score this much better to drop the gap it is going for
 MODEL = "runs/lane_man_wm/model0.pt"
 
 
@@ -79,8 +80,9 @@ class Controller:
 class Planner(Controller):
     name = "world-model planner"
 
-    def __init__(self, path: str = MODEL, horizon: int = HORIZON):
+    def __init__(self, path: str = MODEL, horizon: int = HORIZON, margin: float = MARGIN):
         super().__init__()
+        self.margin = margin
         self.model = LaneWorldModel(N_ACT)
         self.model.load_state_dict(torch.load(path))
         self.model.eval()
@@ -88,7 +90,7 @@ class Planner(Controller):
 
     def reset(self, env: LaneEnv, seed: int = 0):
         super().reset(env, seed)
-        self.h = None
+        self.h, self.car = None, None                   # the car whose gap it is going for
 
     @torch.no_grad()
     def scores(self, obs, ms: list) -> torch.Tensor:
@@ -113,7 +115,13 @@ class Planner(Controller):
 
     def choose(self, env: LaneEnv, obs, opts: dict) -> int:
         ms = sorted(opts)
-        return ms[int(self.scores(obs, ms).argmax())]
+        s = self.scores(obs, ms)
+        best = int(s.argmax())
+        held = next((k for k, m in enumerate(ms) if m >= 2 and opts[m] == self.car), None)
+        if held is not None and s[best] - s[held] < self.margin:
+            best = held
+        self.car = opts[ms[best]]
+        return ms[best]
 
     @torch.no_grad()
     def saw(self, obs, m: int, request: int):

@@ -21,7 +21,20 @@ Newest first.
   about 20 short-queue drive-on episodes in 500, and a return estimate that got worse as
   planner data was added.
 - **Cost:** a second extension of stage 2. My own estimate before running: under half.
-- **Hindsight:**
+- **Hindsight:** tuning seeds 7,000,000+, planner minus hand-written driver, never asking.
+  Longer training on the old four rounds, no margin: −1.22 ± 0.51 (no change). With the switch
+  margin: −1.51 (0.25) and −1.52 (0.5), so changing gap too often was not the problem; the
+  margin does raise the gain from answers (+0.84 ± 0.37 at 0.25). Margin 0.25 kept. Round 4,
+  all three changes: −0.64 ± 0.43. Round 5, the deciding reading on 1,000 episodes:
+  **−0.71 ± 0.29, outside the 0.2 needed, so the gate was not run** (seeds 490,000+ unused).
+  What moved it was the data: with more short-queue episodes that drive on, the planner now
+  joins the back 25-30% of the time (hand-written 20-21%) and makes the turn 69% (71%), with
+  no crashes. What is left: it holds traffic up a little longer (45 s against 42 s), takes
+  9 s longer, and gains +0.27 ± 0.22 from answers against +1.07 ± 0.26 for the hand-written
+  driver, too little for the learner to work with. **Stopped, as written: the hand-written
+  driver drives.** Stage 2 summary for the paper: three learned drivers tried on this lane;
+  pedal planner 2 to 4 behind, manoeuvre planner 0.7 behind, none crash with the safety rule;
+  the hand-written driver stays because it is better and uses answers four times as well.
 
 ## 2026-11-25: The manoeuvre planner, and its gate (written before building)
 - **Context:** the pedal-level planner was stopped after its six rounds (entry below): it

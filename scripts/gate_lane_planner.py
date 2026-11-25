@@ -2,7 +2,7 @@
 hand-written driver, without crashing, and does it use answers? Questions are free here.
 Pass/fail: docs/DECISIONS.md, "The manoeuvre planner, and its gate".
 
-Usage: python scripts/gate_lane_planner.py [seed0] [episodes] [hw|fast] [steps imagined]
+Usage: python scripts/gate_lane_planner.py [seed0] [episodes] [hw|fast] [steps imagined] [switch margin]
        -> runs/lane_man_wm/gate_<seed0>[_hw].json
        default seeds 7,000,000+ are tuning seeds; the real gate is `490000 2000 hw`, run once.
        hw: on the HighwayEnv lane (slow); without it, the fast lane the model was trained on.
@@ -18,7 +18,7 @@ import torch
 sys.path.insert(0, ".")
 from lwta.lane import BUSY_CONFIG, SHORT, LaneEnv  # noqa: E402
 from lwta.lane_hw import HwLaneEnv  # noqa: E402
-from lwta.lane_planner import HORIZON, Planner  # noqa: E402
+from lwta.lane_planner import HORIZON, MARGIN, Planner  # noqa: E402
 from lwta.lane_policies import make  # noqa: E402
 
 WORKERS = 16
@@ -27,10 +27,10 @@ RULES = ("planner", "planner_asking", HAND, ASK, "back")
 
 
 def run(args):
-    name, seeds, hw, horizon = args
+    name, seeds, hw, horizon, margin = args
     torch.set_num_threads(1)
     env = (HwLaneEnv if hw else LaneEnv)({"cost": 0.0, **BUSY_CONFIG})
-    planner = Planner(horizon=horizon) if name.startswith("planner") else None
+    planner = Planner(horizon=horizon, margin=margin) if name.startswith("planner") else None
     out = []
     for s in seeds:
         rule = make({"planner": HAND, "planner_asking": ASK}.get(name, name))     # with the planner, the rule only asks
@@ -60,7 +60,8 @@ if __name__ == "__main__":
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
     hw = sys.argv[3:4] == ["hw"]
     horizon = int(sys.argv[4]) if len(sys.argv) > 4 else HORIZON
-    jobs = [(name, list(range(seed0 + w, seed0 + n, WORKERS)), hw, horizon) for name in RULES for w in range(WORKERS)]
+    margin = float(sys.argv[5]) if len(sys.argv) > 5 else MARGIN
+    jobs = [(name, list(range(seed0 + w, seed0 + n, WORKERS)), hw, horizon, margin) for name in RULES for w in range(WORKERS)]
     with mp.Pool(WORKERS) as pool:
         recs = [r for chunk in pool.map(run, jobs, chunksize=1) for r in chunk]
     json.dump(recs, open(f"runs/lane_man_wm/gate_{seed0}{'_hw' if hw else ''}.json", "w"))
