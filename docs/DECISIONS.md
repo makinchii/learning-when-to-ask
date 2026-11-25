@@ -36,7 +36,31 @@ Newest first.
   out to be imagining one step, the "world model" is doing little more than scoring each
   manoeuvre from where the car is, and the write-up has to say so. Stage 3 still carries the
   risk that this driver uses answers differently.
-- **Hindsight:**
+- **Hindsight (tuning seeds 7,000,000+ only, 480 episodes a reading; the gate was not run and
+  seeds 490,000+ are still unused):**
+  - First pass, rounds 0 to 3, planner minus hand-written driver, never asking, imagining one
+    step: −1.00 / −1.17 / −0.78 / −1.13 (± 0.5). Imagining five steps is no better (−1.24 to
+    −2.11). No crashes. It never joined the back.
+  - A fault in the data, found by comparing predicted with real scores: the logged score
+    included the price of the random questions in the data (15% of steps, even while sitting
+    in the queue, where a question reaches nobody but its header is paid). Long episodes
+    looked about 4 points worse than they are (joining the back: −15.4 logged, −11.2 real).
+    Fixed: the price paid is logged per step and the planner's model learns the driving score
+    without it. Same fault in the pedal planner's data; it would not have rescued it (its
+    problem was getting into the lane, not the back).
+  - Second pass with the fix, all four rounds redone: −1.22 / −1.08 / −1.08 / −1.25 (± 0.5).
+    Makes the turn 53-55% (hand-written 71%), delay caused 60-65 s (42 s). Gain from answers
+    +0.21 to +0.45 (± 0.35; hand-written +0.92 ± 0.38), above zero in one round of four.
+    Still never joins the back: the model now scores back and drive-on within 0.3 of each
+    other on short queues, and the data has few short-queue episodes that drive on (about 20
+    in 500). That call is worth about 0.1 overall, so it is not where the point goes.
+  - Where the point goes is not pinned down. On 40 episodes the planner changes its target
+    gap 11 times an episode against 5 for the hand-written driver, and its best manoeuvre
+    leads the second-best by a median of 0.23, small next to an estimate that is off by 3.
+- **Hindsight:** budget used (4 rounds, both settings). The manoeuvre planner is safe and
+  steady at about 1.1 behind the hand-written driver, against 2 to 4 for the pedal planner; the
+  gate needs about −0.05 or better. **Not passing on tuning seeds, so the gate was not run.**
+  Next is An's call.
 
 ## 2026-11-24: The planner that drives, and its gate (written before building)
 - **Context:** stage 2 of closing the two gaps against the assignment: the driver has to be

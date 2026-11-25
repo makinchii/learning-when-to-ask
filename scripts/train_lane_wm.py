@@ -1,8 +1,9 @@
 """Train the turn-lane world model on the logged data and report how well it predicts.
 
 Usage: python scripts/train_lane_wm.py [seed] [updates] [friendly]   -> runs/lane[_friendly]_wm/model{seed}.pt
-       python scripts/train_lane_wm.py [seed] [updates] plan         -> runs/lane_plan_wm/ (the model the planner
-       drives with: no discount, endings unweighted, the return fitted to its average)
+       python scripts/train_lane_wm.py [seed] [updates] man          -> runs/lane_man_wm/ (the model the planner
+       drives with: its action is a manoeuvre, no discount, endings unweighted, the return fitted to its average)
+       python scripts/train_lane_wm.py [seed] [updates] plan         -> runs/lane_plan_wm/ (the stopped pedal planner)
 """
 
 import glob
@@ -19,7 +20,9 @@ from lwta.lane_wm import EVENTS, GAMMA, R_SCALE, LaneWorldModel, encode_action  
 
 CHUNK, BATCH = 64, 256
 TAG = "_" + sys.argv[3] if len(sys.argv) > 3 else ""      # "friendly": the friendly-or-not queue
-PLAN = TAG == "_plan"
+MAN = TAG == "_man"                                       # the action is a manoeuvre, not a pedal
+PLAN = TAG in ("_plan", "_man")
+N_DRIVE = 2 + 9 if MAN else 4
 if PLAN:
     GAMMA = 1.0                                           # the planner compares whole episodes: a slow one must look slow
 
@@ -35,6 +38,8 @@ def load():
         for k, stop in enumerate(stops):
             sl = slice(start, stop + 1)
             r = d["reward"][sl].astype(np.float32)
+            if MAN:
+                r = r + d["paid"][sl].astype(np.float32)   # the driving score: what questions cost is the learner's business
             event = np.zeros(len(r), np.int64)
             event[-1] = {"arrive": 1, "crash": 2}.get(str(ends[k]), 3)
             last = {1: 1.0, 2: -100.0}.get(int(event[-1]))
@@ -51,7 +56,7 @@ def load():
             nxt = np.concatenate([d["obs"][sl][1:], d["obs"][sl][-1:]])
             keep = slice(0, int((d["obs"][sl][:, 5] > 0.5).sum()) + CHUNK)     # chunks start before it is in the lane
             eps.append({"obs": d["obs"][sl][keep].astype(np.float32), "next": nxt[keep].astype(np.float32),
-                        "drive": d["drive"][sl][keep], "request": d["request"][sl][keep], "cost": (cost * R_SCALE)[keep],
+                        "drive": d["man" if MAN else "drive"][sl][keep], "request": d["request"][sl][keep], "cost": (cost * R_SCALE)[keep],
                         "event": event[keep], "ret": (ret * R_SCALE)[keep], "truth": d["truth"][sl][keep],
                         "seed": int(d["seed"][start]), "clean": d["clean"][sl][keep].astype(np.float32)})
             start = stop + 1
@@ -78,7 +83,7 @@ def batch(eps, rng, size=BATCH):
 
 
 def losses(model, b):
-    p, _ = model(b["obs"], encode_action(b["drive"], b["request"]))
+    p, _ = model(b["obs"], encode_action(b["drive"], b["request"], N_DRIVE))
     m = b["mask"]
     going = m * (b["event"] == 0).float()             # the next observation only exists if the episode goes on
     known = (b["truth"] >= 0).float() * m[..., None]
@@ -139,7 +144,7 @@ def main():
     held = [e for e in eps if e["seed"] % 10 == 9]
     train = [e for e in eps if e["seed"] % 10 != 9]
     print(f"episodes: {len(train)} to train on, {len(held)} held out", flush=True)
-    model = LaneWorldModel()
+    model = LaneWorldModel(N_DRIVE + 10)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
     for step in range(updates):
         ls, _ = losses(model, batch(train, rng))

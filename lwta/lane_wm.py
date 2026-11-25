@@ -22,14 +22,14 @@ R_SCALE = 0.1            # rewards and returns are scaled for training
 GAMMA = 0.997
 
 
-def encode_action(drive: torch.Tensor, request: torch.Tensor) -> torch.Tensor:
-    return torch.cat([nn.functional.one_hot(drive, 4), nn.functional.one_hot(request, 1 + SLOTS)], -1).float()
+def encode_action(drive: torch.Tensor, request: torch.Tensor, n: int = 4) -> torch.Tensor:
+    return torch.cat([nn.functional.one_hot(drive, n), nn.functional.one_hot(request, 1 + SLOTS)], -1).float()
 
 
 class LaneWorldModel(nn.Module):
-    def __init__(self):
+    def __init__(self, n_act: int = N_ACT):
         super().__init__()
-        self.inp = nn.Sequential(nn.Linear(N_OBS + N_ACT, HID), nn.ReLU())
+        self.inp = nn.Sequential(nn.Linear(N_OBS + n_act, HID), nn.ReLU())
         self.gru = nn.GRU(HID, HID, batch_first=True)
         self.next_obs = nn.Sequential(nn.Linear(HID, HID), nn.ReLU(), nn.Linear(HID, N_OBS))   # change in the observation
         self.cost = nn.Sequential(nn.Linear(HID, 64), nn.ReLU(), nn.Linear(64, 1))

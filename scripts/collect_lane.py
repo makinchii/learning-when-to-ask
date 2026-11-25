@@ -12,9 +12,10 @@ Usage: python scripts/collect_lane.py [episodes]            -> runs/lane_data/sh
        queue: its own rules, costs and seeds from 8,000,000)
        python scripts/collect_lane.py [episodes] busy       -> runs/lane_busy_data/ (the busy turn lane,
        every rule with the short-queue rule, seeds from 9,000,000)
-       python scripts/collect_lane.py [episodes] plan [round] -> runs/lane_plan_data/ (busy turn lane, for the
-       planner's world model: every drive action goes through the planner's safety rule; from round 1 on the
-       planner with the current model drives three episodes in four; seeds from 10,000,000 + 100,000 per round)
+       python scripts/collect_lane.py [episodes] man [round] -> runs/lane_man_data/ (busy turn lane, for the
+       planner's world model: the manoeuvre is logged, the back-or-window call is flipped at random in 30% of
+       episodes and a random manoeuvre is held for 1-10 s now and then; from round 1 on the planner with the
+       current model drives three episodes in four; seeds from 11,000,000 + 100,000 per round)
 """
 
 import multiprocessing as mp
@@ -26,7 +27,7 @@ import torch
 
 sys.path.insert(0, ".")
 from lwta.lane import BUSY_CONFIG, FRIENDLY_CONFIG, SHORT, SLOTS, LaneEnv  # noqa: E402
-from lwta.lane_planner import Planner, shield  # noqa: E402
+from lwta.lane_planner import ON, Controller, Planner, deciding, manoeuvre_of  # noqa: E402
 from lwta.lane_policies import make  # noqa: E402
 
 RULES = ("back", "window_turn", "window_hint", "choose_hint", "next", "roomiest", "everyone")
@@ -35,7 +36,8 @@ P_ASK, P_DRIVE, P_PASS = 0.15, 0.03, 0.05
 SEED0, WORKERS = 5_000_000, 16
 OUT, NAME = "runs/lane_data", "shard"
 CONFIG = {}
-PLAN, P_PLANNER = False, 0.0
+MAN, P_PLANNER = False, 0.0
+P_FLIP, P_HOLD, HOLD = 0.3, 0.03, (5, 50)       # man mode: flip back-or-window; start a random manoeuvre; hold it this many steps
 if sys.argv[2:] == ["friendly"]:
     RULES = ("back", "window_hint", "next", "roomiest", "everyone", "sample_everyone_9_1", "sample_everyone_5_2",
              "sample_roomiest_5_1", "sample_next_3_1")
@@ -47,12 +49,12 @@ if sys.argv[2:] == ["busy"]:
     RULES = ("back",) + tuple(f"q{SHORT}_{k}" for k in ("window_hint", "window_hint", "next", "roomiest", "everyone"))
     COSTS = [0.0, 0.0211, 0.0422, 0.0633]
     SEED0, OUT, CONFIG = 9_000_000, "runs/lane_busy_data", BUSY_CONFIG
-if sys.argv[2:3] == ["plan"]:
+if sys.argv[2:3] == ["man"]:
     ROUND = int(sys.argv[3]) if len(sys.argv) > 3 else 0
     RULES = ("back",) + tuple(f"q{SHORT}_{k}" for k in ("window_hint", "window_hint", "next", "roomiest", "everyone"))
     COSTS = [0.0, 0.0211, 0.0422, 0.0633]
-    SEED0, OUT, NAME, CONFIG = 10_000_000 + 100_000 * ROUND, "runs/lane_plan_data", f"shard_r{ROUND}", BUSY_CONFIG
-    PLAN, P_PLANNER = True, 0.75 if ROUND else 0.0
+    SEED0, OUT, NAME, CONFIG = 11_000_000 + 100_000 * ROUND, "runs/lane_man_data", f"shard_r{ROUND}", BUSY_CONFIG
+    MAN, P_PLANNER = True, 0.75 if ROUND else 0.0
 
 
 def run(args):
@@ -61,22 +63,34 @@ def run(args):
     rng = np.random.default_rng(SEED0 + 999_983 * (worker + 1))
     torch.set_num_threads(1)
     planner = Planner() if P_PLANNER else None
-    rows = {k: [] for k in ("obs", "drive", "request", "reward", "done", "truth", "seed", "clean")}
+    ctl = (planner or Controller()) if MAN else None
+    rows = {k: [] for k in ("obs", "drive", "man", "request", "reward", "paid", "done", "truth", "seed", "clean")}
     ends = []
     for seed in seeds:
         obs, _ = env.reset(seed=seed)
         rule = make(RULES[rng.integers(len(RULES))])
         rule.reset(env, seed)
-        clean = rng.uniform() < 0.5
+        clean = MAN or rng.uniform() < 0.5
         drive_past = not clean and rng.uniform() < 2 * P_PASS
         driven = planner is not None and rng.uniform() < P_PLANNER      # the planner drives; the rule only asks
-        if driven:
-            planner.reset(env, seed)
-        done = False
+        if MAN:
+            ctl.reset(env, seed)
+            if rng.uniform() < P_FLIP:
+                rule.back = bool(rng.uniform() < 0.5)
+            hold = (0, None)                               # until this step, go for this car's gap (None: drive on)
+        done, paid = False, 0.0
         while not done:
             drive, request = rule.act(env)
-            if driven:
-                drive = planner.drive(env, obs)
+            man = ON
+            if MAN and deciding(env):
+                opts = ctl.options(env)
+                man = planner.choose(env, obs, opts) if driven else manoeuvre_of(rule, opts)
+                if hold[0] <= env.steps and rng.uniform() < P_HOLD:
+                    hold = (env.steps + int(rng.integers(*HOLD)), opts[int(rng.choice([m for m in opts if m >= ON]))])
+                if hold[0] > env.steps:
+                    man = next((m for m, car in opts.items() if m >= ON and car == hold[1]), man)
+                drive = ctl.drive(env, man, opts)
+                rule.target = opts.get(man)                # the rule carries on from what was actually done
             if drive_past:
                 drive = 2                      # keep going: never moves over
             if rng.uniform() < P_ASK:
@@ -86,13 +100,14 @@ def run(args):
             truth = [(-1 if env.mode != "left" or env.slot_car(s) is None else int(env.willing[env.slot_car(s)]))
                      for s in range(SLOTS)]
             if driven:
-                planner.saw(obs, drive, request)
-            nxt, reward, term, trunc, info = env.step((shield(env, drive) if PLAN else drive, request))
+                planner.saw(obs, man, request)
+            nxt, reward, term, trunc, info = env.step((drive, request))
             done = term or trunc
-            for k, val in (("obs", obs), ("drive", drive), ("request", request), ("reward", reward), ("done", done),
+            for k, val in (("obs", obs), ("drive", drive), ("man", man), ("request", request), ("reward", reward),
+                           ("paid", info["paid"] - paid), ("done", done),
                            ("truth", truth), ("seed", seed), ("clean", clean)):
                 rows[k].append(val)
-            obs = nxt
+            obs, paid = nxt, info["paid"]
         ends.append(info["reason"])
     np.savez_compressed(f"{OUT}/{NAME}_{worker:02d}.npz", **{k: np.array(v) for k, v in rows.items()},
                         final_obs=obs, ends=np.array(ends))
