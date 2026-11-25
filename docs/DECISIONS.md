@@ -66,9 +66,20 @@ Newest first.
     by 5); the choices that matter are worth tenths. It also has to creep to match the speed of
     the car ahead of the gap before moving over (within 2.5 m/s), which the hand-written
     driver does by rule. The planner is choosing on noise.
-  - Rounds 3 to 6 run with the fix, to use the budget as written.
-
-- **Hindsight:**
+  - Rounds 3 to 6 with the fix, same 480 episodes, planner minus hand-written driver:
+    −2.15 / −4.37 / −3.45 / −4.02 (± 0.5). Makes the turn 17% / 3% / 38% / 20% (hand-written
+    71%). It starts joining the back in rounds 5 and 6 (16%, 14%; hand-written 20%). No crashes.
+    Asking helps in one round of four (+0.36 ± 0.34 in round 3; 0.0 to +0.2 otherwise). The
+    return estimate stays off by 2.8 to 3.0 points however much data it gets (24,000 to 56,000
+    episodes), so it is noise in the outcome, not too little data.
+- **Hindsight:** the budget of 6 rounds is used and no round is within 2 points of the gate,
+  with no trend. **The pedal-level planner is stopped; the gate was not run** and seeds
+  490,000+ are unused. Lesson: a planner that ranks pedal plans by a predicted episode score
+  needs that score sharper than the choices are worth; here an episode's score swings by
+  several points on things the car cannot see, and the choices are worth tenths to 2 points.
+  The hand-written driver never predicts a score, which is why it works. The safety rule did
+  its job: no crashes in about 10,000 planner episodes. Next is An's call: the manoeuvre-level
+  planner (option 2) or keep the hand-written driver.
 
 ## 2026-11-24: The lane rebuilt on HighwayEnv, and its road check (written before the run)
 - **Context:** the busy turn lane and its learner passed, but against the assignment two gaps
