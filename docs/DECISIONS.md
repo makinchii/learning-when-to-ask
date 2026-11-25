@@ -28,7 +28,12 @@ Newest first.
   450,000-451,999 (reserved, never run), once. Rehearsal on 1,000 tuning episodes passed 3 of 3
   with nothing tuned (knowing everything +1.52 ± 0.29; asking recovers 74%; knowing who minus
   best simple +0.33 / +0.40 / +0.48 ± 0.21). If it fails: report to An before changing anything.
-- **Hindsight:**
+- **Hindsight:** PASS, 3 of 3 (seeds 450,000-451,999, run once, 2,000 episodes, nothing tuned;
+  `runs/lane_hw/check_450000.json`). Never asking (`q40_window_hint`) −9.12. Knowing everything
+  +1.70 ± 0.21 (bar +1.0). Free asking +1.36 ± 0.20, 80% recovered (bar 67%). Knowing who minus
+  best simple (`q40_roomiest`) +0.43 / +0.50 / +0.57 (± 0.14), above zero at all three prices.
+  No crashes; largest share of questions to one position 30%. The road behaves the same with
+  HighwayEnv doing the motion, so stage 1 is closed. Next: stage 2, the planner that drives.
 
 ## 2026-11-24: Visible car types to make "whom to ask" matter (tried, dropped)
 - **Context:** the learner on the busy turn lane passed its test but always asks the next car
