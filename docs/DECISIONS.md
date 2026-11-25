@@ -2,6 +2,26 @@
 
 Newest first.
 
+## 2026-11-24: Visible car types to make "whom to ask" matter (tried, dropped)
+- **Context:** the learner on the busy turn lane passed its test but always asks the next car
+  ahead; it times questions, it does not choose among cars (entry below).
+- **Options:** (1) cars of three visible kinds with different chances of letting the ego in;
+  (2) neighbors that know different things (front of queue vs window); (3) a new road.
+- **Choice:** tried (1) with rules only, no training: each kind shifts the yes chance by
+  −s, 0, +s. New rules pick the gap or the car to ask by kind. The never-asking car sees the
+  kinds too and goes for the likeliest one.
+- **Why:** smallest change; the cheap check says whether choosing pays before any training.
+- **Cost:** about 20 lines in `lwta/lane.py` and `lwta/lane_policies.py`, not kept.
+- **Hindsight:** 1,000 tuning episodes (7,000,000+), paired. Choosing by kind beats choosing by
+  position among the asking rules: +0.43 / +0.45 / +0.46 (± 0.20) at s = 0.3, about the same at
+  s = 0.45. But the kinds help the never-asking car just as much (−8.69 → −7.62 at s = 0.3), so
+  asking is barely worth anything: best asking rule minus never asking +0.36 / +0.24 / +0.12
+  (± 0.30), and even knowing everything gains only about +0.6 (s = 0.3) or +0.4 (s = 0.45),
+  under the +1.0 bar. Third time the same thing happened (queue length, friendliness, now car
+  kind): a cue the car can see for itself replaces the question. For "whom" to matter without
+  killing "ask at all", the visible cue has to say what a neighbor knows, not what it would
+  answer. Not run on test seeds; code removed.
+
 ## 2026-11-23: The learner on the busy turn lane, and its pass/fail (written before training)
 - **Context:** the busy turn lane passed its rules-only check (entry below). The earlier
   learner design (early questions, then "back unless one yes") is retired: most of what its
