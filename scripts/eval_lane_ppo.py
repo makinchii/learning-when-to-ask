@@ -3,8 +3,9 @@ with no questions), random asking at the learner's own rate, the simple asking r
 rule that knows who to ask. Same episodes for everything, paired differences. With several runs,
 the learner's score on an episode is the mean over the runs.
 
-Usage: python scripts/eval_lane_ppo.py <run_name[,run_name...]> [episodes] [seed0]
-Default seeds 7,000,000+ are for tuning. The one real test uses seed0 = 470000.
+Usage: python scripts/eval_lane_ppo.py <run_name[,run_name...]> [episodes] [seed0] [hw]
+Default seeds 7,000,000+ are for tuning. The one real test on the fast lane used seed0 = 470000.
+hw: on the HighwayEnv lane (slow); the one real test there uses seed0 = 490000.
 """
 
 import json
@@ -16,18 +17,20 @@ import torch
 
 sys.path.insert(0, ".")
 from lwta.lane import BUSY_CONFIG, SLOTS, LaneEnv  # noqa: E402
+from lwta.lane_hw import HwLaneEnv  # noqa: E402
 from lwta.lane_policies import run_rule  # noqa: E402
 from lwta.lane_ppo import BACK, COSTS, NEVER, Agent, RequestNet, call_of, load_wm  # noqa: E402
 
 WORKERS = 16
 Q = NEVER.split("_")[0] + "_"
 RULES = (NEVER, Q + "roomiest", Q + "next", Q + "everyone", Q + "cheat")
+HW = sys.argv[4:] == ["hw"]
 
 
 def run(args):
     kind, name, cost, seeds, p = args
     torch.set_num_threads(1)
-    env = LaneEnv({"cost": cost, **BUSY_CONFIG})
+    env = (HwLaneEnv if HW else LaneEnv)({"cost": cost, **BUSY_CONFIG})
     out = []
     if kind == "rule":
         for s in seeds:
@@ -103,7 +106,7 @@ def main():
                       f"({np.mean([r['requests'] for r in v]):.1f} q)")
             slots = np.sum([r["by_slot"] for r in flat], axis=0)
             print("   asks by position:", (slots / max(slots.sum(), 1)).round(2).tolist(), flush=True)
-    json.dump({str(c): v for c, v in results.items()}, open(f"runs/lane_ppo/{names[0]}_eval_{seed0}.json", "w"))
+    json.dump({str(c): v for c, v in results.items()}, open(f"runs/lane_ppo/{names[0]}_eval_{seed0}{'_hw' if HW else ''}.json", "w"))
 
 
 if __name__ == "__main__":
