@@ -2,6 +2,27 @@
 
 Newest first.
 
+## 2026-11-25: One more capped pass on the manoeuvre planner (written before running)
+- **Context:** the manoeuvre planner is steady at about 1.1 behind the hand-written driver
+  after its budget (entry below). An chose one more capped pass over keeping the hand-written
+  driver now.
+- **The three changes, fixed now:** (1) a switch margin: the planner keeps the gap it is
+  going for unless another manoeuvre scores better by a margin (0.25 or 0.5, picked on tuning
+  seeds); (2) the back-or-window call is flipped in 50% of data episodes, not 30%, so there
+  are more short-queue episodes that drive on; (3) the model trains for 8,000 updates, not
+  3,000.
+- **Cap:** retrain on the existing four rounds and read it (changes 1 and 3 alone), then two
+  new rounds (4 and 5) with all three, a reading after each. Nothing else gets changed.
+- **Gate or stop:** the gate and its bars are unchanged ("The manoeuvre planner, and its
+  gate"). It is run, once, only if the last reading (1,000 tuning episodes, fast lane) has the
+  planner within 0.2 of the hand-written driver on average. Otherwise stop: the hand-written
+  driver drives, and the learner is rerun on the HighwayEnv lane.
+- **Why:** each change answers something measured: 11 target changes an episode against 5,
+  about 20 short-queue drive-on episodes in 500, and a return estimate that got worse as
+  planner data was added.
+- **Cost:** a second extension of stage 2. My own estimate before running: under half.
+- **Hindsight:**
+
 ## 2026-11-25: The manoeuvre planner, and its gate (written before building)
 - **Context:** the pedal-level planner was stopped after its six rounds (entry below): it
   ranks pedal plans by a predicted score that is off by about 3 points. An chose the
