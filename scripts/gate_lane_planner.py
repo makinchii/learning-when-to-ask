@@ -1,7 +1,10 @@
-"""Gate for the world-model planner on the turn lane: does it drive about as well as the best
-hand-written never-ask rule? Both never ask. Seeds 440,000+, used for nothing else.
+"""Gate for the world-model planner on the busy turn lane: does it drive as well as the
+hand-written driver, without crashing, and does it use answers? Questions are free here.
+Pass/fail: docs/DECISIONS.md, "The planner that drives, and its gate".
 
-Usage: python scripts/gate_lane_planner.py [episodes]   -> runs/lane_wm/gate.json
+Usage: python scripts/gate_lane_planner.py [seed0] [episodes] [hw]   -> runs/lane_plan_wm/gate_<seed0>[_hw].json
+       default seeds 7,000,000+ are tuning seeds; the real gate is `490000 2000 hw`, run once.
+       hw: on the HighwayEnv lane (slow); without it, the fast lane the model was trained on.
 """
 
 import json
@@ -12,46 +15,69 @@ import numpy as np
 import torch
 
 sys.path.insert(0, ".")
-from lwta.lane import LaneEnv  # noqa: E402
+from lwta.lane import BUSY_CONFIG, SHORT, LaneEnv  # noqa: E402
+from lwta.lane_hw import HwLaneEnv  # noqa: E402
 from lwta.lane_planner import Planner  # noqa: E402
 from lwta.lane_policies import make  # noqa: E402
 
-SEED0, WORKERS = 440_000, 16
-RULES = ("planner", "window_hint", "back")
+WORKERS = 16
+HAND, ASK = f"q{SHORT}_window_hint", f"q{SHORT}_everyone"
+RULES = ("planner", "planner_asking", HAND, ASK, "back")
 
 
 def run(args):
-    name, seeds = args
+    name, seeds, hw = args
     torch.set_num_threads(1)
-    env = LaneEnv({"cost": 0.0})
+    env = (HwLaneEnv if hw else LaneEnv)({"cost": 0.0, **BUSY_CONFIG})
+    planner = Planner() if name.startswith("planner") else None
     out = []
     for s in seeds:
-        rule = Planner() if name == "planner" else make(name)
+        rule = make({"planner": HAND, "planner_asking": ASK}.get(name, name))     # with the planner, the rule only asks
         env.reset(seed=s)
         rule.reset(env, s)
+        if planner:
+            planner.reset(env, s)
         ret, done = 0.0, False
         while not done:
-            _, r, term, trunc, info = env.step(rule.act(env))
+            a = rule.act(env)
+            if planner:
+                a = planner.act(env, a[1])
+            _, r, term, trunc, info = env.step(a)
             ret += r
             done = term or trunc
         out.append({"rule": name, "seed": s, "return": ret, "reason": info["reason"], "time": info["time"],
-                    "caused": info["caused"], "entered": info["entered"], "cars": info["cars"]})
+                    "caused": info["caused"], "entered": info["entered"], "cars": info["cars"], "requests": info["requests"]})
     return out
 
 
+def ci(d):
+    return d.mean(), 1.96 * d.std() / np.sqrt(len(d))
+
+
 if __name__ == "__main__":
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
-    jobs = [(name, list(range(SEED0 + w, SEED0 + n, WORKERS))) for name in RULES for w in range(WORKERS)]
+    seed0 = int(sys.argv[1]) if len(sys.argv) > 1 else 7_000_000
+    n = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
+    hw = sys.argv[3:] == ["hw"]
+    jobs = [(name, list(range(seed0 + w, seed0 + n, WORKERS)), hw) for name in RULES for w in range(WORKERS)]
     with mp.Pool(WORKERS) as pool:
         recs = [r for chunk in pool.map(run, jobs, chunksize=1) for r in chunk]
-    json.dump(recs, open("runs/lane_wm/gate.json", "w"))
+    json.dump(recs, open(f"runs/lane_plan_wm/gate_{seed0}{'_hw' if hw else ''}.json", "w"))
     by = {k: sorted([r for r in recs if r["rule"] == k], key=lambda r: r["seed"]) for k in RULES}
+    ret = {k: np.array([r["return"] for r in rs]) for k, rs in by.items()}
+    crashes = 0
     for k, rs in by.items():
-        ret = np.array([r["return"] for r in rs])
-        reasons = [r["reason"] for r in rs]
-        print(f"{k:12s} return {ret.mean():7.2f} +- {1.96 * ret.std() / np.sqrt(len(ret)):.2f}  made the turn "
-              f"{reasons.count('arrive') / len(rs):4.0%}  crash {reasons.count('crash') / len(rs):4.0%}  missed "
-              f"{(reasons.count('missed') + reasons.count('timeout')) / len(rs):4.0%}  time {np.mean([r['time'] for r in rs]):4.0f}s  "
-              f"delay caused {np.mean([r['caused'] for r in rs]):3.0f}s  early {np.mean([r['entered'] == 'early' for r in rs]):4.0%}")
-    d = np.array([r["return"] for r in by["planner"]]) - np.array([r["return"] for r in by["window_hint"]])
-    print(f"planner minus best hand-written never-ask rule: {d.mean():+.2f} +- {1.96 * d.std() / np.sqrt(len(d)):.2f}")
+        why = [r["reason"] for r in rs]
+        crashes += why.count("crash") if k.startswith("planner") else 0
+        print(f"{k:16s} {ret[k].mean():7.2f}  {np.mean([r['requests'] for r in rs]):5.1f} q  made the turn {why.count('arrive') / n:4.0%}  "
+              f"crash {why.count('crash') / n:5.1%}  missed {(why.count('missed') + why.count('timeout')) / n:4.0%}  "
+              f"time {np.mean([r['time'] for r in rs]):4.0f}s  delay caused {np.mean([r['caused'] for r in rs]):3.0f}s  "
+              f"joined the back {np.mean([r['entered'] == 'early' for r in rs]):4.0%}")
+    m2, e2 = ci(ret["planner"] - ret[HAND])
+    m3, e3 = ci(ret["planner_asking"] - ret["planner"])
+    mh, eh = ci(ret[ASK] - ret[HAND])
+    ok = [crashes == 0, m2 - e2 > -0.3, m3 - e3 > 0.0]
+    print(f"\n1. crashes with the planner driving: {crashes}: {'pass' if ok[0] else 'fail'}")
+    print(f"2. planner minus hand-written driver, never asking: {m2:+.2f} +- {e2:.2f}: {'pass' if ok[1] else 'fail'}")
+    print(f"3. planner asking minus planner never asking: {m3:+.2f} +- {e3:.2f}: {'pass' if ok[2] else 'fail'}"
+          f"   (hand-written driver, same questions: {mh:+.2f} +- {eh:.2f})")
+    print(f"\n{'PASS' if all(ok) else 'FAIL'} ({sum(ok)} of 3)")

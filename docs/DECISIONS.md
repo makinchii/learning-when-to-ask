@@ -45,6 +45,29 @@ Newest first.
 - **Cost:** the model and planner are trained on the fast lane and gated on the HighwayEnv
   lane (An's choice for stage 3, used here already; the episode-by-episode comparison of the
   two lanes is in Hindsight). The −0.3 margin means "as good as" allows a small loss.
+- **Hindsight (in progress, tuning seeds 7,000,000+ only; the gate seeds are untouched):**
+  - Fast lane against HighwayEnv lane, same 480 episodes, four rules: mean scores differ by
+    −0.07 to +0.06 (± 0.04 to 0.26), the same share make the turn, 92-100% of episodes end the
+    same way, per-episode correlation 0.82-0.97. Training on the fast lane is fair.
+  - A loader fault cost an hour: `train_lane_wm.py` re-read the compressed file for every
+    episode and ran out of memory on the long busy-road episodes. It now reads each file once
+    and keeps the part of each episode it trains on (same coverage as before).
+  - Readings, 480 episodes, planner minus hand-written driver, never asking: round 0 (rules'
+    data only) −7.84 ± 0.66, stalls and misses 71%; round 1 −2.30 ± 0.49; round 2 −3.75 ± 0.49,
+    no longer stalls but drives through the window and misses 87%. No crashes in any round.
+    Never joins the back. Asking changes nothing (−0.27 to +0.37, intervals include 0).
+  - A fault of mine, found by watching episodes: plans pressed "move over" on every remaining
+    step; in all the data a driver presses it once and then drives on, so the model had never
+    seen what the planner imagined. Fixed (one press, then go). Round 2's model with the fix:
+    −4.26 ± 0.51, no better.
+  - What is really wrong: from one spot beside an open gap, the imagined scores of the 18 plans
+    range from −1.0 to −6.7 while the real outcome of moving over is about −4.4. The return
+    estimate is off by about 3 points on held-out data in every round (a constant guess is off
+    by 5); the choices that matter are worth tenths. It also has to creep to match the speed of
+    the car ahead of the gap before moving over (within 2.5 m/s), which the hand-written
+    driver does by rule. The planner is choosing on noise.
+  - Rounds 3 to 6 run with the fix, to use the budget as written.
+
 - **Hindsight:**
 
 ## 2026-11-24: The lane rebuilt on HighwayEnv, and its road check (written before the run)
