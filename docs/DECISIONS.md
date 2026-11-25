@@ -2,6 +2,31 @@
 
 Newest first.
 
+## 2026-11-25: The learner tested on the HighwayEnv lane (written before the run)
+- **Context:** stage 2 ended with the hand-written driver staying (entries below). What is
+  left of the plan is stage 3: the learner's result has to hold on the lane built on
+  HighwayEnv, because that is the lane the project now reports.
+- **Options:** (1) retrain the learner on the fast lane and test on the HighwayEnv lane;
+  (2) test the three learners that already exist (`busyw_s0,s1,s2`) on the HighwayEnv lane.
+- **Choice:** 2. Those three were trained on the fast lane with this driver, which is exactly
+  the agreed arrangement (train on the fast twin, report only HighwayEnv-lane numbers).
+  Retraining would add tuning chances and nothing else. Nothing is retrained or changed; the
+  world model feeding the learner is the same file.
+- **Test, once:** `python scripts/eval_lane_ppo.py busyw_s0,busyw_s1,busyw_s2 2000 490000 hw`,
+  seeds 490,000-491,999 (reserved for the planner gate, which never ran), every price. The
+  learner's score on an episode is the mean over the three runs.
+- **PASS, same as the first test:** at 2 of the 3 nonzero prices the learner beats never
+  asking AND random asking at its own rate, both intervals above 0.
+- **Reported with the same fixed label:** learner minus the best simple asking rule on the
+  test episodes ("beats" / "loses" = interval above / below 0 at 2 of 3 prices, else "ties");
+  against the rule told who will say yes; questions per episode; who it asks.
+- **If it fails:** report to An before changing anything. The fast-lane result stands either
+  way, but then the HighwayEnv lane cannot be the lane the paper reports the learner on.
+- **Why:** the two lanes matched on 480 shared episodes (mean scores within 0.07, 92-100% of
+  episodes ending the same way), so this should carry over; the test is there to show it.
+- **Cost:** about 3 hours of computer time. The driver is still hand-written.
+- **Hindsight:**
+
 ## 2026-11-25: One more capped pass on the manoeuvre planner (written before running)
 - **Context:** the manoeuvre planner is steady at about 1.1 behind the hand-written driver
   after its budget (entry below). An chose one more capped pass over keeping the hand-written
