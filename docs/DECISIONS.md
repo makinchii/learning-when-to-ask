@@ -2,6 +2,51 @@
 
 Newest first.
 
+## 2026-11-24: The planner that drives, and its gate (written before building)
+- **Context:** stage 2 of closing the two gaps against the assignment: the driver has to be
+  model-based (learn a world model, plan with it), and ours is hand-written. Two earlier
+  planners failed their gates (blind turn: crashes; turn lane: stalls and misses, −20.4).
+- **What I found before designing (tuning seeds, fast lane, 320 episodes):** the old turn-lane
+  planner with the busy-road model and one safety rule added no longer crashes, but joins the
+  back 97% of the time: −11.20 against −9.01 for the hand-written driver (−2.19 ± 0.61). Cause:
+  the model's return estimate is discounted at 0.997 a step, so it only looks about 67 s ahead
+  and scores every start between −3 and −4 whether the episode really ends at −3 or −13. It
+  cannot tell a slow plan from a fast one. Two smaller faults: rare endings were weighted 20x in
+  training, which inflates their predicted chance, and the return was fitted with a loss that
+  leans to the typical case, not the average.
+- **Options:** (1) pedal-level planner, as promised to An: plans are short sequences of
+  stop/creep/go/move over, tried in the world model; fix the three faults; retrain the model on
+  the planner's own driving, in rounds, so it knows the states the planner gets into. (2) the
+  planner picks a manoeuvre (join the back, go for this gap, wait) and a fixed controller does
+  the pedals, like HighwayEnv's own meta-actions. More likely to pass, but speed is no longer
+  planned. (3) keep the hand-written driver.
+- **Choice:** 1, with a budget of 6 rounds on tuning seeds. If the tuning numbers are not within
+  reach of the gate by then, stop and take option 2 to An before building it.
+- **Design:** `lwta/lane_planner.py`. Every step in the faster lane, 18 plans (hold stop, creep
+  or go; optionally move over after 0 to 3 s) are imagined 5 s ahead in the world model and
+  scored by predicted running cost, predicted endings at their known prices, and the model's
+  estimate of the return after that, undiscounted. Safety rule between planner and car: moving
+  over never starts into a gap that is not open; the car holds beside it instead. The model is
+  trained on what the shielded action did. Model training for the planner
+  (`train_lane_wm.py ... plan`): no discount, endings unweighted, return fitted to the average.
+  Data in rounds (`collect_lane.py ... plan <round>`, seeds 10,000,000+): round 0 is the
+  hand-written rules; later rounds are mostly the planner itself with some random actions.
+- **Gate, fixed now.** HighwayEnv lane, busy road, questions free, seeds 490,000-491,999 (never
+  used), 2,000 episodes, once: `python scripts/gate_lane_planner.py 490000 2000 hw`.
+  1. No crashes with the planner driving, with and without questions.
+  2. Never asking, planner minus the hand-written driver (`q40_window_hint`), same episodes:
+     the lower end of the 95% interval is above −0.3.
+  3. It uses answers: the planner with the questions of "ask everyone at the window" minus the
+     planner never asking, interval above 0. Stage 3 has nothing to learn otherwise.
+  PASS needs all three. Reported next to it: the hand-written driver's own gain from the same
+  questions. If it fails: report to An before changing anything; the hand-written driver and
+  its passing result stay as the fallback.
+- **Why:** it is what the assignment describes, and a round costs minutes on the fast lane.
+- **Cost:** the model and planner are trained on the fast lane and gated on the HighwayEnv
+  lane (An's choice for stage 3, used here already; the episode-by-episode comparison of the
+  two lanes is in Hindsight). The −0.3 margin means "as good as" allows a small loss.
+- **Hindsight:**
+
 ## 2026-11-24: The lane rebuilt on HighwayEnv, and its road check (written before the run)
 - **Context:** the busy turn lane and its learner passed, but against the assignment two gaps
   are large: the lane is our own simulator (the spec says extend HighwayEnv), and the driver is
