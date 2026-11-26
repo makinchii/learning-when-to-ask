@@ -12,75 +12,66 @@ and a 2-page LaTeX paper. In-class presentation Dec 2 or Dec 7.
 - Write in plain language; avoid jargon in anything user-facing (README, slides, paper drafts).
 
 ## The research question
-Can a connected car learn **which neighbor to ask, and when**, if each one knows something
-different and every question costs? Sub-questions:
-- **Timing:** does it learn to ask right before committing to the turn, when answers are freshest?
-- **Learning vs. a rule:** does a learned request policy beat a one-step rule that asks only when
-  the world model predicts the answer would change the plan?
+Can a connected car learn **which neighbor to ask, and when**, if every question costs? The
+driver uses what it is told; a separate learned policy decides the questions.
 
-The professor approved the scenario but said the first version was too trivial for RL, so it was
-redesigned around **three ways to get information, each with a different price**:
-wait (time), creep forward (risk), ask (bits + reply delay).
+Assignment (pasted by An on Nov 22): a model-based driver plus an RL request policy, extending
+HighwayEnv; replies are truthful and do not change the asked car's behavior; baselines are no
+communication, full communication, random requests and the RL policy, over a range of prices.
 
-## Environment: `lwta/env.py` (`BlindTurn-v0`)
-Built on HighwayEnv 1.12.1's road, lanes and vehicle models; the loop, observations,
-communication and behaviors are custom.
+## Current scenario: the busy right-turn lane (An's commute)
+`lwta/lane_hw.py` (`HwLaneEnv`), built on HighwayEnv 1.12.1: its road network, lanes and
+`IDMVehicle` for every queue car and for the ego once it is in the queue. Ours on top: who lets
+the ego in, the window, pedestrians, questions and prices. `lwta/lane.py` (`LaneEnv`) is the fast
+twin with the same rules (about 50x faster): train on it, **report only HighwayEnv-lane numbers**.
 
-- Two-lane, four-way intersection (`lwta/road.py`). Ego starts **stopped at the south stop line**
-  and turns left (west), the lowest-priority movement.
-- A truck waits in the north left-turn lane and blocks the view of the north through lane, which
-  carries a **stream of oncoming cars** (12–15 m/s). Sometimes a van queues behind the truck.
-- Visibility is ray-cast against every vehicle footprint (`lwta/geometry.py`); occlusion is mutual.
-- Per-episode factors: traffic density (light/medium/heavy: oncoming and cross-traffic rates),
-  truck departure time and position, reply delay (0.6–1.4 s), request cost level, and for each car
-  whether it's connected and its driver type (yielding vs. assertive; can switch mid-episode).
-- Driver hints: yielding drivers ease off near the intersection; assertive drivers go faster.
-- Inattentive drivers (assertive oncoming, 30% of cross traffic) ignore the ego until it's within
-  6 m — HighwayEnv's IDM otherwise brakes smoothly for anything in its lane, which made blind turns
-  almost risk-free. This override lives in `BlindTurnRoad.neighbour_vehicles`.
-- Action `MultiDiscrete([3, 6])`: drive {stop, creep, go} × request {none, truck, lane broadcast,
-  car (directed, needs its ID), west cross car, east cross car}.
-- Observation: `grid` 4×40×32 world-frame (occupied, vx, vy, unknown) + `vec` (ego state, cost,
-  one message slot per source: has_info, age, pending, present, dist, speed, yields, extra).
-- Reward: +1 arrive, −5 crash, −1 timeout (30 s), −0.01/step, minus cost × (header + payload bits)/100.
-  Requests with no reply still pay the header.
-- Truck replies: what it sees in the lane (noisy, range-limited) + its own departure ETA.
-  Lane broadcast: nearest connected oncoming car's state + intent. Witnesses: connected cross cars.
+- The ego comes on at a signal in the faster lane. The right-turn lane beside it is a long queue
+  (35 to 57 cars, `BUSY_CONFIG`). It can join the back early (always works, slow) or drive to a
+  short dashed window near the turn and get in there, if somebody leaves room.
+- Each queue driver is willing or not (hidden, can change); 80% of cars are connected. A question
+  asks one nearby car whether it would let the ego in; the reply arrives after a delay.
+- Missing the window means a long detour; sitting in the faster lane costs the cars behind.
+- Action `MultiDiscrete([4, 10])`: drive {stop, creep, go, move over} x request {none, one of nine
+  nearby cars}. Observation: 74 numbers (ego, queue, nine car slots with any answers).
+- Driver: hand-written (`lwta/lane_policies.py`, `q40_*`: join the back if fewer than 40 cars are
+  queued, else go to the window). Learner: PPO request policy (`lwta/lane_ppo.py`), three runs
+  `busyw_s0,s1,s2` in `runs/lane_ppo/`; its input includes the world model's state
+  (`lwta/lane_wm.py`, `runs/lane_busy_wm/`).
 
-## Status (as of Nov 19)
-Everything in the roadmap is built and evaluated; results are in `docs/RESULTS.md`, decisions and
-failed attempts in `docs/DECISIONS.md`.
-- Data: 3,000 episodes / 181k steps in `runs/data/`, replay-checked.
-- World model (`lwta/world_model.py`, ensemble of 3 in `runs/wm/`): crash AUC 0.88, hidden-car
-  intent 71% (majority 60%); next-step speed loses to a copy baseline.
-- The world-model planner failed its gate (22–24% crashes), so the hand-written `InformedDriver`
-  drives; the world model powers the one-step rule and is PPO's input.
-- PPO (`lwta/ppo.py`, 3 seeds in `runs/ppo/`): best non-oracle at cost 0 (−0.16 vs −0.68 never
-  ask), but random asking at the same rate is within error; over-asks at cost 0.05; ties
-  never-ask from cost 0.1 up.
-- Second cost grid (0–0.05, pre-registered, Nov 20): PPO **fails** (loses to truck-only at
-  0.01–0.03) but beats random at its own rate; asks too often; no timing. Truck-only is best.
-  Points at the scenario: one neighbor is the obvious best source. Redesign is under discussion.
+Earlier scenarios (blind turn in `lwta/env.py`, corner, exit lane) are in the repo and the
+decision log; none is the reported one.
+
+## Status (as of Nov 26)
+Results and every failed attempt are in `docs/DECISIONS.md` (newest first). `docs/RESULTS.md`
+and `docs/RESULTS_lane_friendly.md` are out of date.
+- **Road check on the HighwayEnv lane: PASS** (seeds 450,000+). Knowing everything gains +1.70
+  over never asking; free asking recovers 80% of it; knowing who to ask beats the best simple rule.
+- **Learner on the HighwayEnv lane: PASS** (seeds 490,000+, 2,000 episodes per price, three runs).
+  Over never asking +1.11 / +0.94 / +0.78; over random asking at its own rate +0.33 / +0.44 /
+  +0.44; over the best simple rule +0.21 / +0.18 / +0.16. No crashes. Same result earlier on the
+  fast lane (seeds 470,000+).
+- **Weak spot:** 86-90% of its questions go to the next car ahead. It learned when to ask more
+  than whom. It is still behind the rule that is told who will say yes.
+- **Driver gap, open:** the assignment wants a model-based driver; ours is hand-written. Tried
+  with gates written first: a pedal-level planner (2 to 4 points behind) and a manoeuvre planner
+  (0.7 behind, `lwta/lane_planner.py`); neither crashes, neither passed, so neither drives.
+- Seeds used for checks and tests: 430,000 to 490,000 blocks. Tuning: 7,000,000+.
+
+Standing rules from An: no negative-result write-up; write pass/fail and commit before a run;
+real tests run once on unused seeds; nothing pushed unless asked.
 
 ## Next steps
-1. Decide: redesign the scenario so neighbors differ, or write up the negative result.
-2. Paper revision with the final numbers; slides for Dec 2 or Dec 7.
+1. README for the lane scenario (environment, agent, trained models, raw data).
+2. Paper with the HighwayEnv-lane numbers, stating the hand-written driver plainly; slides.
 3. Decide how to ship trained models and raw data (`runs/` is gitignored).
-
-Extensions only if the base works (not part of Dec 1): network effects (loss, contention, pull vs.
-broadcast), neuromorphic inference (spiking request policy vs. MLP, energy from measured spike
-rates), richer encoded messages, any connected car as a witness.
 
 ## Commands
 ```
 pip install -r requirements.txt
-python scripts/ladder.py 120 0.1        # baseline ladder
-python scripts/demo.py rule 1 heavy     # GIF to out/
-python scripts/collect.py 3000          # world-model data to runs/data/
-python scripts/check_data.py            # replay-check the saved data
-python scripts/train_wm.py 0 20         # world-model member 0 (also 1, 2)
-python scripts/eval_wm.py               # world-model gate checks
-python scripts/train_ppo.py seed0 200 0 # PPO request policy (also seed1 1, seed2 2)
-python scripts/sweep.py 1000            # final evaluation (~1 h)
-python scripts/report.py                # tables and figures to docs/
+python scripts/check_lane_busy.py 450000 2000 hw      # road check, rules only (HighwayEnv lane)
+python scripts/collect_lane.py <episodes> busy        # world-model data to runs/lane_busy_data/
+python scripts/train_lane_wm.py 0 3000 busy           # world model the learner reads
+python scripts/train_lane_ppo.py busyw_s0 300 0       # request policy (also s1 1, s2 2)
+python scripts/eval_lane_ppo.py busyw_s0,busyw_s1,busyw_s2 2000 490000 hw   # the learner's test (~6 h)
+python scripts/gate_lane_planner.py 7000000 480       # manoeuvre planner against the driver (tuning seeds)
 ```
