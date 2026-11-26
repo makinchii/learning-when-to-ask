@@ -25,7 +25,18 @@ Newest first.
 - **Why:** the two lanes matched on 480 shared episodes (mean scores within 0.07, 92-100% of
   episodes ending the same way), so this should carry over; the test is there to show it.
 - **Cost:** about 3 hours of computer time. The driver is still hand-written.
-- **Hindsight:**
+- **Hindsight:** run once, seeds 490,000-491,999, HighwayEnv lane, runs `busyw_s0,s1,s2`
+  untouched (it took about 6 hours, not 3): **PASS.** At prices 0.0211 / 0.0422 / 0.0633:
+  learner minus never asking +1.11 / +0.94 / +0.78 (± 0.19; +1.34 when free); learner minus
+  random asking at its own rate +0.33 / +0.44 / +0.44 (± 0.14 to 0.16; +0.15 ± 0.13 when
+  free). Label against the best simple rule: **beats** (`q40_roomiest` +0.21 / +0.18 / +0.16,
+  ± 0.15; `q40_next` +0.31 / +0.24 / +0.18). Behind the rule told who will say yes:
+  −0.34 / −0.45 / −0.54 (± 0.13). Asks less as the price rises: 8.7 questions free, then
+  6.4 / 5.2 / 4.6. Makes the turn 80-82%, no crashes. Same weak spot as on the fast lane:
+  86-90% of questions go to one position (the next car ahead). The numbers sit a little below
+  the fast-lane test (+1.20 / +1.02 / +0.83 over never asking; +0.31 / +0.27 / +0.23 over
+  roomiest) but every interval is on the same side. Raw rows:
+  `runs/lane_ppo/busyw_s0_eval_490000_hw.json`. These are the numbers to report.
 
 ## 2026-11-25: One more capped pass on the manoeuvre planner (written before running)
 - **Context:** the manoeuvre planner is steady at about 1.1 behind the hand-written driver
