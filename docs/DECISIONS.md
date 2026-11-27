@@ -29,7 +29,20 @@ Newest first.
 - **Why:** data coverage is the one lever that moved this planner before (−1.1 to −0.7).
 - **Cost:** another capped pass. Showing answers for free in training data is a device, and
   the write-up has to say so. Pedals stay with a fixed controller.
-- **Hindsight:**
+- **Hindsight:** rounds 6 and 7 with answers shown, model retrained on all eight rounds, 2,000
+  tuning episodes (fast lane, margin 0.25). **The bar is met:** no crashes; told every answer
+  +0.61 ± 0.18 (was −0.14); asking everyone free +0.24 ± 0.17 (was +0.18). Never asking it is
+  0.57 ± 0.21 behind the hand-written driver.
+  Then one more reading before any learner training, same episodes: what asking is worth to
+  the planner once questions cost, with the simple rules asking for it. At prices 0.0211 /
+  0.0422 / 0.0633, against the planner never asking: ask the roomiest +0.08 / −0.08 / −0.24
+  (± 0.15); ask the next car +0.09 / −0.03 / −0.15; the rule told who will say yes
+  +0.07 / −0.03 / −0.13; ask everyone −0.25 / −0.74 / −1.23. So with the planner driving,
+  no way of asking beats not asking at any price, including the rule that knows whom to ask.
+  The learner's test (beat never asking at 2 of 3 prices) cannot pass on this driver as it
+  is, so **no learner was trained.** The planner turns full knowledge into +0.61 but a
+  handful of real answers into almost nothing; the hand-written driver gets +1.27 from the
+  same questions. Not committed to a next step: An's call, with the scout's verdict.
 
 ## 2026-11-25: The learner tested on the HighwayEnv lane (written before the run)
 - **Context:** stage 2 ended with the hand-written driver staying (entries below). What is

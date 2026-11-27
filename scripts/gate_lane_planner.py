@@ -24,7 +24,10 @@ from lwta.lane_policies import make  # noqa: E402
 WORKERS = 16
 HAND, ASK = f"q{SHORT}_window_hint", f"q{SHORT}_everyone"
 KNOW = f"q{SHORT}_oracle"
-RULES = ("planner", "planner_asking", "planner_knowing", HAND, ASK, KNOW, "back")
+RULES = ("planner", "planner_asking", "planner_knowing", "planner_roomiest", "planner_next", "planner_cheat", HAND, ASK, KNOW, "back")
+SHADOW = {"planner": HAND, "planner_asking": ASK, "planner_knowing": HAND, "planner_roomiest": f"q{SHORT}_roomiest",
+          "planner_next": f"q{SHORT}_next", "planner_cheat": f"q{SHORT}_cheat"}     # with the planner, the rule only asks
+PRICES = (0.0211, 0.0422, 0.0633)
 
 
 def run(args):
@@ -34,7 +37,7 @@ def run(args):
     planner = Planner(horizon=horizon, margin=margin) if name.startswith("planner") else None
     out = []
     for s in seeds:
-        rule = make({"planner": HAND, "planner_asking": ASK}.get(name, name))     # with the planner, the rule only asks
+        rule = make(SHADOW.get(name, name))
         env.reset(seed=s)
         rule.reset(env, s)
         if planner:
@@ -50,7 +53,7 @@ def run(args):
             ret += r
             done = term or trunc
         out.append({"rule": name, "seed": s, "return": ret, "reason": info["reason"], "time": info["time"],
-                    "caused": info["caused"], "entered": info["entered"], "cars": info["cars"], "requests": info["requests"]})
+                    "caused": info["caused"], "entered": info["entered"], "cars": info["cars"], "requests": info["requests"], "bits": info["bits"]})
     return out
 
 
@@ -89,4 +92,9 @@ if __name__ == "__main__":
     print(f"3. planner asking minus planner never asking: {m3:+.2f} +- {e3:.2f}: {'pass' if ok[2] else 'fail'}"
           f"   (hand-written driver, same questions: {mh:+.2f} +- {eh:.2f})")
     print(f"   planner knowing every answer minus planner never asking: {mk:+.2f} +- {ek:.2f}   (hand-written driver: {mo:+.2f} +- {eo:.2f})")
+    bits = {k: np.array([r["bits"] for r in rs]) for k, rs in by.items()}
+    for c in PRICES:                                      # what asking is worth to the planner once questions cost
+        line = [f"{k[8:]} {m:+.2f} +- {e:.2f}" for k in ("planner_asking", "planner_roomiest", "planner_next", "planner_cheat")
+                for m, e in [ci(ret[k] - c * bits[k] / 100.0 - ret["planner"])]]
+        print(f"   price {c}: planner asking minus never asking: " + ";  ".join(line))
     print(f"\n{'PASS' if all(ok) else 'FAIL'} ({sum(ok)} of 3)")
