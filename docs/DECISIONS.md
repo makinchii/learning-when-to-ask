@@ -2,6 +2,35 @@
 
 Newest first.
 
+## 2026-11-26: The manoeuvre planner as the driver, judged by the assignment's bar (written before running)
+- **Context:** the learner passes on the HighwayEnv lane, but with a hand-written driver, and
+  An does not accept that: the model-based driver is half the assignment. My stage 2 gate
+  asked the planner to match the hand-written driver. The assignment does not: it asks for a
+  driver that learns a world model and plans with it, and compares ways of asking with that
+  same driver. The gate was my bar, stricter than the spec (the same mistake as Nov 22).
+- **Options:** (1) the manoeuvre planner drives, judged by the spec; (2) keep pushing it
+  toward the hand-written driver; (3) a new, simpler scenario for a pedal-level planner.
+- **Choice (An):** 1, with a second session scouting whether 3 is worth exploring.
+- **First measurement (2,000 tuning episodes, fast lane, round 5 model, margin 0.25):** the
+  planner is 0.56 ± 0.21 behind the hand-written driver, no crashes, makes the turn 71%. But
+  it barely uses answers: asking everyone free +0.18 ± 0.16 (hand-written +1.27 ± 0.19);
+  told every answer −0.14 ± 0.20 (hand-written +1.51 ± 0.20). With this driver information
+  creates no gap, so there is nothing for the learner to learn yet.
+- **Likely cause:** answers are rare in the model's data (a few questions an episode, most
+  to random cars), so it has seen little of what a yes is worth.
+- **The one fix, capped:** in new data, a random share of cars per episode (none in half the
+  episodes, otherwise anywhere up to all) have their answer shown for free from the start, so
+  the rules and the planner drive with answers in view and the model sees what they lead to.
+  Training data only; in every check and test answers still come only from questions. Two
+  rounds (6 and 7), model retrained on everything, then one reading on 2,000 tuning episodes.
+- **Bar to go on to the learner, fixed now:** no crashes; told every answer, the planner gains
+  at least +0.5 over never asking with the interval above 0; asking everyone free gains with
+  the interval above 0. If not: stop and report to An, with the scout's findings.
+- **Why:** data coverage is the one lever that moved this planner before (−1.1 to −0.7).
+- **Cost:** another capped pass. Showing answers for free in training data is a device, and
+  the write-up has to say so. Pedals stay with a fixed controller.
+- **Hindsight:**
+
 ## 2026-11-25: The learner tested on the HighwayEnv lane (written before the run)
 - **Context:** stage 2 ended with the hand-written driver staying (entries below). What is
   left of the plan is stage 3: the learner's result has to hold on the lane built on

@@ -37,6 +37,7 @@ SEED0, WORKERS = 5_000_000, 16
 OUT, NAME = "runs/lane_data", "shard"
 CONFIG = {}
 MAN, P_PLANNER = False, 0.0
+P_SHOWN = 0.5                                   # man mode, rounds 6+: share of episodes where some cars' answers are shown for free
 P_FLIP, P_HOLD, HOLD = 0.5, 0.03, (5, 50)       # man mode: flip back-or-window; start a random manoeuvre; hold it this many steps
 if sys.argv[2:] == ["friendly"]:
     RULES = ("back", "window_hint", "next", "roomiest", "everyone", "sample_everyone_9_1", "sample_everyone_5_2",
@@ -78,8 +79,15 @@ def run(args):
             if rng.uniform() < P_FLIP:
                 rule.back = bool(rng.uniform() < 0.5)
             hold = (0, None)                               # until this step, go for this car's gap (None: drive on)
+            shown = np.zeros(len(env.x), bool)             # cars whose answer is in view without asking (training data only)
+            if ROUND >= 6 and rng.uniform() < P_SHOWN:
+                shown = rng.uniform(size=len(env.x)) < rng.uniform()
+                shown[0] = False
         done, paid = False, 0.0
         while not done:
+            if MAN and shown.any():
+                env.answers.update({int(car): (bool(env.willing[car]), env.steps) for car in np.flatnonzero(shown)})
+                obs = env._observe()
             drive, request = rule.act(env)
             man = ON
             if MAN and deciding(env):

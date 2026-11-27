@@ -23,7 +23,8 @@ from lwta.lane_policies import make  # noqa: E402
 
 WORKERS = 16
 HAND, ASK = f"q{SHORT}_window_hint", f"q{SHORT}_everyone"
-RULES = ("planner", "planner_asking", HAND, ASK, "back")
+KNOW = f"q{SHORT}_oracle"
+RULES = ("planner", "planner_asking", "planner_knowing", HAND, ASK, KNOW, "back")
 
 
 def run(args):
@@ -41,6 +42,8 @@ def run(args):
         ret, done = 0.0, False
         while not done:
             a = rule.act(env)
+            if name == "planner_knowing":                 # told, free, what every car would answer right now
+                env.answers = {car: (bool(env.willing[car]), env.steps) for car in range(1, len(env.x))}
             if planner:
                 a = planner.act(env, a[1])
             _, r, term, trunc, info = env.step(a)
@@ -78,9 +81,12 @@ if __name__ == "__main__":
     m2, e2 = ci(ret["planner"] - ret[HAND])
     m3, e3 = ci(ret["planner_asking"] - ret["planner"])
     mh, eh = ci(ret[ASK] - ret[HAND])
+    mk, ek = ci(ret["planner_knowing"] - ret["planner"])
+    mo, eo = ci(ret[KNOW] - ret[HAND])
     ok = [crashes == 0, m2 - e2 > -0.3, m3 - e3 > 0.0]
     print(f"\n1. crashes with the planner driving: {crashes}: {'pass' if ok[0] else 'fail'}")
     print(f"2. planner minus hand-written driver, never asking: {m2:+.2f} +- {e2:.2f}: {'pass' if ok[1] else 'fail'}")
     print(f"3. planner asking minus planner never asking: {m3:+.2f} +- {e3:.2f}: {'pass' if ok[2] else 'fail'}"
           f"   (hand-written driver, same questions: {mh:+.2f} +- {eh:.2f})")
+    print(f"   planner knowing every answer minus planner never asking: {mk:+.2f} +- {ek:.2f}   (hand-written driver: {mo:+.2f} +- {eo:.2f})")
     print(f"\n{'PASS' if all(ok) else 'FAIL'} ({sum(ok)} of 3)")
