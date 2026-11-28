@@ -53,6 +53,20 @@ Newest first.
   over the three prices, of learner minus the best simple rule; within noise, PPO. At most one
   settings change per algorithm after its first reading, written here before it runs. The
   winner's s0 counts; s1 and s2 are trained the same way.
+  **Training (Nov 27):** training roads scored in 57 min (never asking −1.784, no crashes). PPO
+  took 90 min, DQN 95 min, 20,000 episodes each, no crashes. PPO first asked less (4.3 to 2.6
+  questions by round 11), then learned: +0.24 over never asking before prices by the end, 5.8
+  questions free down to 3.7 at the top price. DQN: about the same gain with about twice the
+  questions (10.3 down to 7.1).
+  **Pick, run once each (`runs/scout_learn/pick_*.txt`): PPO.** Learner minus near4 at the three
+  prices: PPO +0.034 ± 0.020 / +0.081 ± 0.024 / +0.117 ± 0.027 (mean +0.077), DQN +0.000 /
+  +0.059 / +0.096 (mean +0.052). PPO clears all three bars at 3 of 3 prices on these seeds
+  (never asking +0.204 / +0.165 / +0.116; random at its own rate +0.19 / +0.22 / +0.18), DQN
+  at 3 / 3 / 2. PPO asks 4.9 / 4.3 / 3.7 questions, 20 to 22% answered yes (DQN 12 to 19%),
+  and spreads them over the slots (22 / 20 / 16 / 2% to the 4 ahead, 20 / 12 / 7 / 0% to the
+  4 behind), unlike the commute learner's 86 to 90% to one car. On the same seeds the told-who
+  rule beat near4 by +0.060 / +0.100 / +0.140, so PPO gets 57 to 84% of that room. No
+  settings changed.
 - **Test, once** (seeds 7,670,000 to 7,670,999, 1,000 episodes, each price): the three winner
   runs; the learner's score on an episode is the mean over the three. Same baselines as step 0,
   plus random asking at the learner's own rate (same slots, same blocked choices). About 3 hours.
