@@ -54,7 +54,7 @@ Newest first.
   settings change per algorithm after its first reading, written here before it runs. The
   winner's s0 counts; s1 and s2 are trained the same way.
   **Training (Nov 27):** training roads scored in 57 min (never asking −1.784, no crashes). PPO
-  took 90 min, DQN 95 min, 20,000 episodes each, no crashes. PPO first asked less (4.3 to 2.6
+  took 93 min, DQN 90 min, 20,000 episodes each, no crashes. PPO first asked less (4.3 to 2.6
   questions by round 11), then learned: +0.24 over never asking before prices by the end, 5.8
   questions free down to 3.7 at the top price. DQN: about the same gain with about twice the
   questions (10.3 down to 7.1).
