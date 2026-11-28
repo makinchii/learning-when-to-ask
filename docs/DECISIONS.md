@@ -2,6 +2,92 @@
 
 Newest first.
 
+## 2026-11-27: The blocked lane becomes the main scenario, with a world-model driver (written before running)
+- **Context:** the commute lane passes An's own bar (the learner beats the best simple rule), but
+  with a hand-written driver; two planners failed there, and with the manoeuvre planner no way
+  of asking paid (entry below). The assignment is called "Communication-Efficient *World
+  Models*": the model-based driver is not optional, and the request policy is meant to serve it.
+  A side session scouted new scenarios (Nov 26 to 27, notes in the side-session folder):
+  - **Leaving a blocked lane** (`lwta/scout_closing.py`): the ego's lane is blocked; it must get
+    into a tight line of cars beside it. Hidden fact: which line cars are about to turn off (a
+    space opens for about 3 s). Rules only, knowing every plan: +0.177 ± 0.010 (14 cars, 2,000
+    episodes); +0.408 ± 0.034 with 24 cars. A planner on the real simulator passed its test
+    (3 of 3, 500 episodes). **A planner on a learned world model passed its test** (3 of 3,
+    seeds 7,560,000+, 1,000 episodes): never asking −0.010 ± 0.010 against the hand-written
+    driver, told every plan +0.107 ± 0.013. On 24 cars (untrained on them) it gains +0.334 ±
+    0.048 from being told everything, free asking +0.22, and the rule told who will say yes
+    beats the best simple rule by +0.06 to +0.11 at the three formula prices.
+  - Turning across traffic: +0.17 to +0.57 on paper, but HighwayEnv's stock junction crashes
+    even a fully told driver (turning cars swing wide). Passing on a highway: +0.0004, dropped.
+    The commute lane with driveways all along it: passed a rules-only bar by a hair
+    (+0.33 ± 0.29) but ten times noisier than the blocked lane (missing the turn dominates).
+- **Options:** (1) keep the commute lane and state the hand-written driver plainly; (2) the
+  blocked lane as the main scenario, world-model driver plus request learner, the commute lane
+  as a supporting result; (3) a third planner attempt on the commute lane.
+- **Choice (An):** 2, on the 24-car line (knowing whom to ask is worth about twice what it is on
+  14 cars). Request learners: several algorithms (PPO, DQN, a contextual bandit), picked on
+  tuning seeds, only the winner tested. An's remark: "the blocked lane is very uninspired"; the
+  angle for the write-up is the contrast in hidden facts (one that depends on the ego and can be
+  probed, against one that does not) and that an answer is used by putting it into the model.
+- **Why:** the only option that covers every line of the assignment with parts that already pass.
+- **Cost:** smaller stakes than the commute lane (+0.41 against +1.70); a fixed rule (one or two
+  cars each side) gets most of what asking gives; traffic numbers invented (25% turn off, 1 s
+  blinker); replies are instant; an unknown car is assumed to stay, so a "no" never changes the
+  plan; the planner's 5 s imagination is finished by a hand-written fallback. Everything learned
+  is built again on the 24-car road.
+- **The road, fixed now:** `ClosingLane` with `n_cars=24`, everything else as scouted (line at
+  11 to 13 m/s, time gaps 0.35 to 0.65 s, 25% turn off at 0 to 12 s, blinker 1 s before,
+  blockage 200 to 260 m, 80% connected). Score −0.05 per second, −100 for a crash.
+- **Road check, rules only, run once** (seeds 7,630,000 to 7,631,999, 2,000 episodes):
+  `python scripts/scout_closing.py 7630000 2000 read n_cars=24` and
+  `SCOUT_CONFIG='{"n_cars": 24}' SCOUT_TAG=_road24 python scripts/scout_closing_ask.py 7630000 2000 hand`
+  1. No crashes.
+  2. Knowing every plan beats the best of the four never-asking rules by at least +0.30, low end
+     of the 95% interval above 0.
+  3. The rule told who will say yes beats the best simple asking rule at 2 of the 3 formula
+     prices (25 / 50 / 75% of the price at which the best simple rule stops paying), interval
+     above 0. This is the room a learner has.
+- **World model:** rounds 2 (3,000 episodes of hand-written rules with random pedal stretches,
+  seeds 12,200,000+) and 3 (1,000 episodes driven by the round-2 planner, seeds 12,300,000+),
+  both on 24 cars; trained on rounds 0 to 3 (the 14-car data stays in). One network size, as
+  before. The round with the better tuning reading goes to the test.
+- **Planner tuning** (seeds 7,640,000+, at most 200 episodes, at most two changes, each written
+  down). Planned change 1: once the imagined ego is back in the line, estimate the rest from the
+  line's speed instead of imagining it (41% of imagined steps; about 1.6x faster). Kept only if
+  its tuning reading is within noise of the full imagination.
+- **Planner test, run once** (seeds 7,650,000 to 7,650,999, 1,000 episodes, 24 cars):
+  `SCOUT_CONFIG='{"n_cars": 24}' python scripts/scout_closing_wm.py eval 7650000 1000 none,all,ahead3 <round> road24`
+  1. No crashes with the planner driving.
+  2. Never asking, planner minus the hand-written never-asker: low end of the interval above
+     −0.10 (2 s).
+  3. Told every plan, the planner gains over never told: interval above 0.
+  Reported: the hand-written driver's gain on the same episodes; told the three cars ahead.
+  PASS needs all three. If the road check or the planner test fails: stop and report to An.
+- **Next, if both pass:** the request learners, with their own entry written before training.
+- **Hindsight:**
+
+## 2026-11-27: Faster planner runs: batched imagination and a load-aware worker pool
+- **Context:** learned-planner episodes took about 6 s each overnight; a request learner needs
+  tens of thousands of them. An: "I have a 9950X3D", and asked for workers that use spare CPU
+  and step down when the machine is in use.
+- **Measured first:** the 6 s was mostly sharing the machine with another session's 16-worker
+  test; alone an episode took 1.7 s. A profile: the network calls are about 30% of the time,
+  feature building most of the rest, and 41% of imagined steps come after the imagined ego is
+  already back in the line. 24 workers finish twice as many episodes per second as 8.
+- **Options:** (1) imagine the 14 plans side by side, one network call per step for all of
+  them (exact); (2) stop imagining once the ego is back in the line (faster, changes the
+  planner); (3) more workers.
+- **Choice:** 1 and 3 now; 2 goes to the planner tuning above, where it is tested.
+- **Evidence:** batching gives identical scores (144 of 144 tuning episodes) at 1.28 s instead
+  of 1.7 s, 25% (I had guessed 5 to 10x; the profile said otherwise). `lwta/scout_pool.py`:
+  below-normal priority, every 2 s it reads how busy the machine is and keeps the whole machine
+  under 60%, at most 16 workers, down at once, up by two at a time.
+- **Failed attempt:** the first pool left only 4 threads free whatever else was running and took
+  the machine to 90 to 99% while An was using it. Low priority alone does not protect other
+  programs: they still share cores and cache. The 60% cap fixed it (a test run peaked at 64%).
+- **Cost:** runs use at most about 60% of the machine.
+- **Hindsight:**
+
 ## 2026-11-26: The manoeuvre planner as the driver, judged by the assignment's bar (written before running)
 - **Context:** the learner passes on the HighwayEnv lane, but with a hand-written driver, and
   An does not accept that: the model-based driver is half the assignment. My stage 2 gate
