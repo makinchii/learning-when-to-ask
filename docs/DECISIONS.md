@@ -70,6 +70,10 @@ Newest first.
 - **Test, once** (seeds 7,670,000 to 7,670,999, 1,000 episodes, each price): the three winner
   runs; the learner's score on an episode is the mean over the three. Same baselines as step 0,
   plus random asking at the learner's own rate (same slots, same blocked choices). About 3 hours.
+  An chose to chain s1, s2 and the test (Nov 28). Commands, in order:
+  `python scripts/scout_closing_learn.py ppo ppo_s1 1`, `... ppo ppo_s2 2`,
+  `SCOUT_CONFIG='{"n_cars": 24}' SCOUT_PRICES=0.0095,0.0191,0.0286 SCOUT_TAG=_test python scripts/scout_closing_ask.py 7670000 1000 wm 3`,
+  `python scripts/scout_closing_learn.py eval ppo_s0,ppo_s1,ppo_s2 7670000 1000 runs/scout_closing/ask_wm_7670000_1000_test.json`.
 - **Code and commands** (`lwta/scout_closing_learn.py`, `scripts/scout_closing_learn.py`):
   `refs` (training roads), `ppo <run> <seed>`, `dqn <run> <seed>`,
   `eval <runs> <first seed> <episodes> <ask_wm json of the same seeds>`. In the evaluation PPO
