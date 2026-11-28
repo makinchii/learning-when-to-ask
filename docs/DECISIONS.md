@@ -82,7 +82,18 @@ Newest first.
   +0.313 ± 0.103 (hand-written +0.528 ± 0.122). Level; **round 3 goes to the test**, being
   ahead on the tight bar (2).
 - **Next, if both pass:** the request learners, with their own entry written before training.
-- **Hindsight:**
+- **Hindsight:** **planner test, run once: PASS by the bar as written, 3 of 3** (seeds 7,650,000
+  to 7,650,999, round 3, `runs/scout_closing/wm_eval_road24_r3_7650000_1000.jsonl`).
+  1. No crashes in 3,000 planner episodes. 2. Never asking, planner minus the hand-written
+  never-asker (head for the back, as in the scout's test): −0.020 ± 0.022 (bar: low end above
+  −0.10). 3. Told every plan the planner gains **+0.342 ± 0.031** (hand-written +0.477 ± 0.034,
+  so the planner keeps 72%). Told the three ahead: +0.198 ± 0.027 (hand-written +0.354).
+  **What the bar does not show:** the road check found a better never-asker on 24 cars (drive on
+  along the line). Measured on the same 1,000 episodes afterwards (rules only,
+  `read_7650000_1000_n_cars24.json`): the planner never asking is **−0.105 ± 0.032** behind it,
+  which would miss bar 2 had it been written against that rule. Told every plan the planner
+  beats it by +0.237 ± 0.037. The assignment compares ways of asking with the same driver, so
+  this is a weakness of the driver to state in the write-up, not a gap in the spec.
 
 ## 2026-11-27: Faster planner runs: batched imagination and a load-aware worker pool
 - **Context:** learned-planner episodes took about 6 s each overnight; a request learner needs
