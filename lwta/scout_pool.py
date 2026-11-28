@@ -48,27 +48,44 @@ def _cpu_times():
     return t[3] + t[4], sum(t)
 
 
-def imap(fn, tasks, most: int = MOST, least: int = 2):
-    threads = os.cpu_count() or 8
-    most = max(least, min(most, int(CEILING * threads)))
-    todo, running = list(tasks)[::-1], []
-    allowed, last, then = least, 0.0, _cpu_times()
-    with Pool(most, initializer=_low_priority) as pool:
+class LoadPool:
+    """The same pool kept across many ``imap`` calls (a training loop), so it is not restarted and
+    does not ramp up from two tasks again every round."""
+
+    def __init__(self, most: int = MOST, least: int = 2):
+        self.threads = os.cpu_count() or 8
+        self.most, self.least = max(least, min(most, int(CEILING * self.threads))), least
+        self.allowed, self.last, self.then = least, 0.0, _cpu_times()
+        self.pool = Pool(self.most, initializer=_low_priority)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.pool.terminate()
+
+    def imap(self, fn, tasks):
+        todo, running = list(tasks)[::-1], []
         while todo or running:
-            if time.time() - last >= 2.0:
+            if time.time() - self.last >= 2.0:
                 now = _cpu_times()
-                busy = 1.0 - (now[0] - then[0]) / max(now[1] - then[1], 1)
-                others = max(busy * threads - len(running), 0.0)       # threads used by everything else
-                want = int(max(least, min(most, CEILING * threads - others, allowed + 2)))
-                if want != allowed and last:
+                busy = 1.0 - (now[0] - self.then[0]) / max(now[1] - self.then[1], 1)
+                others = max(busy * self.threads - len(running), 0.0)       # threads used by everything else
+                want = int(max(self.least, min(self.most, CEILING * self.threads - others, self.allowed + 2)))
+                if want != self.allowed and self.last:
                     print(f"[pool] other programs use about {others:.0f} threads: running {want} tasks at once",
                           file=sys.stderr, flush=True)
-                allowed, last, then = want, time.time(), now
-            while todo and len(running) < allowed:
-                running.append(pool.apply_async(fn, (todo.pop(),)))
+                self.allowed, self.last, self.then = want, time.time(), now
+            while todo and len(running) < self.allowed:
+                running.append(self.pool.apply_async(fn, (todo.pop(),)))
             done = [r for r in running if r.ready()]
             for r in done:
                 running.remove(r)
                 yield r.get()
             if not done:
                 time.sleep(0.05)
+
+
+def imap(fn, tasks, most: int = MOST, least: int = 2):
+    with LoadPool(most, least) as pool:
+        yield from pool.imap(fn, tasks)

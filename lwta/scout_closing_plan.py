@@ -138,6 +138,7 @@ class Planner:
             plans = self._plans(env)
             scores = self._score_all(env, plans)
             self.current = plans[int(np.argmax(scores))]
+            self.scores = scores                          # read by the request learner
             self.since = 0.0
         self.since += DT
         return self.current

@@ -56,6 +56,13 @@ Newest first.
 - **Test, once** (seeds 7,670,000 to 7,670,999, 1,000 episodes, each price): the three winner
   runs; the learner's score on an episode is the mean over the three. Same baselines as step 0,
   plus random asking at the learner's own rate (same slots, same blocked choices). About 3 hours.
+- **Code and commands** (`lwta/scout_closing_learn.py`, `scripts/scout_closing_learn.py`):
+  `refs` (training roads), `ppo <run> <seed>`, `dqn <run> <seed>`,
+  `eval <runs> <first seed> <episodes> <ask_wm json of the same seeds>`. In the evaluation PPO
+  samples from its policy (as on the commute lane) and DQN takes its best choice. Random asking
+  at the learner's rate: on each step with an askable car, ask a random one with the learner's
+  share of questions on such steps, per run and price. Smoke test (seeds 7,900,000+): never
+  asking through the learner's loop gives exactly the planner's own score.
 - **PASS, all three:**
   1. No crashes.
   2. At 2 of the 3 nonzero prices, the learner beats never asking AND random asking at its own
