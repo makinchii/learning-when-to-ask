@@ -40,8 +40,15 @@ Newest first.
   planner with no questions, with each simple rule (ahead1/3, behind1/3, near2/4, everyone),
   with the rule told who will say yes, and told every plan. This names the best simple rule
   with the planner driving. World model round 3, the three fixed prices above:
-  `SCOUT_CONFIG='{"n_cars": 24}' SCOUT_PRICES=0.0095,0.0191,0.0286 SCOUT_TAG=_step0 python scripts/scout_closing_ask.py 7660000 500 wm 3` If the told-who rule does not beat it at 2 of 3 prices, there is no
-  room for a learner: report to An before training.
+  `SCOUT_CONFIG='{"n_cars": 24}' SCOUT_PRICES=0.0095,0.0191,0.0286 SCOUT_TAG=_step0 python scripts/scout_closing_ask.py 7660000 500 wm 3`
+  If the told-who rule does not beat it at 2 of 3 prices, there is no room for a learner:
+  report to An before training.
+  **Result (run once, 21 min): room is there, 3 of 3.** No crashes. Best simple rule: near4 at
+  every price (9.0 questions; +0.170 / +0.084 / −0.001 ± 0.045 over never asking; with the
+  planner it stops paying at 0.0284, against 0.0381 with the hand-written driver). Told-who
+  minus near4: +0.060 ± 0.030 / +0.100 ± 0.032 / +0.140 ± 0.034. Told every plan, nothing
+  paid: +0.318 ± 0.045. Everyone (full communication): +0.093 / −0.091 / −0.273. Raw rows:
+  `runs/scout_closing/ask_wm_7660000_500_step0.json`.
 - **Picking the algorithm** (same 500 tuning seeds): one run each (s0). Winner: the higher mean,
   over the three prices, of learner minus the best simple rule; within noise, PPO. At most one
   settings change per algorithm after its first reading, written here before it runs. The
