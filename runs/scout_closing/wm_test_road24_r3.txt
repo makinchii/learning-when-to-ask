@@ -1,0 +1,15 @@
+1000 episodes, 18 s of computer time each
+driver            score  seconds  back%  crash  told
+hand_none        -1.764    35.27   83.1      0   0.0
+hand_all         -1.287    25.73   34.0      0   0.0
+hand_ahead3      -1.409    28.18   47.4      0   8.4
+plan_none        -1.783    35.66   84.7      0   0.0
+plan_all         -1.441    28.82   48.8      0   0.0
+plan_ahead3      -1.585    31.71   65.2      0   9.8
+planner minus hand-written driver, never asking: -0.020 +- 0.022
+told all: planner gains +0.342 +- 0.031 | hand-written gains +0.477 +- 0.034 | planner minus hand-written -0.154 +- 0.032
+told ahead3: planner gains +0.198 +- 0.027 | hand-written gains +0.354 +- 0.032 | planner minus hand-written -0.176 +- 0.030
+
+real	19m28.270s
+user	0m0.015s
+sys	0m0.000s

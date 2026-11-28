@@ -1,0 +1,13 @@
+wm, 1000 episodes from seed 7670000; crashes: 0
+best simple rule per question: near4; it stops paying at 0.0266 a question; prices 0.0095 / 0.0191 / 0.0286
+rule       questions             free   minus never asking at the three prices (95%)
+ahead1           8.4  +0.111 +- 0.022   +0.031 +- 0.023   -0.050 +- 0.025   -0.130 +- 0.027
+ahead3           9.8  +0.176 +- 0.027   +0.083 +- 0.029   -0.011 +- 0.031   -0.104 +- 0.033
+behind1          7.5  +0.154 +- 0.023   +0.083 +- 0.024   +0.010 +- 0.026   -0.061 +- 0.028
+behind3          8.4  +0.153 +- 0.023   +0.073 +- 0.025   -0.008 +- 0.026   -0.088 +- 0.027
+near2            8.0  +0.206 +- 0.026   +0.130 +- 0.028   +0.053 +- 0.030   -0.022 +- 0.032
+near4            9.1  +0.243 +- 0.029   +0.156 +- 0.030   +0.068 +- 0.032   -0.018 +- 0.033
+everyone        19.2  +0.275 +- 0.031   +0.092 +- 0.031   -0.092 +- 0.031   -0.274 +- 0.031
+who              4.8  +0.275 +- 0.031   +0.229 +- 0.031   +0.183 +- 0.031   +0.138 +- 0.031
+told every plan (nothing paid), minus never asking: +0.327 +- 0.032
+rule told who will say yes, minus the best simple rule at each price: +0.073 +- 0.021 (near4)   +0.115 +- 0.022 (near4)   +0.156 +- 0.024 (near4)

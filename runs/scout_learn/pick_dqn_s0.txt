@@ -1,0 +1,8 @@
+dqn_s0: 500 episodes from seed 7660000; crashes with the learner or random asking: 0
+  price questions   yes   minus never asking   minus random (own rate)   minus best simple rule
+ 0.0000       9.7   12%      +0.258 +- 0.040                             -0.017 +- 0.030 (everyone)
+ 0.0095       8.2   14%      +0.170 +- 0.043           +0.138 +- 0.040   +0.000 +- 0.026 (near4)
+ 0.0191       6.3   17%      +0.143 +- 0.044           +0.213 +- 0.042   +0.059 +- 0.029 (near4)
+ 0.0286       5.2   19%      +0.095 +- 0.043           +0.217 +- 0.045   +0.096 +- 0.034 (near4)
+  dqn_s0: minus best simple rule at the three prices +0.000   +0.059   +0.096 (mean +0.052);  questions by slot (4 ahead, then 4 behind) 13% 7% 14% 11% 11% 14% 19% 11%
+at 2 of 3 prices, interval above 0: never asking 3/3, random at own rate 3/3, best simple rule 2/3; crashes 0

@@ -1,0 +1,15 @@
+read_7630000_2000_n_cars24: 2000 episodes, best never-asking rule here: none_fwd
+rule                score     sd  seconds  back%  crash  line  told   minus none_fwd (95%)
+none_fwd           -1.680  0.515    33.60   72.5      0     0   0.0   +0.000 +- 0.000  (sd of difference 0.000)
+none_hold          -1.725  0.466    34.49   75.0      0     0   0.0   -0.045 +- 0.024  (sd of difference 0.547)
+none_drift         -1.780  0.422    35.60   80.0      0     0   0.0   -0.100 +- 0.023  (sd of difference 0.533)
+none_back          -1.764  0.364    35.27   83.9      0     0   0.0   -0.084 +- 0.022  (sd of difference 0.505)
+all_back           -1.320  0.509    26.41   38.1      0     0   0.0   +0.360 +- 0.022  (sd of difference 0.504)
+connected_back     -1.370  0.508    27.39   43.0      0     0   0.0   +0.310 +- 0.023  (sd of difference 0.522)
+ahead3_back        -1.440  0.516    28.81   51.0      0     0   8.6   +0.240 +- 0.023  (sd of difference 0.523)
+beside_back        -1.540  0.469    30.80   58.7      0     0   7.3   +0.140 +- 0.026  (sd of difference 0.583)
+one_back           -1.734  0.392    34.68   80.7      0     0   0.0   -0.054 +- 0.022  (sd of difference 0.503)
+
+real	26m18.252s
+user	0m0.000s
+sys	0m0.015s

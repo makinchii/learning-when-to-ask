@@ -1,0 +1,10 @@
+ppo_s0+ppo_s1+ppo_s2: 1000 episodes from seed 7670000; crashes with the learner or random asking: 0
+  price questions   yes   minus never asking   minus random (own rate)   minus best simple rule
+ 0.0000       5.1   20%      +0.241 +- 0.028                             -0.034 +- 0.018 (everyone)
+ 0.0095       4.3   21%      +0.193 +- 0.027           +0.193 +- 0.024   +0.037 +- 0.012 (near4)
+ 0.0191       4.0   22%      +0.155 +- 0.027           +0.209 +- 0.025   +0.087 +- 0.013 (near4)
+ 0.0286       3.6   22%      +0.119 +- 0.027           +0.206 +- 0.025   +0.137 +- 0.015 (near4)
+  ppo_s0: minus best simple rule at the three prices +0.037   +0.088   +0.128 (mean +0.084);  questions by slot (4 ahead, then 4 behind) 22% 19% 16% 2% 21% 12% 7% 0%
+  ppo_s1: minus best simple rule at the three prices +0.041   +0.087   +0.135 (mean +0.087);  questions by slot (4 ahead, then 4 behind) 20% 27% 1% 0% 19% 26% 4% 3%
+  ppo_s2: minus best simple rule at the three prices +0.035   +0.086   +0.149 (mean +0.090);  questions by slot (4 ahead, then 4 behind) 20% 26% 1% 1% 27% 18% 3% 5%
+at 2 of 3 prices, interval above 0: never asking 3/3, random at own rate 3/3, best simple rule 3/3; crashes 0

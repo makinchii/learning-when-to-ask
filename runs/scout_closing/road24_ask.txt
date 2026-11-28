@@ -1,0 +1,16 @@
+hand, 2000 episodes from seed 7630000; crashes: 0
+best simple rule per question: near4; it stops paying at 0.0381 a question; prices 0.0095 / 0.0191 / 0.0286
+rule       questions             free   minus never asking at the three prices (95%)
+ahead1           7.5  +0.203 +- 0.017   +0.131 +- 0.019   +0.060 +- 0.020   -0.011 +- 0.021
+ahead3           8.6  +0.323 +- 0.022   +0.241 +- 0.023   +0.159 +- 0.025   +0.076 +- 0.026
+behind1          7.1  +0.194 +- 0.016   +0.126 +- 0.017   +0.058 +- 0.018   -0.010 +- 0.020
+behind3          8.1  +0.204 +- 0.016   +0.127 +- 0.017   +0.049 +- 0.018   -0.029 +- 0.019
+near2            7.4  +0.274 +- 0.019   +0.203 +- 0.020   +0.133 +- 0.021   +0.062 +- 0.022
+near4            8.6  +0.328 +- 0.021   +0.246 +- 0.022   +0.164 +- 0.023   +0.082 +- 0.024
+everyone        19.2  +0.394 +- 0.023   +0.211 +- 0.023   +0.028 +- 0.023   -0.155 +- 0.023
+who              4.8  +0.394 +- 0.023   +0.348 +- 0.023   +0.301 +- 0.023   +0.255 +- 0.023
+rule told who will say yes, minus the best simple rule at each price: +0.102 +- 0.016 (near4)   +0.137 +- 0.017 (near4)   +0.173 +- 0.018 (near4)
+
+real	37m0.594s
+user	0m0.000s
+sys	0m0.000s
