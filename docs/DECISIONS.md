@@ -2,6 +2,34 @@
 
 Newest first.
 
+## 2026-11-28: How trained models and raw data ship
+- **Context:** the assignment wants trained models and raw data on GitHub; `runs/` is
+  gitignored and holds 5.3 GB, most of it data from the failed planner attempts. The GitHub
+  repo is public and has never been pushed. GitHub refuses files over 100 MB in a repo (the
+  largest data file is 160 MB); a release takes files up to 2 GB.
+- **Options:** (1) commit the trained models and the test results (about 25 MB), training data
+  in a release zip; (2) only the models in the repo (about 2 MB), results and data in the
+  release; (3) everything in the release, code only in the repo.
+- **Choice (An):** 1.
+- **Why:** every number in the README can be checked from a clone, with no download.
+- **What:** force-added (`git add -f`, no `.gitignore` change) at the paths the code reads.
+  Blocked lane: world model `wm_r3.npz`, request policies `ppo_s0/1/2.npz` and `dqn_s0.npz`
+  (lost the pick), the never-asking references the learner trains against, training logs, and
+  the road check, planner test, step 0, pick and final test results. Commute lane: world model
+  `lane_busy_wm/model0.pt`, policies `busyw_s0/1/2.pt`, and the road check and learner test on
+  the HighwayEnv lane. Release zip `out/release/lwta_training_data.zip` (530 MB raw, 335 MB
+  zipped, archive checked): `runs/scout_closing/wm_data_r0-r3.pkl` and `runs/lane_busy_data/`,
+  laid out so unzipping at the repo root puts them where the training scripts look. Left out:
+  the failed planners' data, earlier scenarios, tuning readings.
+- **Evidence:** a fresh clone of the commit, run from the clone: the blocked-lane test on its
+  first 4 seeds gives the same 48 of 48 learner episodes as the saved test; the commute-lane
+  test on its first 2 seeds gives the same 24 of 24. (Random asking differs on the short run as
+  it should: its rate is the learner's rate over the episodes in that run.)
+- **Cost:** the repo carries about 25 MB of results, and a regenerated file shows as modified.
+  The release needs a push, so it is An's call when it goes up; pushing makes the whole
+  history public, this file included.
+- **Hindsight:**
+
 ## 2026-11-27: The request learner on the blocked lane, and its pass/fail (written before training)
 - **Context:** on the 24-car blocked lane the road check and the world-model planner passed
   (entry below). What is left is the second model: a learned policy that decides whom to ask,
