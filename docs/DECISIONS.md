@@ -63,6 +63,24 @@ Newest first.
   3. Told every plan, the planner gains over never told: interval above 0.
   Reported: the hand-written driver's gain on the same episodes; told the three cars ahead.
   PASS needs all three. If the road check or the planner test fails: stop and report to An.
+- **Road check, run once: PASS, 3 of 3** (`runs/scout_closing/road24_read.txt`, `road24_ask.txt`).
+  1. No crashes in 2,000 episodes of any rule. 2. Best never-asker here: drive on along the
+  line (−1.680; on 14 cars it was heading for the back). Knowing every plan: **+0.360 ± 0.022**
+  (8.4 cars told the three ahead: +0.240; one car at random: −0.054). 3. Best simple rule: two
+  cars each side as it goes (8.6 questions); it stops paying at 0.0381 a question, prices 0.0095
+  / 0.0191 / 0.0286. Told who will say yes (4.8 questions) minus it: **+0.102 ± 0.016 /
+  +0.137 ± 0.017 / +0.173 ± 0.018**, all three above 0.
+- **World model:** round 2 (3,000 episodes, 0 crashes) and round 3 (1,000 driven by the round-2
+  planner, 0 crashes). Held-out error per 0.5 s step: line cars 2 mm, ego 3.4 cm. Imagining 5 s
+  on 24-car roads (100 tuning episodes, 924 points): round 2 ego off by 0.51 m, nearest cars
+  0.18 m, in the line or not right 97.6%; round 1 (14-car data only) 0.62 m, 0.31 m, 94.9%.
+- **Planner tuning (seeds 7,640,000 to 7,640,095, 96 episodes):** change 1, the in-line
+  shortcut, **dropped**: only 11% faster on 24 cars (4.25 to 3.79 s an episode) and it took the
+  gain from being told every plan from +0.345 ± 0.113 to +0.205 ± 0.111 (difference
+  −0.095 ± 0.093). No second change. Full imagination, never asking minus hand-written: round 2
+  −0.076 ± 0.083, round 3 −0.055 ± 0.076; told every plan gains: round 2 +0.345 ± 0.113, round 3
+  +0.313 ± 0.103 (hand-written +0.528 ± 0.122). Level; **round 3 goes to the test**, being
+  ahead on the tight bar (2).
 - **Next, if both pass:** the request learners, with their own entry written before training.
 - **Hindsight:**
 

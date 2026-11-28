@@ -8,17 +8,16 @@ Every rule drives the same episodes. Nothing is learned. Rows go to runs/scout_c
 import json
 import os
 import sys
-from multiprocessing import Pool
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lwta.scout_closing import Driver, run_episode  # noqa: E402
+from lwta.scout_pool import imap  # noqa: E402
 
 IDLES = ("fwd", "hold", "drift", "back")
 TUNE = [("none", i) for i in IDLES] + [("all", "back")] + [(t, i) for t in ("connected", "ahead3", "beside", "one") for i in IDLES]
 READ = [("none", i) for i in IDLES] + [("all", "back"), ("connected", "back"), ("ahead3", "back"), ("beside", "back"), ("one", "back")]
-WORKERS = int(os.environ.get("SCOUT_WORKERS", "8"))
 
 
 def work(args):
@@ -41,8 +40,7 @@ def main():
     rules = TUNE if mode == "tune" else READ
     if len(sys.argv) > 5:
         rules = [tuple(r.split("_")) for r in sys.argv[5].split(",")]
-    with Pool(WORKERS) as pool:
-        rows = dict(pool.imap_unordered(work, [(s, rules, config) for s in range(first, first + n)], chunksize=4))
+    rows = dict(imap(work, [(s, rules, config) for s in range(first, first + n)]))
     os.makedirs("runs/scout_closing", exist_ok=True)
     tag = f"{mode}_{first}_{n}" + "".join(f"_{k}{v}" for k, v in config.items()).replace(" ", "").replace("(", "").replace(")", "").replace(",", "-")
     with open(f"runs/scout_closing/{tag}.json", "w") as f:

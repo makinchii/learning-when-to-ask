@@ -176,10 +176,12 @@ def step_all(ims: list, acts: list):
 class LearnedPlanner(Planner):
     """The planner of ``scout_closing_plan.py`` with the learned model in place of the simulator."""
 
-    def __init__(self, nets: Nets, told: str = "none", horizon: float = HORIZON, every: float = 0.5):
+    def __init__(self, nets: Nets, told: str = "none", horizon: float = HORIZON, every: float = 0.5,
+                 shortcut: bool = False):
         super().__init__(told, horizon, every)
         self.nets = nets
         self.flow = self.usual = None
+        self.shortcut = shortcut          # once the imagined ego is in the line, estimate the rest from the car ahead's speed
 
     def decide(self, env: ClosingLane):
         """A fresh plan now (used when logging driving, where an action is held for 0.5 s)."""
@@ -211,6 +213,14 @@ class LearnedPlanner(Planner):
                     held[p] = hold                        # the plan is over once it has moved over
                     acts.append((V_MAX, True) if im.moving_over else bases[p].act(im))
             step_all([ims[p] for p in live], acts)
+            if self.shortcut:
+                for p in live:
+                    im = ims[p]
+                    if im.moving_over and im.ye < 0.5 and not im.done:
+                        ahead = im.line[im.x[im.line] > im.xe]             # front first: the last one is the nearest
+                        v = float(im.v[ahead[-1]]) if len(ahead) else im.ve
+                        im.t_done = min(im.t + max(im.finish - im.xe, 0.0) / max(v, 1.0), T_MAX)
+                        im.done = True
 
 
 # --------------------------------------------------------------------------------------------
