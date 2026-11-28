@@ -98,6 +98,23 @@ Newest first.
   part: with this planner, being told every plan is worth less than with the hand-written
   driver (+0.34 against +0.48), so the room above the best simple rule may be small. Step 0
   shows how small before anything is trained.
+- **Hindsight:** s1 and s2 trained like s0 (about 70 min each; 4.3 and 3.9 questions at the
+  end). Test run once (seeds 7,670,000 to 7,670,999, runs `ppo_s0,s1,s2` untouched, no
+  settings changed): **PASS, 3 of 3 prices on every bar.** No crashes. At prices 0.0095 /
+  0.0191 / 0.0286: learner minus never asking +0.193 / +0.155 / +0.119 (± 0.027; +0.241 free);
+  minus random asking at its own rate +0.193 / +0.209 / +0.206 (± 0.025); **minus the best
+  simple rule (near4 at every price) +0.037 ± 0.012 / +0.087 ± 0.013 / +0.137 ± 0.015.** Each
+  run alone beats near4 by +0.084 / +0.087 / +0.090 on average. Behind the told-who rule by
+  −0.036 ± 0.019 / −0.028 ± 0.019 / −0.019 ± 0.020 (a tie at the top price); that rule beat
+  near4 by +0.073 / +0.115 / +0.156 here, so the learner gets 51 / 76 / 88% of the room. Ahead
+  of full communication (everyone, 19.2 questions) by +0.101 / +0.247 / +0.393; when asking is
+  free it is 0.034 behind asking everyone. Told every plan for free: +0.327 over never asking.
+  Questions 4.3 / 4.0 / 3.6 (5.1 free), 21 to 22% answered yes. Whom it asks: s0 spreads over
+  six slots; s1 and s2 mostly the two nearest cars on each side (19 to 27% each). Caveats as
+  stated above (the planner never asking is about 0.1 behind the best hand-written never-asking
+  rule; a hand-written fallback finishes each imagined plan; instant replies; invented traffic
+  numbers). Raw rows: `runs/scout_learn/eval_ppo_s0+ppo_s1+ppo_s2_7670000_1000.json`,
+  `runs/scout_closing/ask_wm_7670000_1000_test.json`. These are the numbers to report.
 
 ## 2026-11-27: The blocked lane becomes the main scenario, with a world-model driver (written before running)
 - **Context:** the commute lane passes An's own bar (the learner beats the best simple rule), but
