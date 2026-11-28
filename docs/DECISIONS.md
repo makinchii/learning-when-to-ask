@@ -2,6 +2,71 @@
 
 Newest first.
 
+## 2026-11-27: The request learner on the blocked lane, and its pass/fail (written before training)
+- **Context:** on the 24-car blocked lane the road check and the world-model planner passed
+  (entry below). What is left is the second model: a learned policy that decides whom to ask,
+  and when, while the planner drives and uses the answers. An asked for several algorithms.
+- **Options for the algorithms:** (1) PPO, the one that passed on the commute lane; (2) DQN
+  (learns a value per question instead of a policy); (3) a contextual bandit (one question,
+  one payoff); (4) the assignment's planning-value score (ask the car whose "yes" would change
+  the best plan most, when that is worth the price) as a reported baseline, not a learner.
+- **Choice (An approved):** PPO and DQN, the same input, reward and training budget; the winner on
+  tuning seeds is the only one tested. The bandit is dropped: here a question's payoff shows up
+  seconds later, when a space opens, so its one-step reward is only the price and it would
+  learn never to ask. It works only if the planner scores every possible answer at every step
+  (about 5 to 10 times the planner's own work), which is option 4 with learning on top.
+  Option 4 is optional: about 2 more hours on the test.
+- **The learner's job:** every 0.5 s while the ego is in the blocked lane (the planner's clock),
+  pick nobody or one of 8 cars: the 4 just ahead of it in the line and the 4 just behind, as it
+  goes along. The reply is instant and truthful and the planner plans with it on the same step.
+  A slot cannot be picked if it is empty, the car is not connected, it has already answered, or
+  its blinker is on (all visible to the ego; asking them buys nothing). This only removes
+  useless questions; it does not say where questions are useful.
+- **Input:** the ego (speed, distance to the blockage, place in line, cars left, time); per
+  slot: where the car is, its speed, the space in front of it, blinker, connected, its answer;
+  the planner (best imagined score, best minus second best, the best plan's speed and move-over);
+  questions so far; the price as a one-hot code.
+- **Reward:** the price for each question, at once; at the end, the episode's score minus the
+  same planner's score with no questions on the same road (as on the commute lane: doing
+  nothing is worth exactly 0). Undiscounted.
+- **Training:** 128 x 128 networks, as on the commute lane. PPO with the commute lane's settings,
+  starting out asking on a few percent of steps. DQN: double DQN with 10-step returns (the
+  payoff comes seconds after the question), replay, a target network, exploration from 20% down
+  to 2%. Each run: 20,000 training episodes (about 2 hours), the price drawn per episode from
+  0 / 0.0095 / 0.0191 / 0.0286 (the road check's three formula prices, plus free). Training
+  roads: seeds 20,000,000 to 20,009,999, each scored once with no questions (about 1 hour).
+  Runs use the load-aware pool (at most 60% of the machine).
+- **Step 0, before any training** (tuning seeds 7,660,000 to 7,660,499, 500 episodes): the
+  planner with no questions, with each simple rule (ahead1/3, behind1/3, near2/4, everyone),
+  with the rule told who will say yes, and told every plan. This names the best simple rule
+  with the planner driving. World model round 3, the three fixed prices above:
+  `SCOUT_CONFIG='{"n_cars": 24}' SCOUT_PRICES=0.0095,0.0191,0.0286 SCOUT_TAG=_step0 python scripts/scout_closing_ask.py 7660000 500 wm 3` If the told-who rule does not beat it at 2 of 3 prices, there is no
+  room for a learner: report to An before training.
+- **Picking the algorithm** (same 500 tuning seeds): one run each (s0). Winner: the higher mean,
+  over the three prices, of learner minus the best simple rule; within noise, PPO. At most one
+  settings change per algorithm after its first reading, written here before it runs. The
+  winner's s0 counts; s1 and s2 are trained the same way.
+- **Test, once** (seeds 7,670,000 to 7,670,999, 1,000 episodes, each price): the three winner
+  runs; the learner's score on an episode is the mean over the three. Same baselines as step 0,
+  plus random asking at the learner's own rate (same slots, same blocked choices). About 3 hours.
+- **PASS, all three:**
+  1. No crashes.
+  2. At 2 of the 3 nonzero prices, the learner beats never asking AND random asking at its own
+     rate, low end of the 95% interval above 0 (the commute lane's bar).
+  3. At 2 of the 3 nonzero prices, the learner beats the best simple rule (best of the seven at
+     each price, on the test episodes), interval above 0 (An's bar).
+- **Also reported:** full communication (everyone), the told-who rule, told every plan;
+  questions per episode at each price; who it asks by slot; share of questions answered "yes".
+- **If it fails:** report to An before changing anything.
+- **Why:** the commute lane's design and bars, which passed, moved onto the road where the
+  driver is a world-model planner; two algorithms, so the result does not hang on PPO alone.
+- **Cost:** about 13 hours of machine time in all (step 0 0.5, training roads 1, two tuning
+  runs 4, picking 0.5, s1 and s2 4, test 3). New code: the learner's input and blocked
+  choices, a DQN learner, the planner taking the simple rules, one script. Bar 3 is the hard
+  part: with this planner, being told every plan is worth less than with the hand-written
+  driver (+0.34 against +0.48), so the room above the best simple rule may be small. Step 0
+  shows how small before anything is trained.
+
 ## 2026-11-27: The blocked lane becomes the main scenario, with a world-model driver (written before running)
 - **Context:** the commute lane passes An's own bar (the learner beats the best simple rule), but
   with a hand-written driver; two planners failed there, and with the manoeuvre planner no way

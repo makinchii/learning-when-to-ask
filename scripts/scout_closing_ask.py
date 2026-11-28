@@ -4,8 +4,9 @@
 
 Runs never asking and every simple asking rule of lwta/scout_closing_ask.py on the same
 episodes, with the hand-written driver ("hand") or with the planner driving on the learned
-world model ("wm"). Prices come from a formula: 25%, 50% and 75% of the price at which the
-best simple rule stops beating never asking. Exploratory: no pass/fail attached.
+world model ("wm"), plus being told every plan. Prices come from a formula: 25%, 50% and 75% of
+the price at which the best simple rule stops beating never asking, or are fixed with
+SCOUT_PRICES=a,b,c. Exploratory: no pass/fail attached.
 """
 
 import json
@@ -15,7 +16,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lwta.scout_closing import run_episode  # noqa: E402
+from lwta.scout_closing import Driver, run_episode  # noqa: E402
 from lwta.scout_closing_ask import RULES, AskDriver  # noqa: E402
 from lwta.scout_closing_plan import run_planner  # noqa: E402
 from lwta.scout_pool import imap  # noqa: E402
@@ -28,15 +29,16 @@ def work(args):
     seed, who, rnd = args
     row = {}
     config = json.loads(os.environ.get("SCOUT_CONFIG", "null"))      # e.g. {"n_cars": 24}
-    for rule in ("none",) + RULES:
+    for rule in ("none",) + RULES + ("all",):
+        book = Driver(rule, "back") if rule == "all" else AskDriver(rule, "back")
         if who == "hand":
-            r = run_episode(seed, AskDriver(rule, "back"), config)
+            r = run_episode(seed, book, config)
         else:
             from lwta.scout_closing_wm import LearnedPlanner, Nets
             if rnd not in _nets:
                 _nets[rnd] = Nets(f"{OUT}/wm_r{rnd}.npz")
             planner = LearnedPlanner(_nets[rnd], "none")
-            planner.book = AskDriver(rule, "back")
+            planner.book = book
             r = run_planner(seed, planner, config)
         row[rule] = (r["score"], r["asked"], r["crashed"])
     return seed, row
@@ -64,12 +66,15 @@ def main():
     simple = [k for k in RULES if k != "who"]
     best = max(simple, key=lambda k: free[k] / max(q[k].mean(), 1e-9))
     stop = free[best] / q[best].mean()
-    prices = [0.25 * stop, 0.5 * stop, 0.75 * stop]
+    fixed = os.environ.get("SCOUT_PRICES")
+    prices = [float(p) for p in fixed.split(",")] if fixed else [0.25 * stop, 0.5 * stop, 0.75 * stop]
     print(f"best simple rule per question: {best}; it stops paying at {stop:.4f} a question; prices {prices[0]:.4f} / {prices[1]:.4f} / {prices[2]:.4f}")
     print(f"{'rule':10s} {'questions':>9s} {'free':>16s}   minus never asking at the three prices (95%)")
     for k in RULES:
         cells = ["%+.3f +- %.3f" % ci(sc[k] - p * q[k] - sc["none"]) for p in [0.0] + prices]
         print(f"{k:10s} {q[k].mean():9.1f} {cells[0]:>16s}   " + "   ".join(cells[1:]))
+    if "all" in sc:
+        print("told every plan (nothing paid), minus never asking: %+.3f +- %.3f" % ci(sc["all"] - sc["none"]))
     top = [max(simple, key=lambda k: (sc[k] - p * q[k]).mean()) for p in prices]
     print("rule told who will say yes, minus the best simple rule at each price: " +
           "   ".join("%+.3f +- %.3f (%s)" % (*ci((sc["who"] - p * q["who"]) - (sc[t] - p * q[t])), t) for p, t in zip(prices, top)))
