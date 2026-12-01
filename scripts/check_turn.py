@@ -8,6 +8,8 @@ Usage:
   python scripts/check_turn.py dev       seeds 0-399, for finding bugs only
   python scripts/check_turn.py final     2,000 episodes per rule on seeds 300,000+ (runs once)
   python scripts/check_turn.py always    reported only: 500 episodes with the truck always connected
+  python scripts/check_turn.py dev_fixed the Dec 1 re-check on seeds 0-399, for finding bugs only
+  python scripts/check_turn.py fixed     the Dec 1 re-check: 2,000 episodes per rule on seeds 600,000+ (runs once)
   python scripts/check_turn.py report    rebuild docs/RESULTS_turn.md from the saved runs
 """
 
@@ -19,12 +21,16 @@ import sys
 import numpy as np
 
 sys.path.insert(0, ".")
+from lwta.policies import InformedDriver, LineDriver  # noqa: E402
 from lwta.turn import TurnEnv  # noqa: E402
 from lwta.turn_policies import NEVER, RULES, SIMPLE_ASKING, TARGETS, run_rule  # noqa: E402
 
-MODES = {"dev": (0, 400, {}), "final": (300_000, 2000, {}), "always": (310_000, 500, {"p_truck_connected": 1.0})}
+# Dec 1 re-check (docs/DECISIONS.md): the careful driver waits at the line (LineDriver).
+FIXED = {"line_driver": True}
+MODES = {"dev": (0, 400, {}), "final": (300_000, 2000, {}), "always": (310_000, 500, {"p_truck_connected": 1.0}),
+         "dev_fixed": (0, 400, FIXED), "fixed": (600_000, 2000, FIXED)}
 OUT = "runs/turn"
-WORKERS = min(16, os.cpu_count() or 4)
+WORKERS = min(8, os.cpu_count() or 4)       # half the 60% machine cap: another session runs too
 LABEL = {"bold": "never ask (bold)", "never": "never ask (cautious)", "truck": "ask the truck only",
          "lane": "ask the hidden lane only", "car": "ask the car it knows only", "west": "ask west cross cars only",
          "east": "ask east cross cars only", "everyone": "ask everyone", "random": "random asking (matched rate)",
@@ -35,8 +41,10 @@ ORDER = NEVER + SIMPLE_ASKING + ("random", "oracle", "cheat", "cheat_early", "ch
 
 def run(args):
     name, seeds, config, p = args
+    config = dict(config)
+    driver = LineDriver if config.pop("line_driver", False) else InformedDriver
     env = TurnEnv({"cost": 0.0, **config})
-    return [dict(run_rule(env, name, s, p), rule=name) for s in seeds]
+    return [dict(run_rule(env, name, s, p, driver), rule=name) for s in seeds]
 
 
 def run_rules(pool, names, seed0, n, config, p=0.0):
@@ -215,12 +223,12 @@ def main():
         sys.stdout.buffer.write(text.encode("utf-8"))
         return
     path = f"{OUT}/{mode}.json"
-    if mode != "dev" and os.path.exists(path):
+    if not mode.startswith("dev") and os.path.exists(path):
         sys.exit(f"{path} already exists: this run happens once.")
     records = collect(mode)
     json.dump(records, open(path, "w"))
     sys.stdout.buffer.write((rule_table(group(records)) + "\n").encode("utf-8"))
-    if mode == "dev":
+    if mode.startswith("dev"):
         print("\ndev seeds: for finding bugs only, not for judging the situation")
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .env import ACCESS, BlindTurnEnv
+from .env import ACCESS, BlindTurnEnv, to_stop_line
 
 STOP, CREEP, GO = 0, 1, 2
 NONE, TRUCK, LANE, CAR, WEST, EAST = range(6)
@@ -175,6 +175,39 @@ class InformedDriver(Policy):
         if not self.threat and not seen and not self.committed and -1.0 <= prog < 7.0:
             return CREEP, NONE
         return self.drive(env, not self.threat and seen), NONE
+
+
+class LineDriver(InformedDriver):
+    """``InformedDriver`` that waits at the line instead of creeping in to peek (Dec 1).
+
+    Creeping 7 m in showed only 2-6 m more of the hidden lane, parked the car in the cross street's
+    lane, and past 3 m ``drive`` counted it as committed, so it went even with a car in view.
+    The hidden lane also counts as clear when the nearest oncoming car is in view and nothing in
+    front of it is hidden: in one lane nothing gets past that car. (A car due soon is still a
+    visible threat, so it waits for that one.) This is how a polite driver's stop is read.
+    """
+    name = "line driver"
+
+    def lane_clear(self, env) -> bool:
+        if self.lane_seen_clear(env):
+            return True
+        cars = [v for v in env.visible_vehicles if getattr(v, "role", None) == "oncoming" and v.lane_index[0] == "o2R"]
+        if not cars:
+            return False
+        first = min(cars, key=to_stop_line)
+        c = env.config
+        xs = c["grid_x"][0] + c["cell"] * (np.arange(env.nx) + 0.5)
+        ys = c["grid_y"][0] + c["cell"] * (np.arange(env.ny) + 0.5)
+        cols = (xs > -8) & (xs < -4)
+        rows = (ys < -12) & (ys > first.position[1] + first.LENGTH / 2)    # the lane between the box and that car
+        return not bool(env.last_obs["grid"][3][np.ix_(rows, cols)].any())
+
+    def safe_with(self, env, messages) -> bool:
+        return not self.threat and (self.lane_clear(env) or self.reply_clear(messages))
+
+    def act(self, env):
+        self.threat = self.visible_threat(env)
+        return self.drive(env, self.safe_with(env, env.messages)), NONE
 
 
 ALL = [NeverAskBold, NeverAskCautious, HandRule, Oracle]

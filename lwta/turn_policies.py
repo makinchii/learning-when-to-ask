@@ -1,7 +1,8 @@
 """Hand-written asking rules for the blind turn with a truck that may not be connected.
 
-Every asking rule drives with the existing ``InformedDriver`` and differs only in who it asks
-and when. Used by ``scripts/check_turn.py``; the check is written in docs/DECISIONS.md (Nov 22).
+Every asking rule drives with ``InformedDriver`` (``LineDriver`` in the Dec 1 re-check) and differs
+only in who it asks and when. Used by ``scripts/check_turn.py``; the check is written in
+docs/DECISIONS.md (Nov 22).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ def truly_clear(env) -> bool:
 
 
 class Asker:
-    """Drives with ``InformedDriver``; asks according to ``when``.
+    """Drives with ``driver`` (``InformedDriver`` by default); asks according to ``when``.
 
     stale     ask each target while the driver is waiting and its answer is missing or older than 2 s
     random    ask a random target with probability ``p`` each step
@@ -35,9 +36,10 @@ class Asker:
     script    sends the questions in ``script`` ({step: request index}) and nothing else
     """
 
-    def __init__(self, name: str, targets=(), when: str = "stale", p: float = 0.0, script: dict | None = None):
+    def __init__(self, name: str, targets=(), when: str = "stale", p: float = 0.0, script: dict | None = None,
+                 driver=InformedDriver):
         self.name, self.targets, self.when, self.p, self.script = name, tuple(targets), when, p, script or {}
-        self.driver = InformedDriver()
+        self.driver = driver()
 
     def reset(self, env, seed: int = 0):
         self.driver.reset(env)
@@ -101,18 +103,18 @@ SIMPLE_ASKING = TARGETS + ("everyone",)
 RULES = NEVER + SIMPLE_ASKING + ("oracle", "cheat", "cheat_early", "cheat_go")
 
 
-def make(name: str, p: float = 0.0):
+def make(name: str, p: float = 0.0, driver=InformedDriver):
     if name == "bold":
         return NeverAskBold()
     if name == "oracle":
         return Oracle()
     if name == "never":
-        return Asker(name)
+        return Asker(name, driver=driver)
     if name in ("cheat", "cheat_go"):
-        return Asker(name, when=name)
+        return Asker(name, when=name, driver=driver)
     if name == "random":
-        return Asker(name, when="random", p=p)
-    return Asker(name, TARGETS if name == "everyone" else (name,))
+        return Asker(name, when="random", p=p, driver=driver)
+    return Asker(name, TARGETS if name == "everyone" else (name,), driver=driver)
 
 
 def run_episode(env, rule, seed: int) -> dict:
@@ -133,14 +135,14 @@ def run_episode(env, rule, seed: int) -> dict:
             "truck_connected": bool(env.truck.connected), "asked": asked}
 
 
-def run_rule(env, name: str, seed: int, p: float = 0.0) -> dict:
+def run_rule(env, name: str, seed: int, p: float = 0.0, driver=InformedDriver) -> dict:
     """One episode of a named rule. ``cheat_early`` replays the cheating rule's questions 2 s sooner."""
     if name != "cheat_early":
-        return run_episode(env, make(name, p), seed)
+        return run_episode(env, make(name, p, driver), seed)
     script = {}
-    for step, request in run_episode(env, make("cheat"), seed)["asked"]:
+    for step, request in run_episode(env, make("cheat", driver=driver), seed)["asked"]:
         k = max(step - EARLY, 0)
         while k in script:
             k += 1
         script[k] = request
-    return run_episode(env, Asker(name, when="script", script=script), seed)
+    return run_episode(env, Asker(name, when="script", script=script, driver=driver), seed)
