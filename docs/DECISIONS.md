@@ -31,7 +31,21 @@ Newest first.
 - **Cost:** these tuning seeds were already used by the sweep and the crash replay. This is a
   diagnosis, not the real test.
 - **Code:** `short_rules.py` in the session scratchpad (see the entry below for the path).
-- **Hindsight:** pending.
+- **Hindsight (Dec 2): split.**
+  - *Today's road: not trivial, 2 of 3.* The cheating rule minus the better short rule
+    (`truck_then_lane`): +0.11 / +0.16 / +0.21 ± 0.09. With free questions the short rule is only
+    0.06 behind (−0.08 against −0.02), but it asks 5.0 questions a trip to the cheating rule's 0.7.
+    Most of the lead is asking less, not asking someone else.
+  - *Green-light road: a short rule does about as well, 0 of 3.* The cheating rule minus
+    `truck_lane`: +0.05 / +0.08 / +0.12 ± 0.07; free, +0.39 against +0.40. It would also miss the
+    check's bar 3 against the old simple rules (minus asking everyone: +0.08 / +0.12 / +0.16 ± 0.08,
+    1 of 3 above +0.05).
+  - *Reported only:* with no cross traffic every rule does better (never asking −0.35 against
+    −0.94, its crashes 5.0% against 6.4%). Not looked into.
+  - *What it says:* on the blind turn the professor is right about whom to ask: the truck and the
+    first car in line are nearly always the ones. What is left for a learner is when a question
+    is worth its price. The green light makes the road realistic and leaves almost nothing to
+    learn about whom.
 
 ## 2026-12-02: What the careful rules crash into on the connected blind turn (diagnosis on tuning seeds; no decision yet)
 - **Context:** the fresh connected check passes at a crash of −5 but fails at −50, on the
