@@ -138,6 +138,26 @@ Newest first.
   2 pass. Bar 3 is a coin flip: it has to beat asking everyone by more than about 0.05 at two
   prices, which needs it to choose whom, and the scoring only makes the price visible, it doesn't
   teach whom. If the count stays near 20, the scoring wasn't the cause.
+- **Hindsight:** FAIL, 1 of 3 bars, the same bars as the first try
+  (`docs/RESULTS_turn_learner_rel.md`, run once; training 52 min, twice the first try's because each
+  episode is driven twice).
+  - *Bar 1 passes:* the learner crashes 3.8% of the time, against 6.0% for never asking.
+  - *Bar 2 fails, 1 of 3:* it beats random asking at its own rate at every price (+0.18 / +0.24 /
+    +0.27). It beats never asking only at the cheapest price: +0.25 ± 0.12, then +0.09 ± 0.12 and
+    −0.02 ± 0.12.
+  - *Bar 3 fails, 0 of 3:* −0.02 ± 0.05 and −0.03 ± 0.05 against asking everyone, −0.04 ± 0.08
+    against asking the truck only. The cheating rule beat the best simple rule by +0.11 / +0.24 /
+    +0.34.
+  - *It still asks a lot:* 23.8 / 20.1 / 18.3 questions an episode at the three prices (25.8 when
+    free), spread over everyone: truck 28%, east 23%, the car it knows 22%, west 15%, lane 12%. In
+    training the count went up, from 14 to 20 in the first 30 rounds to 22 in the last 30, in all
+    three runs.
+  - *Prediction:* wrong. The count does fall a little as the price rises (the first try's didn't),
+    but it stays near 20, so by my own line the scoring wasn't the main cause.
+  - *Likely causes, untested:* (1) the entropy bonus (0.03) pushes toward choosing evenly among
+    the six options, which is asking on 5 of 6 steps; a question costs 0.003 to 0.02 at most, so
+    the push may outweigh the price. The ask rate ended at 0.57 to 0.68. (2) The old world model.
+    Nothing changed after the test.
 
 ## 2026-12-02: The request learner on the connected blind turn, and its pass/fail (written before training)
 - **Context:** the every-car-connected blind turn passed the worth-learning check at a crash of −5
