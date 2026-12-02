@@ -10,6 +10,7 @@ Usage:
   python scripts/check_turn.py always    reported only: 500 episodes with the truck always connected
   python scripts/check_turn.py dev_fixed the Dec 1 re-check on seeds 0-399, for finding bugs only
   python scripts/check_turn.py fixed     the Dec 1 re-check: 2,000 episodes per rule on seeds 600,000+ (runs once)
+  python scripts/check_turn.py connected the Dec 2 check, every car connected: 2,000 per rule on seeds 700,000+ (runs once)
   python scripts/check_turn.py report    rebuild docs/RESULTS_turn.md from the saved runs
 """
 
@@ -27,8 +28,13 @@ from lwta.turn_policies import NEVER, RULES, SIMPLE_ASKING, TARGETS, run_rule  #
 
 # Dec 1 re-check (docs/DECISIONS.md): the careful driver waits at the line (LineDriver).
 FIXED = {"line_driver": True}
+# Dec 2 check (docs/DECISIONS.md): fixes to what an answer means, and every car and the truck connected
+CONNECTED = {**FIXED, "reply_rng": True, "lane_nearest": True, "truck_misses": False,
+             "p_oncoming_connected": 1.0, "p_cross_connected": 1.0, "p_truck_connected": 1.0}
 MODES = {"dev": (0, 400, {}), "final": (300_000, 2000, {}), "always": (310_000, 500, {"p_truck_connected": 1.0}),
-         "dev_fixed": (0, 400, FIXED), "fixed": (600_000, 2000, FIXED)}
+         "dev_fixed": (0, 400, FIXED), "fixed": (600_000, 2000, FIXED), "connected": (700_000, 2000, CONNECTED)}
+RESULTS = {"final": "docs/RESULTS_turn.md", "fixed": "docs/RESULTS_turn_fixed.md",
+           "connected": "docs/RESULTS_turn_connected.md"}
 OUT = "runs/turn"
 WORKERS = min(8, os.cpu_count() or 4)       # half the 60% machine cap: another session runs too
 LABEL = {"bold": "never ask (bold)", "never": "never ask (cautious)", "truck": "ask the truck only",
@@ -169,12 +175,14 @@ def report(name: str = "final", crash: float = CRASH) -> str:
     n = len(by["oracle"])
     pm = "{:+.2f} ± {:.2f}".format
     pct = lambda s: ", ".join(f"{k} {v:.0%}" for k, v in s.items()) or "it never asked"  # noqa: E731
-    fixed = name.endswith("fixed")
-    title = ("Blind turn re-check: the careful driver waits at the line" if fixed
+    fixed = name.endswith(("fixed", "connected"))
+    title = ("Blind turn, every car and the truck connected" if name.endswith("connected")
+             else "Blind turn re-check: the careful driver waits at the line" if fixed
              else "Results, blind turn with the truck connected half the time")
+    written = "Dec 2" if name.endswith("connected") else "Dec 1" if fixed else "Nov 22"
     t = [f"# {title}" + (f", a crash priced at {crash:g}" if crash != CRASH else ""), "",
          f"Made by `scripts/check_turn.py`: {n:,} new episodes per rule (seeds {MODES[name][0]:,}+), hand-written rules "
-         f"only, run once. The check was written in `docs/DECISIONS.md` ({'Dec 1' if fixed else 'Nov 22'}) before "
+         f"only, run once. The check was written in `docs/DECISIONS.md` ({written}) before "
          f"the {'run' if fixed else 'code'}. Return is the mean "
          "± 95% interval; differences are paired on the same episodes.", "",
          f"## Verdict: {'PASS' if all(c[f'pass{i}'] for i in (1, 2, 3, 4)) else 'FAIL'}", "",
@@ -207,12 +215,13 @@ def report(name: str = "final", crash: float = CRASH) -> str:
                   + " | ".join(pm(*w["by_level"][lv]) for lv in c["levels"]) + " |" for w in rows]
     tc = np.array([r["truck_connected"] for r in by["cheat"]])
     t += ["", "## Who the cheating rule asks", "", "| Episodes | Share | Its questions |", "|---|---|---|"]
-    for label, mask in (("truck connected", tc), ("truck not connected", ~tc)):
+    split = [(label, mask) for label, mask in (("truck connected", tc), ("truck not connected", ~tc)) if mask.any()]
+    for label, mask in split:
         t.append(f"| {label} | {mask.mean():.0%} | {pct(shares([r for r, m in zip(by['cheat'], mask) if m]))} |")
     t += ["", "Free full information minus never asking, and what asking everyone recovers of it: "
           + "; ".join(f"{label}: {(ret(by['oracle']) - ret(by[c['never']]))[mask].mean():+.2f}, "
                       f"{(ret(by['everyone']) - ret(by[c['never']]))[mask].mean() / (ret(by['oracle']) - ret(by[c['never']]))[mask].mean():.0%}"
-                      for label, mask in (("truck connected", tc), ("truck not connected", ~tc))) + "."]
+                      for label, mask in split) + "."]
     if name == "final" and os.path.exists(f"{OUT}/always.json"):
         other = group(json.load(open(f"{OUT}/always.json")))
         o = check(other)
@@ -229,11 +238,10 @@ def main():
     if mode == "report":                 # "report dev" only prints, to test this script
         name = sys.argv[2] if len(sys.argv) > 2 else "final"
         text = report(name)
-        if name.endswith("fixed"):                 # also scored at the higher crash price (Dec 1 entry)
+        if name.endswith(("fixed", "connected")):  # also scored at the higher crash price (Dec 1 entry)
             text += "\n" + report(name, crash=-50.0)
-        if name in ("final", "fixed"):
-            out = "docs/RESULTS_turn.md" if name == "final" else "docs/RESULTS_turn_fixed.md"
-            open(out, "w", encoding="utf-8").write(text)
+        if name in RESULTS:
+            open(RESULTS[name], "w", encoding="utf-8").write(text)
         sys.stdout.buffer.write(text.encode("utf-8"))
         return
     path = f"{OUT}/{mode}.json"

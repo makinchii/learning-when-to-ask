@@ -63,6 +63,10 @@ DEFAULT_CONFIG = {
     "truck_range": 60.0,
     "witness_range": 70.0,
     "lane_query_range": 90.0,
+    # Dec 1 blind-turn fixes, off by default so earlier checks reproduce exactly
+    "reply_rng": False,                       # replies draw their own random numbers, not the world's
+    "lane_nearest": False,                    # lane and car questions: only the first car in line answers
+    "truck_misses": True,                     # the truck randomly misses cars it can see (up to half at 60 m)
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -225,6 +229,7 @@ class BlindTurnEnv(gym.Env):
         self._populate(ONCOMING_LANES[0], self.ctx["oncoming_rate"], self._spawn_oncoming)
         self._populate("o1R", self.ctx["cross_rate"], lambda long: self._spawn_cross(1, long))
         self._populate("o3R", self.ctx["cross_rate"], lambda long: self._spawn_cross(3, long))
+        self.reply_random = np.random.default_rng(rng.integers(2**63)) if c["reply_rng"] else rng
         self.done_reason = None
         return self._observe(), self._info()
 
@@ -496,7 +501,7 @@ class BlindTurnEnv(gym.Env):
         return cost
 
     def _report(self, car, noise: float = 0.0) -> dict:
-        d = to_stop_line(car) + (self.np_random.normal(0, noise) if noise else 0.0)
+        d = to_stop_line(car) + (self.reply_random.normal(0, noise) if noise else 0.0)
         self.known_vid = car.vid
         return {"present": 1.0, "dist": float(np.clip(d / 60.0, -0.25, 1)), "speed": car.speed / 12.0,
                 "yields": 0.5, "extra": 0.0}
@@ -510,7 +515,7 @@ class BlindTurnEnv(gym.Env):
                 break
             if not self.can_see(viewer, car, rects):
                 continue
-            if noisy and self.np_random.uniform() < min(0.6, dist / 120.0):
+            if noisy and self.reply_random.uniform() < min(0.6, dist / 120.0) and self.config["truck_misses"]:
                 continue
             return self._report(car, noise=0.5 + 0.03 * dist if noisy else 0.0)
         return dict(EMPTY_REPORT)
@@ -519,7 +524,7 @@ class BlindTurnEnv(gym.Env):
         if target == "truck":
             rep = self._lane_report(self.truck, noisy=True) if self.truck.lane_index[0] in ("o2L", "i2L") \
                 else dict(EMPTY_REPORT)
-            eta = max(0.0, self.truck.depart_time - self.time + self.np_random.normal(0, 1.0))
+            eta = max(0.0, self.truck.depart_time - self.time + self.reply_random.normal(0, 1.0))
             rep["extra"] = float(np.clip(eta / 20.0, 0, 1))
             return rep
         if target in ("lane", "car"):
@@ -527,9 +532,11 @@ class BlindTurnEnv(gym.Env):
                 if to_stop_line(car) > self.config["lane_query_range"]:
                     break
                 if target == "car" and car.vid != self.known_vid:
+                    if self.config["lane_nearest"]:
+                        return None     # the car it knows is not first in line
                     continue
                 if not car.connected:
-                    if target == "car":
+                    if target == "car" or self.config["lane_nearest"]:
                         return None
                     continue
                 rep = self._report(car)

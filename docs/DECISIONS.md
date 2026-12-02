@@ -2,6 +2,74 @@
 
 Newest first.
 
+## 2026-12-02: Blind turn: where the value of asking was lost, and a fresh check with every car connected (written before the run)
+- **Context:** the Dec 1 re-check failed condition 2 at both prices. The professor's point: hidden state
+  makes information valuable, so why doesn't asking pay here? Value of information can't be negative
+  for a driver that could ignore it, so the loss is somewhere between the truth and the driver. I
+  looked for it one change at a time on tuning seeds 13,000,000+ (1,000 episodes per rule unless noted).
+  - *Asking changed the traffic.* Asking everyone but ignoring every answer should match never asking
+    exactly. It did on only 238 of 400 seeds: answers drew from the same random numbers as the traffic,
+    so asking reshuffled every car that came later. Unbiased, but it buries paired differences in noise.
+    With answers on their own random numbers (`reply_rng`): 1,000 of 1,000.
+  - *The ladder* (share of what knowing everything is worth over the best never-ask rule, crash −5 / −50):
+
+    | Change, each on top of the one before | −5 | −50 |
+    |---|---|---|
+    | Ask everyone, as built | −8% | 13% |
+    | (b) Lane and car questions: only the first car in line answers (`lane_nearest`) | −12% | 27% |
+    | (c) The truck never randomly misses a car it can see (`truck_misses` off) | −2% | 57% |
+    | (c2) "No car" only from a neighbor that sees the whole 60 m (dropped) | −36% | 40% |
+    | (d) Every answer, fresh, every step (diagnosis only) | −29% | 49% |
+    | Knowing everything | 100% | 100% |
+
+    Before (b), a car further back answered for the lane, so "I'll stop" could come from behind a car
+    that wouldn't. (c2) cost −0.13 ± 0.04 at −5, so it's out. With the truck connected, (c) reached
+    about 90% at −50; without it, little.
+  - *There is something worth knowing.* The driver that never asks waits 17 s per episode at the line.
+    On 29% of those waiting steps (in 86% of episodes) knowing everything would say go, and on 23% a
+    hidden car that won't stop is due. So the hidden state matters to the decision.
+  - *A driver that uses the whole answer* (a reported car's distance and speed, not just "car" or "no
+    car"), two tries, both dropped: letting a far-off reported car clear the lane (−0.42 at −50, 5.8%
+    crashes: a stopped car at the line has speed 0 and reads as infinitely far, then pulls out), and
+    letting a reported car due soon only rule out going (−0.06 ± 0.05 at −5, −0.20 at −50).
+  - *The real limit was reach.* Same world, same driver, every car and the truck connected: asking
+    everyone recovers 79% / 86%; with every answer fresh every step, 95% / 94%. At 50% connected, the
+    neighbor who can see the hidden lane often has no radio.
+  - *Does full connection make "who to ask" trivial?* (An's worry.) A sweep of all four conditions,
+    500 episodes per rule, fixes (a)-(c) on:
+
+    | Connected | Asking everyone recovers (−5 / −50) | Cheating rule minus best simple rule, middle cost (−5 / −50) | Cheating rule's questions |
+    |---|---|---|---|
+    | 50% | −4% / 76% | can't test at −5 / +0.59 ± 0.60 | truck 50%, lane 29% |
+    | 80% | 46% / 70% | +0.12 ± 0.08 / +1.09 ± 0.64 | truck 51%, lane 32% |
+    | 100% | 74% / 76% | +0.15 ± 0.09 / +1.18 ± 0.78 | truck 50%, lane 36% |
+
+    No. A radio doesn't give a car a view: the truck sees the hidden lane only while it's parked, and
+    after it leaves the first car in line is the one to ask. Connection changes how much asking can get,
+    not whether choosing matters. Condition 3 failed at every rate, on traffic-level intervals with about
+    170 episodes per level, not on the 70% cap. I predicted the truck would get over 70% at 100%; wrong.
+- **Options:** a fresh check at (1) 50% connected, as before; (2) 80%, the commute lane's rate;
+  (3) 100%.
+- **Choice (An):** 3. `python scripts/check_turn.py connected`, then `report connected`, which writes
+  `docs/RESULTS_turn_connected.md`. The Nov 22 conditions and bars, unchanged, scored at −5 and −50 like
+  Dec 1. `LineDriver`; `reply_rng`, `lane_nearest` on, `truck_misses` off; every car and the truck
+  connected. 2,000 new episodes per rule on seeds 700,000+ (never used), run once. The whole-answer
+  driver and (c2) are removed from the code.
+- **Why:** 100% is the only rate where asking clears the 2/3 bar at −5 on tuning seeds, and choosing
+  whom to ask still matters there. (a) to (c) fix what an answer means; they aren't price or traffic
+  tuning.
+- **Cost:** not blind. The fixes were picked on the ladder and the rate on the sweep, both on tuning
+  seeds, so the fresh seeds guard against luck but not against choosing the world that passes. The
+  claim narrows to "when every car can answer". Checked before the run: the new mode reproduces the
+  sweep's 100% episodes (48 of 48) and the Dec 1 dev episodes (36 of 36) with the edited code.
+- **Prediction:**
+  - *At −5: PASS.* 1 (+0.36 on tuning), 2 (74%), 3 (+0.15 at the middle cost; the risk is medium
+    traffic at the cheapest cost), 4 (+0.33).
+  - *At −50: FAIL.* 2 and 4 pass, but 3 likely fails in light traffic (+0.23 ± 0.83 on tuning), and 1
+    may fail in heavy traffic (+0.54 ± 2.1). Crashes are rare and costly, so about 670 episodes per traffic
+    level isn't enough to separate rules there.
+- **Hindsight:** (after the run)
+
 ## 2026-12-01: Blind turn re-check: the careful driver waits at the line, scored at two crash prices (written before the run)
 - **Context:** the professor asked three things about the blind turn. If going blind was nearly the
   best rule, was the traffic really there, was the view really blocked, and why didn't going blind
