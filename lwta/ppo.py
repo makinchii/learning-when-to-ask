@@ -14,6 +14,7 @@ from .env import BlindTurnEnv
 from .planner import Planner, PlannerAgent
 from .policies import InformedDriver, LineDriver
 from .turn import CONNECTED, TurnEnv
+from .turn_policies import Asker, run_episode
 from .world_model import HID
 
 N_FEAT = HID + 38 + 6          # world-model state, observation vector, one-hot cost level
@@ -62,12 +63,19 @@ def load_request_fn(path: str):
 _W = {}
 
 
-def _init_worker(levels=GRIDS["wide"], connected=False):
-    """``connected``: the Dec 2 blind turn (every car connected, answer fixes) with the careful driver."""
+def _init_worker(levels=GRIDS["wide"], connected=False, relative=False):
+    """``connected``: the Dec 2 blind turn (every car connected, answer fixes) with the careful driver.
+
+    ``relative`` (connected only): the blocked lane's scoring. Each step's reward is minus the price
+    paid at that step; the last step adds the episode's score before prices minus the same driver's
+    score with no questions on the same road.
+    """
     torch.set_num_threads(1)
     if connected:
         _W["env"] = TurnEnv({**CONNECTED, "cost_levels": list(levels)})
         _W["driver"] = LineDriver()
+        # same config, price left unset: the price is drawn from the world's random numbers in reset
+        _W["never_env"] = TurnEnv({**CONNECTED, "cost_levels": list(levels)}) if relative else None
     else:
         _W["env"] = BlindTurnEnv({"cost_levels": list(levels)})
         _W["driver"] = InformedDriver()
@@ -98,7 +106,7 @@ def collect(args):
         env.reset(seed=seed)
         agent.reset(env)
         seed += 1
-        ret, done = 0.0, False
+        ret, done, paid, start = 0.0, False, 0.0, len(buf["r"])
         while not done:
             captured.clear()
             act = agent.act(env)
@@ -112,9 +120,15 @@ def collect(args):
             ret += r
             for k in ("x", "a", "logp", "v"):
                 buf[k].append(captured[k])
+            if _W.get("never_env"):
+                r, paid = paid - env.log["paid"], env.log["paid"]      # minus the price paid at this step
             buf["r"].append(r)
             buf["done"].append(done)
-        eps.append({"return": ret, "reason": info["reason"], "requests": info["requests"], "cost": info["cost"]})
+        if _W.get("never_env"):
+            base = run_episode(_W["never_env"], Asker("never", driver=LineDriver), seed - 1)["return"]
+            buf["r"][-1] += ret + paid - base
+        eps.append({"return": ret, "train_return": float(sum(buf["r"][start:])), "reason": info["reason"],
+                    "requests": info["requests"], "cost": info["cost"]})
     out = {k: np.array(v) if k != "x" else torch.stack(v).numpy() for k, v in buf.items()}
     return out, eps
 

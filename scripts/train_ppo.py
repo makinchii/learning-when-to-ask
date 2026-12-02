@@ -5,7 +5,8 @@ other steps are forced to "no request" but still count for the value targets.
 
 Usage: python scripts/train_ppo.py <run_name> [iterations] [seed] [wide|fine|connected]
 "connected" trains on the Dec 2 blind turn (every car connected, careful driver). PPO_WORKERS sets
-the rollout workers (default 8).
+the rollout workers (default 8). PPO_RELATIVE=1 (connected only) scores each episode against the same
+road with no questions, undiscounted (docs/DECISIONS.md, Dec 2 retry).
 """
 
 import json
@@ -22,6 +23,7 @@ from lwta.ppo import GRIDS, RequestNet, _init_worker, collect, gae  # noqa: E402
 
 WORKERS, STEPS = int(os.environ.get("PPO_WORKERS", 8)), 512
 EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 512, 0.2, 0.03, 3e-4
+RELATIVE = os.environ.get("PPO_RELATIVE") == "1"
 SEED0 = 2_000_000          # training seeds, apart from data (1,000,000+) and evaluation (0+)
 
 
@@ -37,7 +39,7 @@ def main():
     net = RequestNet(levels)
     opt = torch.optim.Adam(net.parameters(), lr=LR)
     log = []
-    with mp.Pool(WORKERS, initializer=_init_worker, initargs=(levels, grid == "connected")) as pool:
+    with mp.Pool(WORKERS, initializer=_init_worker, initargs=(levels, grid == "connected", RELATIVE)) as pool:
         for it in range(iters):
             t0 = time.time()
             state = {k: v.clone() for k, v in net.state_dict().items()}
@@ -45,7 +47,7 @@ def main():
             res = pool.map(collect, [(state, base + w * 1000, STEPS) for w in range(WORKERS)])
             xs, acts, logps, advs, rets, decs, eps = [], [], [], [], [], [], []
             for buf, e in res:
-                adv, ret = gae(buf["r"], buf["v"], buf["done"])
+                adv, ret = gae(buf["r"], buf["v"], buf["done"], gamma=1.0 if RELATIVE else 0.99)
                 xs.append(buf["x"]); acts.append(buf["a"]); logps.append(buf["logp"])
                 advs.append(adv); rets.append(ret); decs.append(buf["decide"]); eps += e
             x = torch.from_numpy(np.concatenate(xs)).float()
@@ -71,6 +73,7 @@ def main():
                     torch.nn.utils.clip_grad_norm_(net.parameters(), 0.5)
                     opt.step()
             row = {"iter": it, "steps": len(a), "return": float(np.mean([e["return"] for e in eps])),
+                   "train_return": float(np.mean([e["train_return"] for e in eps])),
                    "success": float(np.mean([e["reason"] == "arrive" for e in eps])),
                    "crash": float(np.mean([e["reason"] == "crash" for e in eps])),
                    "requests": float(np.mean([e["requests"] for e in eps])),

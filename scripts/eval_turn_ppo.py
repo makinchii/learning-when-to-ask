@@ -3,7 +3,7 @@
   python scripts/eval_turn_ppo.py smoke                                   the learner's loop with no
          questions must score exactly like never asking (seeds 7,900,000+)
   python scripts/eval_turn_ppo.py test conn_s0,conn_s1,conn_s2 720000 1000
-  python scripts/eval_turn_ppo.py report 720000 1000                      writes docs/RESULTS_turn_learner.md
+  python scripts/eval_turn_ppo.py report 720000 1000 [out.md]             writes docs/RESULTS_turn_learner.md
 """
 
 import json
@@ -69,7 +69,7 @@ def test(runs, seed0, n):
     print(len(rows), "learner episodes,", len(rules), "rule episodes ->", path)
 
 
-def report(seed0, n):
+def report(seed0, n, out="docs/RESULTS_turn_learner.md"):
     data = json.load(open(f"{ct.OUT}/learner_test_{seed0}_{n}.json"))
     by = ct.group(data["rules"])
     seeds = [r["seed"] for r in by["never"]]
@@ -117,7 +117,7 @@ def report(seed0, n):
          f"free full information {ct.ret(by['oracle']).mean():+.3f}.", "",
          "Whom it asks (three prices, all runs): " + ", ".join(f"{k} {v / total:.0%}" for k, v in asks.items()) + "."]
     text = "\n".join(t) + "\n"
-    open("docs/RESULTS_turn_learner.md", "w", encoding="utf-8").write(text)
+    open(out, "w", encoding="utf-8").write(text)
     sys.stdout.buffer.write(text.encode("utf-8"))
 
 
@@ -136,4 +136,4 @@ if __name__ == "__main__":
     elif mode == "test":
         test(sys.argv[2].split(","), int(sys.argv[3]), int(sys.argv[4]))
     else:
-        report(int(sys.argv[2]), int(sys.argv[3]))
+        report(int(sys.argv[2]), int(sys.argv[3]), *sys.argv[4:5])

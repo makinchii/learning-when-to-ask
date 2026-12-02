@@ -2,6 +2,49 @@
 
 Newest first.
 
+## 2026-12-02: Blind turn learner retry: the blocked lane's scoring, and its pass/fail (written before training)
+- **Context:** the first learner on the connected blind turn failed 1 of 3 bars (entry below). It
+  asked 20 to 24 questions an episode at every price. The likely cause I named: it learned from the
+  raw score, where a question's price (0.003 to 0.02) is buried under the luck of the road (scores
+  swing by several points between episodes).
+- **Options:** (1) the blocked lane's scoring, nothing else changed; (2) also retrain the world
+  model on the connected scene; (3) both at once.
+- **Choice (An):** 1. One change, so a different result has one cause.
+  - *Reward:* each step, minus the price paid at that step (the change in `env.log["paid"]`). At the
+    last step, add the episode's score before prices minus the same driver's score with no questions
+    on the same road (same seed, second `TurnEnv` with the same config). Undiscounted (`gamma=1.0`).
+  - *Switch:* `PPO_RELATIVE=1` (`scripts/train_ppo.py`, `lwta/ppo.py`). Without it the code trains as
+    before.
+  - *Unchanged:* network, gate, the `connected` price grid, 300 rounds, 6 workers a run, `LineDriver`,
+    the Nov 19 world model in `runs/wm`.
+  - *Runs:* `rel_s0,s1,s2` (seeds 0, 1, 2).
+    `PPO_RELATIVE=1 PPO_WORKERS=6 python scripts/train_ppo.py rel_s0 300 0 connected`.
+  - *Smoke test (seeds 7,900,100+):* with no questions, the training reward is exactly 0 on 26 of
+    26 episodes. With the starting policy, 36 episodes, 364 questions, mean +0.33.
+- **Test, once** (seeds 730,000 to 730,999, never used; 1,000 episodes; crash −5): exactly the test
+  of the entry below, with `rel_s0,rel_s1,rel_s2`.
+  `python scripts/eval_turn_ppo.py test rel_s0,rel_s1,rel_s2 730000 1000`, then
+  `report 730000 1000 docs/RESULTS_turn_learner_rel.md`. An approved starting it right after
+  training, unattended.
+- **PASS, all three** (the same bars as the entry below, word for word):
+  1. The learner crashes no more often than the careful driver that never asks.
+  2. At 2 of the 3 prices (0.0057 / 0.0115 / 0.0172), the learner beats never asking (the better of
+     bold and careful) AND random asking at its own rate, with the low end of the 95% interval
+     above 0.
+  3. At 2 of the 3 prices, the learner beats the best simple rule (best of never asking, each single
+     neighbor, everyone, and random, at each price), with the interval above 0.
+- **If it fails:** report to An before changing anything.
+- **Why:** subtracting the no-question score on the same road removes most of the road's luck from
+  the training signal, so what is left is what the questions changed, minus what they cost. It is
+  what the blocked-lane learner trained on.
+- **Cost:** every training episode is driven twice, so training is slower. The world model is still
+  the old scene's. The test is still 1,000 episodes, so intervals are about ±0.12 against never
+  asking.
+- **Prediction:** questions per episode fall well below 20 and fall as the price rises. Bars 1 and
+  2 pass. Bar 3 is a coin flip: it has to beat asking everyone by more than about 0.05 at two
+  prices, which needs it to choose whom, and the scoring only makes the price visible, it doesn't
+  teach whom. If the count stays near 20, the scoring wasn't the cause.
+
 ## 2026-12-02: The request learner on the connected blind turn, and its pass/fail (written before training)
 - **Context:** the every-car-connected blind turn passed the worth-learning check at a crash of −5
   (entry below). An wants to know whether the blind turn can replace the blocked lane as the main
