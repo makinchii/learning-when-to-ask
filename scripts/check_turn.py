@@ -72,8 +72,13 @@ def group(records) -> dict:
     return by
 
 
+CRASH = -5.0            # the crash reward the episodes ran with (lwta/env.py)
+crash_price = CRASH     # report() can rescore at another price exactly: no rule here looks at the reward
+
+
 def ret(rs, cost: float = 0.0) -> np.ndarray:
-    return np.array([r["return"] - cost * r["bits"] / 100.0 for r in rs])
+    extra = crash_price - CRASH
+    return np.array([r["return"] + extra * (r["reason"] == "crash") - cost * r["bits"] / 100.0 for r in rs])
 
 
 def ci(d: np.ndarray) -> tuple[float, float]:
@@ -156,15 +161,21 @@ def yn(b) -> str:
     return "**pass**" if b else "**fail**"
 
 
-def report(name: str = "final") -> str:
+def report(name: str = "final", crash: float = CRASH) -> str:
+    global crash_price
+    crash_price = crash
     by = group(json.load(open(f"{OUT}/{name}.json")))
     c = check(by)
     n = len(by["oracle"])
     pm = "{:+.2f} ± {:.2f}".format
     pct = lambda s: ", ".join(f"{k} {v:.0%}" for k, v in s.items()) or "it never asked"  # noqa: E731
-    t = ["# Results, blind turn with the truck connected half the time", "",
-         f"Made by `scripts/check_turn.py`: {n:,} new episodes per rule (seeds 300,000+), hand-written rules only, "
-         "run once. The check was written in `docs/DECISIONS.md` (Nov 22) before the code. Return is the mean "
+    fixed = name.endswith("fixed")
+    title = ("Blind turn re-check: the careful driver waits at the line" if fixed
+             else "Results, blind turn with the truck connected half the time")
+    t = [f"# {title}" + (f", a crash priced at {crash:g}" if crash != CRASH else ""), "",
+         f"Made by `scripts/check_turn.py`: {n:,} new episodes per rule (seeds {MODES[name][0]:,}+), hand-written rules "
+         f"only, run once. The check was written in `docs/DECISIONS.md` ({'Dec 1' if fixed else 'Nov 22'}) before "
+         f"the {'run' if fixed else 'code'}. Return is the mean "
          "± 95% interval; differences are paired on the same episodes.", "",
          f"## Verdict: {'PASS' if all(c[f'pass{i}'] for i in (1, 2, 3, 4)) else 'FAIL'}", "",
          "| Condition | Result | |", "|---|---|---|",
@@ -218,8 +229,11 @@ def main():
     if mode == "report":                 # "report dev" only prints, to test this script
         name = sys.argv[2] if len(sys.argv) > 2 else "final"
         text = report(name)
-        if name == "final":
-            open("docs/RESULTS_turn.md", "w", encoding="utf-8").write(text)
+        if name.endswith("fixed"):                 # also scored at the higher crash price (Dec 1 entry)
+            text += "\n" + report(name, crash=-50.0)
+        if name in ("final", "fixed"):
+            out = "docs/RESULTS_turn.md" if name == "final" else "docs/RESULTS_turn_fixed.md"
+            open(out, "w", encoding="utf-8").write(text)
         sys.stdout.buffer.write(text.encode("utf-8"))
         return
     path = f"{OUT}/{mode}.json"

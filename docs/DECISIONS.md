@@ -2,6 +2,63 @@
 
 Newest first.
 
+## 2026-12-01: Blind turn re-check: the careful driver waits at the line, scored at two crash prices (written before the run)
+- **Context:** the professor asked three things about the blind turn. If going blind was nearly the
+  best rule, was the traffic really there, was the view really blocked, and why didn't going blind
+  crash more? I re-ran the Nov 22 check's episodes for three drivers (seeds 300,000+; 6,000 of
+  6,000 reproduced exactly) and logged what was on the road when each one went.
+  - *The view was really blocked.* When the blind driver went, the stretch of the hidden lane it
+    needs was hidden in 99% of episodes, and the truck was still parked in 87%. It went at 3.2 s on
+    average; the truck leaves at 11 s.
+  - *Going blind did crash:* in 16% of episodes. When a hidden car that would not stop was coming
+    (27% of its goes), it crashed 48% of the time; otherwise 4%.
+  - *Traffic was thinner than set.* With our car out of the way, an oncoming car arrived every
+    12 / 7 / 6 s against a setting of 10 / 5 / 3.3 s (tuning seeds 13,000,000+). Raising the
+    setting doesn't help: the lane tops out near one car every 6 s. Cars stop for the cross
+    street, polite drivers slow near the line, and new cars that would appear within 12 m of
+    another are dropped. Making the oncoming road the main road and queuing new cars reached only
+    one every 5 s.
+  - *The careful driver had a bug.* It crept up to 7 m in to peek, and past 3 m `Policy.drive`
+    counted it as committed, so it went even with a car in view (261 times, 56% crashed; 218 of
+    its 280 crashes). Every asking rule drove with it, which likely explains "asking everyone
+    recovers 11%". Peeking barely works anyway: from the line it sees 12–22 m up the hidden lane,
+    from 7 m in 16–28 m, and it needs about 60 m. Creeping in also parks it in the cross street's
+    lane.
+  - *Polite drivers deadlock a careful driver.* 30% of oncoming drivers stop for a car waiting at
+    the line, and the stopped car hides the lane behind it.
+- **Options:** (1) fix the careful driver and re-run the Nov 22 check as written; (2) also score
+  it at a higher crash price; (3) leave the blind turn for the center-lane road (its own session,
+  started today).
+- **Choice (An):** 1 and 2, with a crash at −50. Traffic stays as it is; the rates that actually
+  arrive are reported.
+  - *Driver:* `LineDriver` (`lwta/policies.py`) waits at the line and never creeps into the
+    intersection. It counts the hidden lane as clear if it can see it, or if the nearest oncoming
+    car is in view with nothing hidden in front of it, since in one lane nothing gets past that
+    car. It drives every asking rule and both cheating rules. Never ask (bold) and free full
+    information are unchanged.
+  - *Check:* the Nov 22 entry's four conditions and bars, unchanged. 2,000 new episodes per rule
+    on seeds 600,000+ (never used), run once: `python scripts/check_turn.py fixed`, then
+    `report fixed`, which writes `docs/RESULTS_turn_fixed.md`.
+  - *Two prices:* judged as written (a crash −5), and again at −50. At −5 a crash costs about
+    2 minutes of waiting; at −50, about 17. No rule looks at the reward, so the second scoring is
+    the same episodes with each crash's reward changed. The cost levels for condition 3 come from
+    the formula at each price.
+- **Why:** the driver change is a bug fix, not tuning: the old driver went with a car in view. On
+  the price: at −5, crashing 16% of the time is cheaper than waiting for the truck, which is why
+  going blind looked good. −50 is still mild next to what a crash costs in real life.
+- **Cost:** not blind. I saw the 400 dev seeds at −5 before the price was picked. I suggested −20;
+  An picked −50, and the dev seeds were rescored at −50 only after that. On those seeds the new
+  careful driver crashed 4% instead of 11%, but ran out of time in 27% of episodes: the truck
+  leaves as late as 20 s, and the episode ends at 30 s. Tried and dropped on dev seeds: reading
+  stopped cars as harmless, and letting cars inside the intersection finish before giving way.
+  Neither cut the timeouts much, and both added crashes.
+- **Prediction:**
+  - *At −5:* conditions 1 and 4 pass, 2 fails (dev: 22%), and 3 lands near the bar.
+  - *At −50:* 2 fails. Answers that say "clear" are sometimes wrong: the truck sees only 60 m and
+    misses up to half the cars at that range, and a car that said it would yield can change its
+    mind. So asking everyone crashes more than waiting (dev: 6% vs 4%). 4 passes.
+- **Hindsight:**
+
 ## 2026-11-28: How trained models and raw data ship
 - **Context:** the assignment wants trained models and raw data on GitHub; `runs/` is
   gitignored and holds 5.3 GB, most of it data from the failed planner attempts. The GitHub
