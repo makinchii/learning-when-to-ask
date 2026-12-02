@@ -2,6 +2,55 @@
 
 Newest first.
 
+## 2026-12-02: What the careful rules crash into on the connected blind turn (diagnosis on tuning seeds; no decision yet)
+- **Context:** the fresh connected check passes at a crash of −5 but fails at −50, on the
+  traffic-level intervals (`docs/RESULTS_turn_connected.md`). Every careful rule crashes 4 to 6% of
+  the time, free full information included, so at −50 crashes swamp the gap. I replayed every crash
+  of three rules on 500 tuning episodes (seeds 13,000,000 to 13,000,499, every car connected, crash
+  −5, from the Dec 2 sweep) and labeled the car each one hit.
+
+  | Rule | Crashes | Changed its mind after we went | Timing misjudged | Car never checked | Other |
+  |---|---|---|---|---|---|
+  | Free full information | 26 (5.2%) | 15 | 8 | 2 (van, westbound car) | 1 (polite car stayed polite) |
+  | Never ask, careful | 32 (6.4%) | 20 | 10 | 2 (westbound cars) | 0 |
+  | Ask everyone | 29 (5.8%) | 18 | 8 | 1 (westbound car) | 2 (polite car stayed polite; hidden car due in 2.7 s) |
+
+- **Causes:**
+  - *Mind changes (over half):* a polite oncoming car turns not polite while our car is crossing.
+    Each polite car flips with chance 0.01 a step, three times that after the truck leaves: about
+    14% over a ~3 s crossing with the truck there, 37% after. The answer was true when given; no
+    answer can foresee this. 15 crash seeds are shared by all three rules.
+  - *Timing:* `eta_to_conflict` uses the car's current speed, so a slow car reads as 6 to 25 s
+    away and a stopped one as never arriving; the driver goes and the car speeds up. A car also
+    counts as "passed" at 3 m, less than a car length.
+  - *Never checked:* `CONFLICT` holds only the eastbound cross lane and the southbound lane, so
+    westbound cross cars and the truck/van pulling away are never checked.
+  - Only 1 of the 87 crashes is the case asking is meant to fix (a not-polite car, hidden, due in
+    2.7 s). Under free full information, 24 of the 26 cars hit were in plain view when our car went.
+- **Options:**
+  1. Scenario: a car that has stopped for our car does not change its mind while our car is in its
+     path.
+  2. Driver: time arrivals at the speed a car will reach, and count "passed" only after a car length.
+  3. Driver: also watch westbound cross cars and the truck/van.
+  4. Change nothing; run more episodes at −50 to narrow the intervals.
+  5. Change nothing; report at −5 only.
+- **Choice:** none yet. An's read: "bad luck/implementation, rather than a failure of the model."
+  The data agree for the −50 failure: nearly all crashes are scenario chance (1) or the hand-written
+  driver (2, 3), not missing information. It does not explain the first learner's failure (entry
+  below), which asked 20 to 24 questions spread over everyone; that is a learning problem, and the
+  retry above is aimed at it.
+- **Why log it now:** the blind-turn session can weigh these options around the retry's test.
+- **Cost:** these come after seeing results, so any of 1 to 3 needs the check rerun on unused seeds
+  with pass/fail written first. They make crossing safer for every rule, never asking included, so
+  the −5 gap (what information is worth) may shrink too.
+- **Prediction (guess):** with 1 to 3, free full information falls from 5.2% toward 1% (25 of its
+  26 crashes are in those groups), and never asking falls about as far (all 32 of its). The −50
+  check would then turn on time saved, not crashes; whether the gap stays at 0.30 or more is unknown.
+- **Hindsight:** pending.
+- **Data:** `crash_causes.py`, `crash_{oracle,never,everyone}.json` and `sweep_100.json` in
+  `C:\Users\azure\AppData\Local\Temp\claude\7a9f7d20ef731528\c3c61236-9a0c-470a-8892-52e10d3ba68a\scratchpad\`
+  (temporary, not in the repo; the script reruns from the sweep in one process).
+
 ## 2026-12-02: Blind turn learner retry: the blocked lane's scoring, and its pass/fail (written before training)
 - **Context:** the first learner on the connected blind turn failed 1 of 3 bars (entry below). It
   asked 20 to 24 questions an episode at every price. The likely cause I named: it learned from the
