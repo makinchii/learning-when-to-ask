@@ -2,6 +2,37 @@
 
 Newest first.
 
+## 2026-12-02: Can a two-line rule do what the cheating rule does on the blind turn? (diagnosis on tuning seeds; pass/fail written before the run)
+- **Context:** the professor's worry is that a hand-written rule could do the learner's job. On the
+  connected blind turn the cheating rule sends 86% of its questions to the truck or the oncoming
+  lane. An asked whether the road should be a green light (no cross traffic, so the hidden car
+  really comes fast), which would drop the other 11%. None of the check's simple rules chains two
+  questions, so the worry was never tested.
+- **Rules** (both with `LineDriver`, asking only while the driver waits):
+  - `truck_lane`: keep answers under 2 s old from the truck (while it is there) and from the first
+    car in line.
+  - `truck_then_lane`: the same, but ask the first car in line only once a car is known to be
+    coming (the truck reported one, or one is in view).
+- **Roads:** "now" (the connected check's settings) and "nocross" (the same with no cross traffic;
+  there "ask everyone" means the truck, the lane and the car, and random asking is not run).
+- **Seeds:** tuning 13,000,000 to 13,000,499, the sweep's 500, crash −5, prices 0.0057, 0.0115 and
+  0.0172 (the check's). On "now" the other rules come from the sweep.
+- **Smoke test:** "everyone" and "cheat" match the sweep on 8 of 8 episodes each. No cross car
+  appears on "nocross". Both short rules ask only the truck and the lane.
+- **Bar** (the check's bar 3 with the two short rules added to the simple rules), per road:
+  - *Choosing whom to ask is not trivial* if the cheating rule beats the better short rule with
+    the 95% interval above +0.05 at 2 of 3 prices.
+  - *Otherwise* a short rule does about as well, and the professor's point holds for that road.
+  - *Reported only:* cheating rule minus the best of the old simple rules, questions, crashes.
+- **What follows:**
+  - *Not trivial on "nocross":* the green-light road keeps the research question.
+  - *Trivial on both roads:* whom to ask needs more on the blind turn (more lanes, cars that
+    cannot answer), or the blocked lane stays the main scenario.
+- **Cost:** these tuning seeds were already used by the sweep and the crash replay. This is a
+  diagnosis, not the real test.
+- **Code:** `short_rules.py` in the session scratchpad (see the entry below for the path).
+- **Hindsight:** pending.
+
 ## 2026-12-02: What the careful rules crash into on the connected blind turn (diagnosis on tuning seeds; no decision yet)
 - **Context:** the fresh connected check passes at a crash of −5 but fails at −50, on the
   traffic-level intervals (`docs/RESULTS_turn_connected.md`). Every careful rule crashes 4 to 6% of
