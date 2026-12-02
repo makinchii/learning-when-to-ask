@@ -68,7 +68,21 @@ Newest first.
   - *At −50: FAIL.* 2 and 4 pass, but 3 likely fails in light traffic (+0.23 ± 0.83 on tuning), and 1
     may fail in heavy traffic (+0.54 ± 2.1). Crashes are rare and costly, so about 670 episodes per traffic
     level isn't enough to separate rules there.
-- **Hindsight:** (after the run)
+- **Hindsight:** PASS at −5, FAIL at −50, both as predicted (`docs/RESULTS_turn_connected.md`, run
+  once, 71 min).
+  - *At −5, all four pass.* 1: +0.46 ± 0.08, every traffic level above zero. 2: asking everyone for
+    free recovers 84% (Dec 1, half connected: 23%). 3: the cheating rule beats the best simple rule by
+    +0.12 / +0.26 / +0.31, every level above zero at 2 of 3 costs. It asks the truck 52% of the time
+    and the first car in line 34%. The who-aware rule that can't see the truth does as well (+0.15 /
+    +0.28 / +0.34). 4: +0.31 ± 0.05.
+  - *At −50, it fails on traffic-level intervals, as predicted.* 2 passes (87%), and 4 passes just
+    (+0.37 ± 0.37). Pooled, 1 and 3 clear their bars (+1.78; +0.73 to +1.19), but 1 fails in heavy
+    traffic (+0.89 ± 0.96) and 3 in light traffic (+0.48 ± 0.68 to +0.70 ± 0.68). Every careful rule
+    crashes 4-6%, so at −50 each level's interval is about ±0.7 to ±1.0.
+  - *What it says:* once the neighbors who can see the hidden lane can also answer, the blind turn has
+    something worth asking for and a real choice of whom to ask. Asking everyone crashes no more than
+    knowing everything (4% each), and the cheating rule needs 0.7 questions per episode where asking
+    everyone sends 18. This is a check with hand-written rules; no learner has been trained here.
 
 ## 2026-12-01: Blind turn re-check: the careful driver waits at the line, scored at two crash prices (written before the run)
 - **Context:** the professor asked three things about the blind turn. If going blind was nearly the
