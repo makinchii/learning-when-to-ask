@@ -40,7 +40,25 @@ Newest first.
   near "ask the truck only".
 - **Cost:** the world model was trained on the old world, so its state is a weaker input here. It
   is only 1,000 test episodes, to fit before An's meeting.
-- **Hindsight:** (after the test)
+- **Hindsight:** FAIL, 1 of 3 bars (`docs/RESULTS_turn_learner.md`, run once, 26 min; training 21 min).
+  - *Bar 1 passes:* the learner crashes 4.7% of the time, against 5.3% for never asking.
+  - *Bar 2 fails, 1 of 3:* it beats random asking at its own rate at every price (+0.17 / +0.26 /
+    +0.27). It beats never asking only at the cheapest price: +0.24 ± 0.12, then +0.08 ± 0.12 and
+    −0.06 ± 0.12.
+  - *Bar 3 fails, 0 of 3:* it ties asking everyone at the two lower prices (−0.01 and −0.02, ± 0.05)
+    and trails asking the truck only at the top price (−0.12 ± 0.08). The room was there: the
+    cheating rule beat the best simple rule by +0.14 / +0.28 / +0.31.
+  - *What it learned is to ask a lot, not whom.* It sends 20 to 24 questions an episode at every price
+    (asking everyone sends 17.8), spread over all five neighbors: truck 28%, the car it knows 24%,
+    east 23%, lane 15%, west 10%. Training never brought the count down: the last 30 rounds averaged
+    19 to 23. With free asking it beats asking everyone (+0.05 ± 0.05) and comes close to knowing
+    everything.
+  - *Prediction:* wrong on bar 2. On bar 3 the risk I named was asking the truck too much; it did the
+    opposite.
+  - *Likely causes, untested:* the blocked-lane learner scored each episode against the same road with
+    no questions, which makes a question's price easy to see; this one learns from the raw score.
+    Its world-model input was also trained on the old, half-connected scene. Nothing changed after
+    the test. Reported to An before any retry, as written.
 
 ## 2026-12-02: Blind turn: where the value of asking was lost, and a fresh check with every car connected (written before the run)
 - **Context:** the Dec 1 re-check failed condition 2 at both prices. The professor's point: hidden state
