@@ -57,7 +57,21 @@ Newest first.
   - *At −50:* 2 fails. Answers that say "clear" are sometimes wrong: the truck sees only 60 m and
     misses up to half the cars at that range, and a car that said it would yield can change its
     mind. So asking everyone crashes more than waiting (dev: 6% vs 4%). 4 passes.
-- **Hindsight:**
+- **Hindsight:** FAIL at both prices (`docs/RESULTS_turn_fixed.md`, run once, 93 min).
+  - *At −5, as predicted.* 1 passes (+0.52), 3 passes (+0.12 / +0.15 / +0.18 over asking
+    everyone), 4 passes (+0.23). 2 fails: asking everyone for free recovers 23% of what knowing
+    everything is worth (Nov 22: 11%; bar: 67%). It recovers 45% when the truck is connected and
+    5% when it isn't, so the answers from the hidden lane and the cross street barely help.
+  - *At −50, worse than predicted.* 2 fails as predicted: asking everyone recovers 0%, because it
+    crashes 7% against 5% for the careful driver that never asks. 4 fails, against the
+    prediction: asking 2 s earlier crashes less (4% vs 5%), and at −50 that outweighs its extra
+    timeouts (+0.12 ± 0.27). 3 fails too: pooled, the cheating rule beats asking the truck by
+    +0.85 to +0.94, but in heavy traffic its interval reaches below zero (+0.46 ± 0.96).
+  - *What it says:* the driver bug was real (asking everyone went from 11% to 23%), but it was
+    not the main problem. Most of the value of knowing everything still can't be reached by
+    asking, because a "clear" answer is sometimes wrong, and at −50 each crash from one costs
+    more than the waiting it saves. The center-lane road (its own session) has to make "go"
+    answers trustworthy.
 
 ## 2026-11-28: How trained models and raw data ship
 - **Context:** the assignment wants trained models and raw data on GitHub; `runs/` is
