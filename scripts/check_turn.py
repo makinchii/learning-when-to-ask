@@ -23,14 +23,13 @@ import numpy as np
 
 sys.path.insert(0, ".")
 from lwta.policies import InformedDriver, LineDriver  # noqa: E402
-from lwta.turn import TurnEnv  # noqa: E402
+from lwta.turn import CONNECTED as TURN_CONNECTED, TurnEnv  # noqa: E402
 from lwta.turn_policies import NEVER, RULES, SIMPLE_ASKING, TARGETS, run_rule  # noqa: E402
 
 # Dec 1 re-check (docs/DECISIONS.md): the careful driver waits at the line (LineDriver).
 FIXED = {"line_driver": True}
 # Dec 2 check (docs/DECISIONS.md): fixes to what an answer means, and every car and the truck connected
-CONNECTED = {**FIXED, "reply_rng": True, "lane_nearest": True, "truck_misses": False,
-             "p_oncoming_connected": 1.0, "p_cross_connected": 1.0, "p_truck_connected": 1.0}
+CONNECTED = {**FIXED, **TURN_CONNECTED}
 MODES = {"dev": (0, 400, {}), "final": (300_000, 2000, {}), "always": (310_000, 500, {"p_truck_connected": 1.0}),
          "dev_fixed": (0, 400, FIXED), "fixed": (600_000, 2000, FIXED), "connected": (700_000, 2000, CONNECTED)}
 RESULTS = {"final": "docs/RESULTS_turn.md", "fixed": "docs/RESULTS_turn_fixed.md",

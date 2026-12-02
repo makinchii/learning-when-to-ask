@@ -9,6 +9,11 @@ from __future__ import annotations
 
 from .env import BlindTurnEnv
 
+# Dec 2 (docs/DECISIONS.md): answers on their own random numbers, only the first car in line answers,
+# the truck never randomly misses a car it sees, and every car and the truck connected
+CONNECTED = {"reply_rng": True, "lane_nearest": True, "truck_misses": False,
+             "p_oncoming_connected": 1.0, "p_cross_connected": 1.0, "p_truck_connected": 1.0}
+
 
 class TurnEnv(BlindTurnEnv):
     def __init__(self, config: dict | None = None, render_mode: str | None = None):

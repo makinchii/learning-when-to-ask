@@ -12,12 +12,17 @@ import torch.nn as nn
 
 from .env import BlindTurnEnv
 from .planner import Planner, PlannerAgent
-from .policies import InformedDriver
+from .policies import InformedDriver, LineDriver
+from .turn import CONNECTED, TurnEnv
 from .world_model import HID
 
 N_FEAT = HID + 38 + 6          # world-model state, observation vector, one-hot cost level
 GRIDS = {"wide": (0.0, 0.05, 0.1, 0.2, 0.5, 1.0),      # first sweep
-         "fine": (0.0, 0.005, 0.01, 0.02, 0.03, 0.05)}  # second sweep, where some asking pays
+         "fine": (0.0, 0.005, 0.01, 0.02, 0.03, 0.05),  # second sweep, where some asking pays
+         # Dec 2, every car connected: free, the check's three formula prices at a crash of -5
+         # (docs/RESULTS_turn_connected.md), and 12.5% and 100% of its break-even 0.0229 to fill
+         # the network's six price slots
+         "connected": (0.0, 0.0029, 0.0057, 0.0115, 0.0172, 0.0229)}
 
 
 class RequestNet(nn.Module):
@@ -57,11 +62,16 @@ def load_request_fn(path: str):
 _W = {}
 
 
-def _init_worker(levels=GRIDS["wide"]):
+def _init_worker(levels=GRIDS["wide"], connected=False):
+    """``connected``: the Dec 2 blind turn (every car connected, answer fixes) with the careful driver."""
     torch.set_num_threads(1)
-    _W["env"] = BlindTurnEnv({"cost_levels": list(levels)})
+    if connected:
+        _W["env"] = TurnEnv({**CONNECTED, "cost_levels": list(levels)})
+        _W["driver"] = LineDriver()
+    else:
+        _W["env"] = BlindTurnEnv({"cost_levels": list(levels)})
+        _W["driver"] = InformedDriver()
     _W["planner"] = Planner()
-    _W["driver"] = InformedDriver()
 
 
 def collect(args):

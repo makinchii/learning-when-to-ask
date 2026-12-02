@@ -2,6 +2,46 @@
 
 Newest first.
 
+## 2026-12-02: The request learner on the connected blind turn, and its pass/fail (written before training)
+- **Context:** the every-car-connected blind turn passed the worth-learning check at a crash of −5
+  (entry below). An wants to know whether the blind turn can replace the blocked lane as the main
+  scenario, so the request learner trains on it now. Its driver stays hand-written (`LineDriver`),
+  so even a pass doesn't give the blind turn a model-based driver.
+- **Choice:** the Nov 19 blind-turn PPO (`scripts/train_ppo.py`, `lwta/ppo.py`), unchanged except
+  that it runs on the Dec 2 world (`TurnEnv` with `lwta/turn.py` `CONNECTED`) with `LineDriver`.
+  - *Input:* the world model's state (`runs/wm`, trained Nov 19 on the old blind turn, unchanged),
+    the observation vector, and the price as a one-hot code.
+  - *Gate:* it chooses only while the driver waits.
+  - *Prices:* drawn per episode from 0 / 0.0029 / 0.0057 / 0.0115 / 0.0172 / 0.0229. These are free,
+    the check's three formula prices, and 12.5% and 100% of its break-even, to fill the six price
+    slots.
+  - *Runs:* three, `conn_s0,s1,s2` (seeds 0, 1, 2), 300 rounds each, 6 workers each, in parallel.
+    `PPO_WORKERS=6 python scripts/train_ppo.py conn_s0 300 0 connected`.
+  - Smoke test: 3 rounds ran, at 3 to 5 s a round.
+- **Test, once** (seeds 720,000 to 720,999, never used; 1,000 episodes; crash −5):
+  - *Learner:* at each of the prices 0.0057 / 0.0115 / 0.0172 (and free, reported only). Its score
+    on an episode is the mean over the three runs. It samples from its policy, as in training.
+  - *Rules:* every rule of `check_turn.py` on the same seeds, with the same settings. Random asking
+    runs at the learner's own question rate.
+  - *Smoke test:* the learner's loop with no questions must give exactly the never-asking rule's
+    score.
+- **PASS, all three** (the blocked lane's bars):
+  1. The learner crashes no more often than the careful driver that never asks.
+  2. At 2 of the 3 prices, the learner beats never asking (the better of bold and careful) AND
+     random asking at its own rate, with the low end of the 95% interval above 0.
+  3. At 2 of the 3 prices, the learner beats the best simple rule (best of never asking, each
+     single neighbor, everyone, and random, at each price), with the interval above 0.
+- **Also reported:** the cheating rule, the who-aware rule, free full information, questions per
+  episode, and whom it asks.
+- **If it fails:** report to An before changing anything.
+- **Prediction:** 1 and 2 pass, because asking pays here (asking everyone recovers 84%). 3 is close.
+  The cheating rule beat the best simple rule by +0.12 / +0.26 / +0.31; earlier learners got 51 to
+  88% of that room, which would pass. The risk is that it learns to keep asking the truck, which is
+  near "ask the truck only".
+- **Cost:** the world model was trained on the old world, so its state is a weaker input here. It
+  is only 1,000 test episodes, to fit before An's meeting.
+- **Hindsight:** (after the test)
+
 ## 2026-12-02: Blind turn: where the value of asking was lost, and a fresh check with every car connected (written before the run)
 - **Context:** the Dec 1 re-check failed condition 2 at both prices. The professor's point: hidden state
   makes information valuable, so why doesn't asking pay here? Value of information can't be negative
