@@ -22,7 +22,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, ".")
-from lwta.policies import InformedDriver, LineDriver  # noqa: E402
+from lwta.policies import InformedDriver, LineDriver, ViewDriver  # noqa: E402
 from lwta.turn import CONNECTED as TURN_CONNECTED, TurnEnv  # noqa: E402
 from lwta.turn_policies import NEVER, RULES, SIMPLE_ASKING, TARGETS, run_rule  # noqa: E402
 
@@ -48,6 +48,7 @@ def run(args):
     name, seeds, config, p = args
     config = dict(config)
     driver = LineDriver if config.pop("line_driver", False) else InformedDriver
+    driver = ViewDriver if config.pop("view_driver", False) else driver
     env = TurnEnv({"cost": 0.0, **config})
     return [dict(run_rule(env, name, s, p, driver), rule=name) for s in seeds]
 

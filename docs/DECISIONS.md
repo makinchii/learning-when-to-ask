@@ -2,6 +2,39 @@
 
 Newest first.
 
+## 2026-12-03: Blind turn: do shared views make asking pay with half the cars connected? (a look on tuning seeds; bar written before the run)
+- **Context:** both request learners failed on the connected blind turn. The professor suggested
+  that a reply carry the answering car's sensor data, read by the ego as its own. An asked whether
+  going back to about 50% connected would then make whom to ask interesting, since different cars
+  hold different information. On Dec 2 the limit at 50% was reach: asking everyone recovered −4%.
+- **What a shared view is** (`share_views` in `lwta/env.py`, off by default):
+  - A reply from the truck (while parked, within its 60 m), a cross-street car, or the first car in
+    line also carries what that car sees at that moment: which stretch of road, and which cars
+    (itself included).
+  - The ego counts that stretch as seen for 2 s (`view_fresh`, the same 2 s the driver already
+    trusts an answer). The cars enter the driver's own tracker when the view arrives.
+  - The first car in line still says whether it will stop. Only it knows that.
+  - Prices, delays and who can answer are unchanged. No noise on a shared view.
+- **Three modes compared:** "replies" (Dec 2, as built); "views" (`ViewDriver`: a "no car" answer
+  no longer clears the lane by itself, only the merged view or a will-stop answer does); "both"
+  (views on top of the Dec 2 replies, `LineDriver`).
+- **Run:** `python scripts/look_views.py run`, then `report`. 50%, 80% and 100% connected, 500
+  episodes per rule on tuning seeds 13,000,000+ (the Dec 2 sweep's), crash −5.
+  - Smoke test: with the switch off, "ask everyone" and the cheating rule match the Dec 2 check on
+    8 of 8 episodes each.
+- **Bar for going on with shared views at 50%:** in "views" or "both", asking everyone recovers at
+  least 2/3 of what knowing everything is worth (the check's condition 2), AND the cheating rule
+  beats the best simple rule at the middle price with the interval above +0.05.
+  - *Met:* worth a fresh check on unused seeds, with its own entry.
+  - *Not met at 50% but met at 80%:* report it; An chooses.
+  - *Not met:* shared views don't rescue 50%; stop.
+- **Cost:** tuning seeds, already used three times, so this can only say "worth a real check". The
+  grid's car channels don't show shared cars yet, which a learner's input would need.
+- **Prediction:** at 50% "views" recovers well under 2/3: with half the radios off, the car with
+  the view often can't answer, and a view doesn't change that. "views" lands below "replies" at
+  100%, as the Dec 2 try (c2) did (−36%), because a truck that sees part of the lane no longer
+  clears it. "both" is at or slightly above "replies".
+
 ## 2026-12-02: Can a two-line rule do what the cheating rule does on the blind turn? (diagnosis on tuning seeds; pass/fail written before the run)
 - **Context:** the professor's worry is that a hand-written rule could do the learner's job. On the
   connected blind turn the cheating rule sends 86% of its questions to the truck or the oncoming

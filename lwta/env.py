@@ -67,6 +67,10 @@ DEFAULT_CONFIG = {
     "reply_rng": False,                       # replies draw their own random numbers, not the world's
     "lane_nearest": False,                    # lane and car questions: only the first car in line answers
     "truck_misses": True,                     # the truck randomly misses cars it can see (up to half at 60 m)
+    # Dec 3 look: a reply also carries what the answering car sees (the road it can see and the cars
+    # on it), and the ego reads it as its own view for ``view_fresh`` steps
+    "share_views": False,
+    "view_fresh": 10,
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -219,6 +223,8 @@ class BlindTurnEnv(gym.Env):
         self.road = BlindTurnRoad(network=self.network, np_random=rng)
         self.messages = {s: None for s in SLOTS}
         self.pending: list[tuple[int, str]] = []
+        self.views: dict[str, dict] = {}        # slot -> the answering car's view (share_views)
+        self.viewer = None
         self.known_vid: int | None = None
         self.log = {"requests": 0, "bits": 0, "paid": 0.0, "by_target": dict.fromkeys(REQUESTS[1:], 0),
                     "request_times": []}
@@ -439,6 +445,8 @@ class BlindTurnEnv(gym.Env):
         for s in SLOTS:
             if self.messages[s] is not None:
                 self.messages[s]["age"] += 1
+        for view in self.views.values():
+            view["age"] += 1
         reward -= self._deliver()
 
         # Termination
@@ -489,7 +497,10 @@ class BlindTurnEnv(gym.Env):
             if due > self.steps:
                 still.append((due, target))
                 continue
+            self.viewer = None
             reply = self._respond(target)
+            if reply is not None and self.config["share_views"] and self.viewer is not None:
+                self.views[SLOT_OF[target]] = self._view(self.viewer, target == "truck")
             if reply is not None:
                 bits = self.config["payload_bits"][SLOT_OF[target]]
                 self.log["bits"] += bits
@@ -499,6 +510,16 @@ class BlindTurnEnv(gym.Env):
                 self.messages[SLOT_OF[target]] = reply
         self.pending = still
         return cost
+
+    def _view(self, viewer, ranged: bool) -> dict:
+        """What ``viewer`` sees now: which grid cells, and which cars (itself included)."""
+        rects = self._rects(exclude=(viewer,))
+        eye = self._eye(viewer)
+        reach = self.config["truck_range"] if ranged else np.inf
+        cells = visible(eye, self.cell_centers, rects) & (np.linalg.norm(self.cell_centers - eye, axis=1) <= reach)
+        cars = [v for v in self.road.vehicles if v is not self.ego and (
+            v is viewer or (np.linalg.norm(v.position - eye) <= reach and self.can_see(viewer, v, rects)))]
+        return {"age": 0, "cells": cells, "cars": cars}
 
     def _report(self, car, noise: float = 0.0) -> dict:
         d = to_stop_line(car) + (self.reply_random.normal(0, noise) if noise else 0.0)
@@ -522,8 +543,9 @@ class BlindTurnEnv(gym.Env):
 
     def _respond(self, target: str) -> dict | None:
         if target == "truck":
-            rep = self._lane_report(self.truck, noisy=True) if self.truck.lane_index[0] in ("o2L", "i2L") \
-                else dict(EMPTY_REPORT)
+            parked = self.truck.lane_index[0] in ("o2L", "i2L")
+            self.viewer = self.truck if parked else None
+            rep = self._lane_report(self.truck, noisy=True) if parked else dict(EMPTY_REPORT)
             eta = max(0.0, self.truck.depart_time - self.time + self.reply_random.normal(0, 1.0))
             rep["extra"] = float(np.clip(eta / 20.0, 0, 1))
             return rep
@@ -541,6 +563,7 @@ class BlindTurnEnv(gym.Env):
                     continue
                 rep = self._report(car)
                 rep["yields"] = 1.0 if car.yields else 0.0
+                self.viewer = car
                 return rep
             return None
         corner = 1 if target == "west" else 3
@@ -550,6 +573,7 @@ class BlindTurnEnv(gym.Env):
                 d = np.linalg.norm(v.position)
                 if d < self.config["witness_range"] and d < best_d:
                     best, best_d = v, d
+        self.viewer = best
         return None if best is None else self._lane_report(best, noisy=False)
 
     # ------------------------------------------------------------ observation
@@ -571,6 +595,12 @@ class BlindTurnEnv(gym.Env):
             grid[1, inside] = v.velocity[0] / 12.0
             grid[2, inside] = v.velocity[1] / 12.0
             grid[3, inside] = 0.0
+        for view in self.views.values():        # shared views count as the ego's own while fresh
+            if view["age"] <= c["view_fresh"]:
+                grid[3, view["cells"]] = 0.0
+                if view["age"] == 0:            # its cars enter the driver's tracker when the view arrives
+                    self.visible_vehicles += [v for v in view["cars"]
+                                              if v in self.road.vehicles and v not in self.visible_vehicles]
         grid = grid.reshape(4, self.ny, self.nx)
 
         vec = np.zeros(self.vec_dim, np.float32)

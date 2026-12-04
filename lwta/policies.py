@@ -210,6 +210,19 @@ class LineDriver(InformedDriver):
         return self.drive(env, self.safe_with(env, env.messages)), NONE
 
 
+class ViewDriver(LineDriver):
+    """``LineDriver`` for shared views (Dec 3 look): a "no car" answer no longer clears the lane.
+
+    What the answering car saw is already in the ego's own view (``share_views``), so the lane is
+    clear only if the merged view shows it, or the first car in line says it will stop.
+    """
+    name = "view driver"
+
+    def reply_clear(self, messages) -> bool:
+        m = messages["lane"]
+        return m is not None and m["age"] <= self.FRESH and m["present"] > 0.5 and m["yields"] > 0.5
+
+
 ALL = [NeverAskBold, NeverAskCautious, HandRule, Oracle]
 
 
