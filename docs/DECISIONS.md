@@ -34,6 +34,33 @@ Newest first.
   the view often can't answer, and a view doesn't change that. "views" lands below "replies" at
   100%, as the Dec 2 try (c2) did (−36%), because a truck that sees part of the lane no longer
   clears it. "both" is at or slightly above "replies".
+- **Hindsight:** bar NOT met at 50%, and not at 80% either (`runs/turn/look_views.json`, 500
+  episodes per rule, run once). Knowing everything is worth +0.36 ± 0.16 over never asking at
+  every rate.
+
+  | Connected | Mode | Asking everyone recovers | Cheating rule minus best simple rule, middle price | Crashes, asking everyone |
+  |---|---|---|---|---|
+  | 50% | replies | −4% | can't test | 5.2% |
+  | 50% | views | 20% | −0.07 ± 0.10 | 5.6% |
+  | 50% | both | 34% | −0.01 ± 0.10 | 5.4% |
+  | 80% | replies | 46% | +0.12 ± 0.08 | 5.8% |
+  | 80% | views | 48% | +0.04 ± 0.10 | 6.2% |
+  | 80% | both | 60% | +0.15 ± 0.10 | 6.0% |
+  | 100% | replies | 74% | +0.15 ± 0.09 | 5.8% |
+  | 100% | views | 48% | +0.15 ± 0.11 | 7.0% |
+  | 100% | both | 54% | +0.07 ± 0.10 | 7.0% |
+
+  - *Shared views help when radios are scarce and hurt when they aren't.* At 50% asking everyone
+    goes from −4% to 34%; at 100% it drops from 74% to 54%, with more crashes (7.0% against 5.8%).
+  - *The truck gains the most.* "Ask the truck only" with both: −0.49 / −0.23 / −0.05 at 50 / 80 /
+    100%, against −0.59 / −0.42 / −0.28 with replies. At 100% it beats asking everyone (−0.12).
+  - *Whom the cheating rule asks barely changes:* truck 49 to 67%, first car in line 15 to 29%,
+    0.5 to 0.7 questions an episode in every row.
+  - *Prediction:* right that 50% stays well under 2/3 and that "views" falls below "replies" at
+    100%. Wrong that "both" is never below "replies": it is at 100%.
+  - *Not looked into:* why more views crash more at 100%. A guess: the views bring more cars into
+    the driver's tracker, and its timing misreads slow or stopped cars (the Dec 2 crash entry).
+  - Nothing changed after the run. `share_views` stays in the code, off.
 
 ## 2026-12-02: Can a two-line rule do what the cheating rule does on the blind turn? (diagnosis on tuning seeds; pass/fail written before the run)
 - **Context:** the professor's worry is that a hand-written rule could do the learner's job. On the
