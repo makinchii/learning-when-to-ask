@@ -36,7 +36,8 @@ def _rot(c: int) -> np.ndarray:
     return np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
 
 
-def build_network() -> RoadNetwork:
+def build_network(hidden_extra: float = 0.0) -> RoadNetwork:
+    """``hidden_extra``: metres added to the far end of the hidden lane (o2R), Dec 4 look."""
     w, b, A = LANE_WIDTH, HALF_BOX, ACCESS
     n = LineType.NONE
     net = RoadNetwork()
@@ -50,9 +51,11 @@ def build_network() -> RoadNetwork:
 
         # Inbound lanes
         for side, x in (("L", w / 2), ("R", 3 * w / 2)):
-            net.add_lane(f"o{c}{side}", f"i{c}{side}",
-                         StraightLane(R @ [x, b + A], R @ [x, b],
-                                      priority=p_left if side == "L" else p_straight, **kw))
+            extra = hidden_extra if (c, side) == (2, "R") else 0.0
+            lane = StraightLane(R @ [x, b + A + extra], R @ [x, b],
+                                priority=p_left if side == "L" else p_straight, **kw)
+            lane.extra = extra
+            net.add_lane(f"o{c}{side}", f"i{c}{side}", lane)
         # Left turn: inbound left -> inner exit of the next corner
         net.add_lane(f"i{c}L", f"e{(c + 1) % 4}I",
                      CircularLane(R @ [-b, b], b + w / 2, angle, angle - np.pi / 2,

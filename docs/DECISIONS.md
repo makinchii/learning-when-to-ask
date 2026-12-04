@@ -2,6 +2,53 @@
 
 Newest first.
 
+## 2026-12-04: Blind turn: a hidden lane twice as long, and the car behind reporting the car in front (a look on tuning seeds; bar written before the run)
+- **Context:** the passing learner sends 70% of its questions to the truck. An asked whether a
+  scene exists where the truck is not so necessary: an unconnected car with a connected car behind
+  it, both going straight. Could asking the car behind help?
+- **Why it cannot help on today's road** (found in the smoke run, before any bar): the hidden lane
+  is 80 m. At 12 to 15 m/s every car in it is within about 6 s, and the ego needs 6 s
+  (`CLEAR_TIME` + 1). A reported position never says "go". Only "the lane is empty" (the truck)
+  and "I will stop" (the first car) do. Using reported distance and speed changed no score.
+- **Options:** (a) keep the road and accept the truck; (b) a longer hidden lane, so cars exist that
+  are more than 6 s away and "the nearest car is 110 m out" is a reason to go; (c) more lanes or
+  occluders, a new scene. Chose (b) with An: it is the smallest change that makes An's example mean
+  something.
+- **What was built** (all off by default; with them off, last night's A0 screen reproduces on 8 of
+  8 episodes for two rules):
+  - `hidden_extra`: metres added to the far end of the hidden lane only (`lwta/road.py`). 80 here,
+    so 160 m.
+  - `far_reports`: a reported distance is no longer cut off at 60 m.
+  - `relay`: the "car" question goes to the second car in line, which reports the first car's
+    position and speed, not its intent. If the first car's own word on stopping is under 2 s old,
+    it stands.
+  - `GapDriver` (`lwta/policies.py`): a fresh answer clears the lane if the reported nearest car
+    is 6 s or more away, or the first car says it will stop, or a cross-street car sees no car.
+    The truck's "no car" no longer clears the lane: it sees 60 m, under 5 s of road.
+  - `lane_car` rule: keep the first and second car's answers fresh.
+- **Run:** `python scripts/look_relay.py run`, then `report`. Roads "long" and "long, always blind"
+  (truck never leaves, second blocker always there). Cars and truck 50%, 80%, 100% connected. Modes
+  "first" (only the first car in line answers for the lane) and "relay". 500 episodes per rule,
+  tuning seeds 16,000,000+, crash −5. No cheat_go, no random asking (time).
+- **Bar, at 50% connected in "relay", on either road:**
+  1. Asking everyone recovers at least 2/3 of what knowing everything is worth.
+  2. The car behind helps: asking everyone, relay minus first on the same episodes, 95% interval
+     above 0.
+  3. Whom matters: at 4 units the cheating rule beats the best simple rule (the two-line rules and
+     `lane_car` included) with the interval above +0.05, and no one target gets over 60% of its
+     questions.
+  - *All three:* worth an overnight training run on that road, with its own entry.
+  - *1 and 3 without 2:* the long road is worth it; the relay is not what does it. An chooses.
+  - *Otherwise:* report; An chooses.
+- **Cost:** the truck is close to useless on this road by construction, so "the truck matters less"
+  is partly built in rather than found. `GapDriver` is a new driver rule, not tested beyond this
+  look. The learner's inputs do not yet show which car answered.
+- **Prediction:** the prize is larger than today's (+0.48), above +0.8 when always blind. The
+  relay's effect is small, interval through 0: the second car is seldom there, connected and needed
+  at once. Recovery at 50% stays under 2/3, because an empty lane can now only be confirmed by a
+  cross-street car. The cheating rule's questions go mostly to the first car and the cross cars.
+- **Hindsight:** pending.
+
 ## 2026-12-04: Crash bar restated as crashes per crossing attempted, then the real test (written before the test; changed after the tuning results)
 - **Context:** in the overnight search every pair missed bar 1 ("the learner crashes no more often
   than the careful driver that never asks") by under a point. On A7 never asking times out in 43%

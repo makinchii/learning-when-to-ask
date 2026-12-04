@@ -80,7 +80,7 @@ class Asker:
                 m = env.messages["lane" if t == "car" else t]
                 if t == "truck" and self.asked.get(t, 0) >= GIVE_UP and m is None:
                     continue            # the truck never answered: it is not connected
-                if t not in pending and not (t == "car" and env.known_vid is None) and (m is None or m["age"] > STALE):
+                if t not in pending and not (t == "car" and car_unknown(env)) and (m is None or m["age"] > STALE):
                     self.asked[t] = self.asked.get(t, 0) + 1
                     return 1 + TARGETS.index(t)
             return 0
@@ -90,7 +90,7 @@ class Asker:
         if go or (self.when == "cheat" and not right):
             return 0                    # it will go anyway, or going then would be wrong
         for i in self.rng.permutation(len(TARGETS)):
-            if TARGETS[i] == "car" and env.known_vid is None:
+            if TARGETS[i] == "car" and car_unknown(env):
                 continue
             go, right = self.would_go(env, drive, 1 + int(i))
             if go and (right or self.when == "cheat_go"):
@@ -100,6 +100,11 @@ class Asker:
     def act(self, env):
         drive = self.driver.act(env)[0]
         return drive, self.request(env, drive)
+
+
+def car_unknown(env) -> bool:
+    """No car to send the "car" question to (with ``relay`` it goes to the second car in line, known or not)."""
+    return env.known_vid is None and not env.config["relay"]
 
 
 def car_coming(env) -> bool:
@@ -124,6 +129,8 @@ def make(name: str, p: float = 0.0, driver=InformedDriver):
         return Asker(name, when=name, driver=driver)
     if name == "random":
         return Asker(name, when="random", p=p, driver=driver)
+    if name == "lane_car":          # first and second car in line, kept fresh (Dec 4 relay look)
+        return Asker(name, ("lane", "car"), driver=driver)
     if name in SHORT:
         return Asker(name, ("truck", "lane"), when="then" if name == "truck_then_lane" else "stale", driver=driver)
     return Asker(name, TARGETS if name == "everyone" else (name,), driver=driver)

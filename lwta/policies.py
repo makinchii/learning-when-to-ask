@@ -223,6 +223,30 @@ class ViewDriver(LineDriver):
         return m is not None and m["age"] <= self.FRESH and m["present"] > 0.5 and m["yields"] > 0.5
 
 
+class GapDriver(LineDriver):
+    """``LineDriver`` for a long hidden lane: it uses a reported position and speed (Dec 4 look).
+
+    A fresh answer clears the lane if it reports the nearest car at least ``CLEAR_TIME`` + 1 s from
+    the stop line, or the first car in line says it will stop, or a cross-street car sees no car.
+    The truck's "no car" no longer clears it: the truck sees 60 m, under 5 s of road.
+    """
+    name = "gap driver"
+
+    def reply_clear(self, messages) -> bool:
+        for s in ("truck", "lane", "west", "east"):
+            m = messages[s]
+            if m is None or m["age"] > self.FRESH:
+                continue
+            if m["present"] < 0.5:
+                if s != "truck":
+                    return True
+            elif s == "lane" and m["yields"] > 0.5:
+                return True
+            elif m["dist"] * 60.0 / max(m["speed"] * 12.0, 0.5) - m["age"] * 0.2 > CLEAR_TIME + 1.0:
+                return True
+        return False
+
+
 ALL = [NeverAskBold, NeverAskCautious, HandRule, Oracle]
 
 

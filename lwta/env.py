@@ -71,6 +71,11 @@ DEFAULT_CONFIG = {
     # on it), and the ego reads it as its own view for ``view_fresh`` steps
     "share_views": False,
     "view_fresh": 10,
+    # Dec 4 look: ``far_reports`` a reported distance is not cut off at 60 m; ``relay`` the "car"
+    # question goes to the second car in line, which reports the car in front of it (not its intent)
+    "far_reports": False,
+    "hidden_extra": 0.0,                      # metres added to the far end of the hidden lane (80 m without)
+    "relay": False,
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -175,7 +180,7 @@ class BlindTurnRoad(RegulatedRoad):
 def to_stop_line(v) -> float:
     """Distance from an oncoming car to its stop line (negative once inside the box)."""
     if v.lane_index[0] == "o2R":
-        return ACCESS - v.lane.local_coordinates(v.position)[0]
+        return ACCESS + getattr(v.lane, "extra", 0.0) - v.lane.local_coordinates(v.position)[0]
     return -v.lane.local_coordinates(v.position)[0]
 
 
@@ -200,7 +205,7 @@ class BlindTurnEnv(gym.Env):
             "vec": spaces.Box(-5.0, 5.0, (self.vec_dim,), np.float32),
         })
         self.action_space = spaces.MultiDiscrete([len(DRIVE), len(REQUESTS)])
-        self.network = build_network()
+        self.network = build_network(c["hidden_extra"])
         self._renderer = None
 
     # ------------------------------------------------------------------ setup
@@ -232,19 +237,19 @@ class BlindTurnEnv(gym.Env):
 
         self._make_ego()
         self._make_truck()
-        self._populate(ONCOMING_LANES[0], self.ctx["oncoming_rate"], self._spawn_oncoming)
+        self._populate(ONCOMING_LANES[0], self.ctx["oncoming_rate"], self._spawn_oncoming, c["hidden_extra"])
         self._populate("o1R", self.ctx["cross_rate"], lambda long: self._spawn_cross(1, long))
         self._populate("o3R", self.ctx["cross_rate"], lambda long: self._spawn_cross(3, long))
         self.reply_random = np.random.default_rng(rng.integers(2**63)) if c["reply_rng"] else rng
         self.done_reason = None
         return self._observe(), self._info()
 
-    def _populate(self, lane_from: str, rate: float, spawn):
+    def _populate(self, lane_from: str, rate: float, spawn, extra: float = 0.0):
         """Place vehicles along an approach as if the stream had been running."""
         long = 0.0
         while True:
             long += self.np_random.exponential(10.0 / max(rate, 1e-6)) if rate > 0 else np.inf
-            if long > ACCESS - 15:
+            if long > ACCESS + extra - 15:
                 break
             spawn(long)
 
@@ -506,6 +511,10 @@ class BlindTurnEnv(gym.Env):
                 self.log["bits"] += bits
                 cost += self.cost * bits / 100.0
                 self.log["paid"] += self.cost * bits / 100.0
+                old = self.messages["lane"]
+                keep = old is not None and old["target"] == "lane" and old["age"] <= 10
+                if target == "car" and self.config["relay"] and keep:
+                    reply["yields"] = old["yields"]     # the first car's own word on stopping stands for 2 s
                 reply.update(age=0, target=target)
                 self.messages[SLOT_OF[target]] = reply
         self.pending = still
@@ -524,7 +533,8 @@ class BlindTurnEnv(gym.Env):
     def _report(self, car, noise: float = 0.0) -> dict:
         d = to_stop_line(car) + (self.reply_random.normal(0, noise) if noise else 0.0)
         self.known_vid = car.vid
-        return {"present": 1.0, "dist": float(np.clip(d / 60.0, -0.25, 1)), "speed": car.speed / 12.0,
+        far = 4.0 if self.config["far_reports"] else 1
+        return {"present": 1.0, "dist": float(np.clip(d / 60.0, -0.25, far)), "speed": car.speed / 12.0,
                 "yields": 0.5, "extra": 0.0}
 
     def _lane_report(self, viewer, noisy: bool) -> dict:
@@ -549,6 +559,12 @@ class BlindTurnEnv(gym.Env):
             eta = max(0.0, self.truck.depart_time - self.time + self.reply_random.normal(0, 1.0))
             rep["extra"] = float(np.clip(eta / 20.0, 0, 1))
             return rep
+        if target == "car" and self.config["relay"]:
+            cars = self.oncoming()
+            if len(cars) < 2 or not cars[1].connected or to_stop_line(cars[1]) > self.config["lane_query_range"]:
+                return None
+            self.viewer = cars[1]
+            return self._report(cars[0])
         if target in ("lane", "car"):
             for car in self.oncoming():
                 if to_stop_line(car) > self.config["lane_query_range"]:
