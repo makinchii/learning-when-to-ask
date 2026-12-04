@@ -6,7 +6,9 @@ other steps are forced to "no request" but still count for the value targets.
 Usage: python scripts/train_ppo.py <run_name> [iterations] [seed] [wide|fine|connected]
 "connected" trains on the Dec 2 blind turn (every car connected, careful driver). PPO_WORKERS sets
 the rollout workers (default 8). PPO_RELATIVE=1 (connected only) scores each episode against the same
-road with no questions, undiscounted (docs/DECISIONS.md, Dec 2 retry).
+road with no questions, undiscounted (docs/DECISIONS.md, Dec 2 retry). For the Dec 4 search
+(scripts/night.py): PPO_STEPS steps per worker, PPO_ENT the bonus for random behaviour, PPO_ENT_FADE=1
+fades it to zero over training, PPO_SCENE config changes as JSON, PPO_LEVELS six prices.
 """
 
 import json
@@ -21,9 +23,11 @@ import torch
 sys.path.insert(0, ".")
 from lwta.ppo import GRIDS, RequestNet, _init_worker, collect, gae  # noqa: E402
 
-WORKERS, STEPS = int(os.environ.get("PPO_WORKERS", 8)), 512
-EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 512, 0.2, 0.03, 3e-4
+WORKERS, STEPS = int(os.environ.get("PPO_WORKERS", 8)), int(os.environ.get("PPO_STEPS", 512))
+EPOCHS, MINIBATCH, CLIP, ENT, LR = 4, 512, 0.2, float(os.environ.get("PPO_ENT", 0.03)), 3e-4
+FADE = os.environ.get("PPO_ENT_FADE") == "1"
 RELATIVE = os.environ.get("PPO_RELATIVE") == "1"
+SCENE = json.loads(os.environ.get("PPO_SCENE", "{}"))
 SEED0 = 2_000_000          # training seeds, apart from data (1,000,000+) and evaluation (0+)
 
 
@@ -32,16 +36,17 @@ def main():
     iters = int(sys.argv[2]) if len(sys.argv) > 2 else 150
     seed = int(sys.argv[3]) if len(sys.argv) > 3 else 0
     grid = sys.argv[4] if len(sys.argv) > 4 else "wide"
-    levels = GRIDS[grid]
+    levels = tuple(float(x) for x in os.environ["PPO_LEVELS"].split(",")) if "PPO_LEVELS" in os.environ else GRIDS[grid]
     torch.manual_seed(seed)
     torch.set_num_threads(4)
     os.makedirs("runs/ppo", exist_ok=True)
     net = RequestNet(levels)
     opt = torch.optim.Adam(net.parameters(), lr=LR)
     log = []
-    with mp.Pool(WORKERS, initializer=_init_worker, initargs=(levels, grid == "connected", RELATIVE)) as pool:
+    with mp.Pool(WORKERS, initializer=_init_worker, initargs=(levels, grid == "connected", RELATIVE, SCENE)) as pool:
         for it in range(iters):
             t0 = time.time()
+            bonus = ENT * (1 - it / iters) if FADE else ENT
             state = {k: v.clone() for k, v in net.state_dict().items()}
             base = SEED0 + seed * 10_000_000 + it * WORKERS * 1000
             res = pool.map(collect, [(state, base + w * 1000, STEPS) for w in range(WORKERS)])
@@ -67,7 +72,7 @@ def main():
                     n = m.sum().clamp(min=1)
                     pg = -(torch.min(ratio * adv[idx], ratio.clamp(1 - CLIP, 1 + CLIP) * adv[idx]) * m).sum() / n
                     ent = (dist.entropy() * m).sum() / n
-                    loss = pg + 0.5 * ((v - ret[idx]) ** 2).mean() - ENT * ent
+                    loss = pg + 0.5 * ((v - ret[idx]) ** 2).mean() - bonus * ent
                     opt.zero_grad()
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(net.parameters(), 0.5)

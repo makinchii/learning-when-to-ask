@@ -29,6 +29,8 @@ class Asker:
     """Drives with ``driver`` (``InformedDriver`` by default); asks according to ``when``.
 
     stale     ask each target while the driver is waiting and its answer is missing or older than 2 s
+    then      the same, but the first car in line is asked only once a car is known to be coming
+              (the truck reported one, or one is in view)
     random    ask a random target with probability ``p`` each step
     cheat     copies the episode: asks one target only if its answer would make the driver go
               and going would be right
@@ -71,8 +73,10 @@ class Asker:
         if d.committed or d.safe_with(env, env.messages):
             return 0                    # only ask while the driver is still waiting
         pending = {t for _, t in env.pending}
-        if self.when == "stale":
+        if self.when in ("stale", "then"):
             for t in self.targets:
+                if self.when == "then" and t == "lane" and not car_coming(env):
+                    continue
                 m = env.messages["lane" if t == "car" else t]
                 if t == "truck" and self.asked.get(t, 0) >= GIVE_UP and m is None:
                     continue            # the truck never answered: it is not connected
@@ -98,8 +102,14 @@ class Asker:
         return drive, self.request(env, drive)
 
 
+def car_coming(env) -> bool:
+    m = env.messages["truck"]
+    return env.known_vid is not None or (m is not None and m["age"] <= STALE and m["present"] > 0.5)
+
+
 NEVER = ("bold", "never")
 SIMPLE_ASKING = TARGETS + ("everyone",)
+SHORT = ("truck_lane", "truck_then_lane")       # two-line rules (Dec 2 two-line test)
 RULES = NEVER + SIMPLE_ASKING + ("oracle", "cheat", "cheat_early", "cheat_go")
 
 
@@ -114,6 +124,8 @@ def make(name: str, p: float = 0.0, driver=InformedDriver):
         return Asker(name, when=name, driver=driver)
     if name == "random":
         return Asker(name, when="random", p=p, driver=driver)
+    if name in SHORT:
+        return Asker(name, ("truck", "lane"), when="then" if name == "truck_then_lane" else "stale", driver=driver)
     return Asker(name, TARGETS if name == "everyone" else (name,), driver=driver)
 
 

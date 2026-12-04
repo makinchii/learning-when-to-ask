@@ -28,11 +28,14 @@ RULES = ct.NEVER + ct.SIMPLE_ASKING + ("oracle", "cheat", "cheat_go")
 
 
 def learner(args):
-    """Episodes of one learner run at one price (``run`` None: the same loop, never asking)."""
-    run, price, seeds = args
+    """Episodes of one learner run at one price (``run`` None: the same loop, never asking).
+
+    An optional fourth item holds a scene's config changes (scripts/night.py)."""
+    run, price, seeds, *scene = args
     torch.set_num_threads(1)
-    env = TurnEnv({**CONNECTED, "cost_levels": list(GRIDS["connected"]), "cost": price})
     fn = load_request_fn(f"runs/ppo/{run}.pt") if run else (lambda feat, env: 0)
+    levels = fn.levels if run else GRIDS["connected"]       # the prices the run was trained on
+    env = TurnEnv({**CONNECTED, **(scene[0] if scene else {}), "cost_levels": list(levels), "cost": price})
     planner, rows = Planner(), []
     for s in seeds:
         torch.manual_seed(s)

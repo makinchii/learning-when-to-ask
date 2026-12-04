@@ -63,19 +63,20 @@ def load_request_fn(path: str):
 _W = {}
 
 
-def _init_worker(levels=GRIDS["wide"], connected=False, relative=False):
+def _init_worker(levels=GRIDS["wide"], connected=False, relative=False, scene=None):
     """``connected``: the Dec 2 blind turn (every car connected, answer fixes) with the careful driver.
 
     ``relative`` (connected only): the blocked lane's scoring. Each step's reward is minus the price
     paid at that step; the last step adds the episode's score before prices minus the same driver's
-    score with no questions on the same road.
+    score with no questions on the same road. ``scene``: config changes on top (Dec 4 search).
     """
     torch.set_num_threads(1)
     if connected:
-        _W["env"] = TurnEnv({**CONNECTED, "cost_levels": list(levels)})
+        config = {**CONNECTED, **(scene or {}), "cost_levels": list(levels)}
+        _W["env"] = TurnEnv(config)
         _W["driver"] = LineDriver()
         # same config, price left unset: the price is drawn from the world's random numbers in reset
-        _W["never_env"] = TurnEnv({**CONNECTED, "cost_levels": list(levels)}) if relative else None
+        _W["never_env"] = TurnEnv(config) if relative else None
     else:
         _W["env"] = BlindTurnEnv({"cost_levels": list(levels)})
         _W["driver"] = InformedDriver()

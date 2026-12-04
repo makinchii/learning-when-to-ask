@@ -2,6 +2,55 @@
 
 Newest first.
 
+## 2026-12-04: Blind turn overnight search: scenes where an answer is worth more, three training setups, and an automatic real test (rules and bars written before the run)
+- **Context:** two learners failed on the connected blind turn. With prices counted, the Dec 3 look
+  showed a wide range where asking everyone loses and the cheating rule still gains (everyone stops
+  paying at 0.011, the cheating rule at 0.21), but only the cheating rule sits there. An ruled out
+  stopping and asked for a search that runs overnight on the whole machine. An approved the scene
+  changes and an automatic real test.
+- **Why the learners failed (my reading, not measured):** the prize is small next to the noise
+  (+0.36 against a crash at −5; +1.70 on the blocked lane); training prices sat where asking
+  everyone still pays (top 0.023); the bonus for random behaviour (0.03) outweighed one question's
+  price (about 0.015); each update saw only about 50 episodes.
+- **Options weighed:** (a) retrain on higher prices only, about 2 h, tests two of the four causes;
+  (b) change the scene first, then train; (c) both overnight, the scene screen first. Chose (c):
+  the machine is free all night and (a)'s result alone would not say whether the scene is the limit.
+- **Stage A, scenes** (`scripts/night.py`, hand-written rules, 500 episodes per rule, tuning seeds
+  15,000,000+, crash −5, every car connected, plain replies). One change each from today's road:
+  - A0 none. A1 hidden-lane traffic 1.5x. A2 a step of waiting costs −0.03, not −0.01.
+    A3 no car changes its mind (`p_switch` 0). A4 the truck never leaves and the second blocker is
+    always there. A5 60% of cars are polite, not 30%.
+  - A6 = the two single changes with the largest prize, combined. A7 = the three largest.
+  - *Prize:* knowing everything minus the better never-asking rule. *Unit price:* the price at
+    which asking everyone stops paying. *Middle price:* 4 units.
+  - **A scene qualifies** if the prize is at least +0.8 AND, at the middle price, the who-aware
+    rule that cannot see the truth (`cheat_go`) keeps at least half of the cheating rule's gain
+    over never asking.
+  - **The two qualifying scenes with the largest prize go on.** Fewer than two: filled by largest
+    prize, marked as fills.
+- **Stage B, training** (blocked lane's scoring, careful driver, 300 updates, three runs each).
+  Prices 0, 1, 2, 4, 8 and 16 units of that scene. Bonus for random behaviour 0.01.
+  - T1 as above. T2 the same with 4x the episodes per update. T3 the same with the bonus fading to
+    zero. The world model the learner reads is the old one (Nov 19), unchanged.
+- **Scoring** each of the six scene-and-setup pairs: 1,000 episodes on tuning seeds 14,000,000+ at
+  2, 4 and 8 units (prices where asking everyone loses). Bars, as before:
+  1. The learner crashes no more often than the careful driver that never asks.
+  2. At 2 of 3 prices it beats never asking and random asking at its own rate, 95% interval above 0.
+  3. At 2 of 3 prices it beats the best simple rule, 95% interval above 0. The simple rules now
+     include the two two-line rules from Dec 2 (`truck_lane`, `truck_then_lane`).
+- **Real test, automatic:** if any pair meets all three bars with all three runs trained, the one
+  with the largest average lead over the best simple rule is tested once: 1,000 episodes, seeds
+  740,000+, same prices, same three bars. Only that one pair is tested. No pair passes: no test.
+- **Smoke test:** `NIGHT_SMOKE=1` runs every step on 16 episodes and 2 updates (seeds 7,900,300+).
+- **Cost:** about 10 h on 30 of 32 threads. Six tries on tuning seeds means a pass there can be
+  luck, which is why the real test follows. A2, A3 and A5 change the rules of the road, so a pass
+  on one of them is a pass on that road, not today's. 1,000 scoring episodes instead of the 500 I
+  told An: at 500 the intervals are about ±0.17, too wide for the effects expected.
+- **Prediction:** A3 and A4 raise the prize most; no single change reaches +0.8, a combination may.
+  T2 does best. The likeliest failure is a learner that goes silent at 4 and 8 units. A pass on
+  bar 3 is less likely than on bar 2, because the two-line rules are now in the comparison.
+- **Hindsight:** pending.
+
 ## 2026-12-03: Blind turn: do shared views make asking pay with half the cars connected? (a look on tuning seeds; bar written before the run)
 - **Context:** both request learners failed on the connected blind turn. The professor suggested
   that a reply carry the answering car's sensor data, read by the ego as its own. An asked whether
