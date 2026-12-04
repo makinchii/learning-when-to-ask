@@ -47,7 +47,24 @@ Newest first.
   relay's effect is small, interval through 0: the second car is seldom there, connected and needed
   at once. Recovery at 50% stays under 2/3, because an empty lane can now only be confirmed by a
   cross-street car. The cheating rule's questions go mostly to the first car and the cross cars.
-- **Hindsight:** pending.
+- **Hindsight:** bar NOT met at 50% on either road (`runs/turn/look_relay_report.md`, 500 episodes
+  per rule, run once, 45 min).
+  - *Bar 1, recovery at 50% with relay:* 22% (long) and 21% (always blind). At 80%: 61% / 60%. At
+    100%: 68% / 70%.
+  - *Bar 2, the car behind:* relay minus first at 50% is +0.05 ± 0.05 (long) and +0.08 ± 0.05
+    (always blind). At 80% and 100% it is zero or slightly negative (−0.04 ± 0.04 at worst).
+  - *Bar 3:* at 50% the cheating rule minus the best simple rule is +0.15 ± 0.18 / +0.18 ± 0.19,
+    not above +0.05. At 100%: +0.27 ± 0.18 / +0.36 ± 0.17. Largest share of its questions 52 to
+    70%, always the first car in line.
+  - *The truck:* 0 to 7% of the cheating rule's questions everywhere. The first car in line took
+    its place (52 to 70%); the second car gets 8 to 21%, the cross cars 16 to 31% together.
+  - *Prize:* +0.51 ± 0.16 (long), +0.60 ± 0.17 (always blind). The 32-episode smoke run's +1.1
+    was noise.
+  - *Why 50% fails (my reading):* silence means either "no car" or "no radio", and nothing but a
+    cross-street car can confirm an empty lane, which is the best time to go.
+  - *Predictions:* right on the relay being small, on recovery at 50% and on where the questions
+    go. Wrong on the prize when always blind (+0.60, not above +0.8).
+  - *Open:* An chooses what follows.
 
 ## 2026-12-04: Crash bar restated as crashes per crossing attempted, then the real test (written before the test; changed after the tuning results)
 - **Context:** in the overnight search every pair missed bar 1 ("the learner crashes no more often
