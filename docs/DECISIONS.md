@@ -42,7 +42,7 @@ Newest first.
   with the largest average lead over the best simple rule is tested once: 1,000 episodes, seeds
   740,000+, same prices, same three bars. Only that one pair is tested. No pair passes: no test.
 - **Smoke test:** `NIGHT_SMOKE=1` runs every step on 16 episodes and 2 updates (seeds 7,900,300+).
-- **Cost:** about 10 h on 30 of 32 threads. Six tries on tuning seeds means a pass there can be
+- **Cost:** about 8 h on 30 of 32 threads. Six tries on tuning seeds means a pass there can be
   luck, which is why the real test follows. A2, A3 and A5 change the rules of the road, so a pass
   on one of them is a pass on that road, not today's. 1,000 scoring episodes instead of the 500 I
   told An: at 500 the intervals are about ±0.17, too wide for the effects expected.

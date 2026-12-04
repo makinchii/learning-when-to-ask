@@ -40,7 +40,8 @@ SINGLE = {"A0": {},
           "A3": {"p_switch": 0.0},                                                          # nobody changes their mind
           "A4": {"truck_depart": [40.0, 40.0], "p_second_occluder": 1.0},                   # always blind
           "A5": {"p_yield": 0.6}}                                                           # twice the polite cars
-QUIET = ct.NEVER + ("oracle",)
+CHANGE = {"A0": "none", "A1": "1.5x hidden-lane traffic", "A2": "waiting costs 3x", "A3": "nobody changes their mind",
+          "A4": "always blind", "A5": "twice the polite cars"}
 SIMPLE = ct.NEVER + ct.SIMPLE_ASKING + SHORT
 SCREEN = SIMPLE + ("oracle", "cheat", "cheat_go")
 LABEL = {**ct.LABEL, "truck_lane": "truck and first car in line, kept fresh",
@@ -67,7 +68,7 @@ def stamp(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
-def rules(pool, names, seed0, n, scene, p=0.0, k=10):
+def rules(pool, names, seed0, n, scene, p=0.0, k=WORKERS):
     cfg = {**ct.CONNECTED, **scene}
     jobs = [(name, list(range(seed0 + i, seed0 + n, k)), cfg, p) for name in names for i in range(k)]
     return [r for chunk in pool.map(ct.run, jobs, chunksize=1) for r in chunk]
@@ -150,7 +151,7 @@ def train(plan, setups):
             stamp("TRAINING FAILED", name, "see runs/ppo/%s.out" % name)
 
 
-def learner_rows(pool, runs, prices, seed0, n, scene, k=10):
+def learner_rows(pool, runs, prices, seed0, n, scene, k=WORKERS):
     jobs = [(run, p, list(range(seed0 + i, seed0 + n, k)), scene) for run in runs for p in prices for i in range(k)]
     return [r for c in pool.map(ev.learner, jobs, chunksize=1) for r in c]
 
@@ -215,8 +216,7 @@ def table_a(plan) -> list:
          "two-line | Cheating rule minus best simple rule | Cheating rule's questions | Crashes never / everyone | |",
          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for k, f in plan["facts"].items():
-        change = "none" if k == "A0" else " + ".join(plan["combos"][k]) if k in plan["combos"] else \
-            ", ".join(SINGLE[k]) if k != "A1" else "1.5x hidden-lane traffic"
+        change = " + ".join(plan["combos"][k]) if k in plan["combos"] else CHANGE[k]
         mid = (f"{f['cheat']:+.2f} / {f['honest']:+.2f} / {f['short']:+.2f} at {f['mid']:.3f} | "
                f"{pm(*f['who'])} vs {LABEL[f['best']]}") if "mid" in f else "no price to test | "
         note = "chosen" + ("" if f["ok"] else " (as a fill: did not qualify)") if k in plan["chosen"] else \
