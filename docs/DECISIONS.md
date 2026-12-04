@@ -49,7 +49,27 @@ Newest first.
 - **Prediction:** A3 and A4 raise the prize most; no single change reaches +0.8, a combination may.
   T2 does best. The likeliest failure is a learner that goes silent at 4 and 8 units. A pass on
   bar 3 is less likely than on bar 2, because the two-line rules are now in the comparison.
-- **Hindsight:** pending.
+- **Hindsight:** no pair met all three bars, so no real test ran and seeds 740,000+ are unused.
+  Four of six pairs met bars 2 and 3; every pair missed bar 1 by a fraction of a point
+  (`docs/RESULTS_turn_night.md`; ran 02:31 to 12:59, 10.5 h, not 8).
+  - *Scenes:* only A7 qualified (heavier traffic + nobody changes their mind + always blind):
+    prize +0.86 ± 0.20. A6 (the first two of those) went on as a fill at +0.69 ± 0.09. Today's road
+    +0.48; no single change passed +0.67. Tripling the cost of waiting (A2) and more polite cars
+    (A5) lowered the prize.
+  - *Learners, minus never asking at 2 / 4 / 8 units:* A7 T1 +0.38 / +0.18 / −0.33; A7 T2 +0.44 /
+    +0.21 / −0.12; A6 T1 +0.25 / +0.18 / +0.03; A6 T2 +0.37 / +0.24 / +0.03 (all ± 0.14). All four
+    beat random asking at every price and the best simple rule at 2 and 4 units. T3 (bonus fading
+    to zero) failed bars 2 and 3 on both scenes.
+  - *Questions:* 1.5 to 3.1 an episode at 2 and 4 units (18 to 24 in the two failed learners), 66
+    to 89% to the truck.
+  - *Bar 1:* learner 1.6% crashes against 1.0% for never asking on A7, 1.3% against 1.2% on A6.
+    Never asking is 10 to 12 crashes in 1,000 episodes, so the bar as written (no more often,
+    exact) turns on one or two crashes. I did not change it after the run.
+  - *Predictions:* right that no single change reaches +0.8 and a combination does, and that T2 is
+    best. Wrong that A3 and A4 would lead (A1 did), and wrong that bar 3 is harder than bar 2 (they
+    passed together: at 4 and 8 units the best simple rule is never asking). The silent learner
+    showed up only at 8 units (0.3 to 0.6 questions).
+  - *Open:* An decides whether to run the real test with bar 1 restated before the run.
 
 ## 2026-12-03: Blind turn: do shared views make asking pay with half the cars connected? (a look on tuning seeds; bar written before the run)
 - **Context:** both request learners failed on the connected blind turn. The professor suggested
