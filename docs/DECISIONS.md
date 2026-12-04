@@ -23,7 +23,21 @@ Newest first.
   test seeds are unused. A pass is a pass on the changed road (A6 or A7), not on today's.
 - **Prediction:** A7 with T2 is picked. It passes bars 1 and 2. Bar 3 is the risk: at the highest
   price it was −0.12 ± 0.14 on tuning seeds, so it needs both lower prices again.
-- **Hindsight:** pending.
+- **Hindsight:** **PASS, 3 of 3 bars** (`docs/RESULTS_turn_night.md`; A7 with T2, runs
+  `night_A7_T2_s0,s1,s2`, seeds 740,000+, 1,000 episodes, run once). The first learner to pass on a
+  blind turn.
+  - Rescored on tuning seeds, four pairs passed (T1 and T2 on both scenes); A7 with T2 had the
+    largest lead and was the one tested.
+  - *Bar 1:* 2.1% crashes per crossing against 1.8% for never asking, inside the interval.
+  - *Bar 2, minus never asking:* +0.53 ± 0.14 / +0.32 ± 0.14 / +0.03 ± 0.14 at 2 / 4 / 8 units;
+    minus random asking at its rate +0.76 / +0.82 / +0.90. Two of three prices.
+  - *Bar 3, minus the best simple rule:* +0.37 ± 0.06 (the two-line rule) / +0.32 ± 0.14 /
+    +0.03 ± 0.14 (never asking). Two of three prices.
+  - *Questions:* 2.4 / 1.8 / 1.5 an episode; truck 70%, the car it knows 18%, the lane 10%.
+  - *Still true:* the cheating rule is +0.5 to +0.7 ahead of the best simple rule, so the learner
+    gets about half of what is there. The road is A7, not today's. Bar 1 was restated after the
+    tuning results. The driver is still hand-written.
+  - *Prediction:* right on all three counts.
 
 ## 2026-12-04: Blind turn overnight search: scenes where an answer is worth more, three training setups, and an automatic real test (rules and bars written before the run)
 - **Context:** two learners failed on the connected blind turn. With prices counted, the Dec 3 look
