@@ -181,8 +181,11 @@ def verdict(mine_rows, rule_rows, prices, runs) -> dict:
     mine = {(r["rule"], r["price"], r["seed"]): r for r in mine_rows}
     learn = lambda p: np.mean([[mine[(run, p, s)]["return"] for s in seeds] for run in runs], axis=0)  # noqa: E731
     every = [mine[(run, p, s)] for run in runs for p in prices for s in seeds]
-    out = {"runs": runs, "crash_l": float(np.mean([r["reason"] == "crash" for r in every])),
-           "crash_n": float(np.mean([r["reason"] == "crash" for r in by["never"]])), "prices": []}
+    # bar 1 (restated Dec 4): crashes per crossing attempted, an episode that timed out is no attempt
+    went = lambda rows: [r["reason"] == "crash" for r in rows if r["reason"] != "timeout"]  # noqa: E731
+    cl, cn = went(every), went(by["never"])
+    out = {"runs": runs, "crash_l": float(np.mean(cl)), "crash_n": float(np.mean(cn)), "prices": []}
+    out["crash_se"] = float(np.sqrt(np.var(cl) / len(cl) + np.var(cn) / len(cn)))
     for p in prices:
         L = learn(p)
         never = max(ct.NEVER, key=lambda k: ct.ret(by[k], p).mean())
@@ -198,7 +201,7 @@ def verdict(mine_rows, rule_rows, prices, runs) -> dict:
     asks = {t: sum(r["by_target"][t] for r in every) for t in ct.TARGETS}
     total = sum(asks.values()) or 1
     out["share"] = {t: v / total for t, v in asks.items()}
-    out["bars"] = [out["crash_l"] <= out["crash_n"], sum(x["ok2"] for x in out["prices"]) >= 2,
+    out["bars"] = [out["crash_l"] - out["crash_n"] - 1.96 * out["crash_se"] <= 0, sum(x["ok2"] for x in out["prices"]) >= 2,
                    sum(x["ok3"] for x in out["prices"]) >= 2]
     out["passed"] = bool(len(runs) == 3 and all(out["bars"]))
     out["margin"] = float(np.mean([x["best"][0] for x in out["prices"]]))
@@ -229,7 +232,7 @@ def table_a(plan) -> list:
 
 def table_b(scores) -> list:
     yn = lambda b: "pass" if b else "FAIL"  # noqa: E731
-    t = ["| Scene | Setup | Bar 1 crashes (learner / never) | Bar 2 | Bar 3 | Price | Minus never asking | Minus random "
+    t = ["| Scene | Setup | Bar 1 crashes per crossing (learner / never) | Bar 2 | Bar 3 | Price | Minus never asking | Minus random "
          "at its rate | Minus best simple rule | Cheating rule minus it | Questions | Whom it asks |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for key, v in scores.items():

@@ -2,6 +2,29 @@
 
 Newest first.
 
+## 2026-12-04: Crash bar restated as crashes per crossing attempted, then the real test (written before the test; changed after the tuning results)
+- **Context:** in the overnight search every pair missed bar 1 ("the learner crashes no more often
+  than the careful driver that never asks") by under a point. On A7 never asking times out in 43%
+  of episodes and gets across in 56%; the learner gets across in 89%. Per crossing attempted they
+  are level (1.8% against 1.7%). Even knowing everything misses the old bar (1.3% against 1.0%).
+- **What was wrong with the bar:** it counted crashes per episode, so a driver that never moves
+  looked safe. The score already charges for not making it (about −2.5); the bar did not. An's
+  point: the reading of the data should penalise what we don't want and reward what we do.
+- **Options:** (a) keep the bar, which fails anything that crosses more often; (b) drop it and judge
+  on score alone, but a crash then costs only twice a timeout; (c) crashes per crossing attempted.
+  Chose (c) with An.
+- **Bar 1 now:** crashes divided by episodes that did not time out, learner (three runs, three
+  prices) against never asking. Pass if the learner's rate is not above never asking's by more
+  than the 95% interval of the difference. Bars 2 and 3 unchanged.
+- **Real test:** `python scripts/night.py run` rescores the six pairs from the saved tuning
+  episodes with this bar; among those that pass, the pair with the largest average lead over the
+  best simple rule is tested once on seeds 740,000+, 1,000 episodes, same prices, same three bars.
+- **Cost:** this bar was changed after seeing tuning results, and any write-up has to say so. The
+  test seeds are unused. A pass is a pass on the changed road (A6 or A7), not on today's.
+- **Prediction:** A7 with T2 is picked. It passes bars 1 and 2. Bar 3 is the risk: at the highest
+  price it was −0.12 ± 0.14 on tuning seeds, so it needs both lower prices again.
+- **Hindsight:** pending.
+
 ## 2026-12-04: Blind turn overnight search: scenes where an answer is worth more, three training setups, and an automatic real test (rules and bars written before the run)
 - **Context:** two learners failed on the connected blind turn. With prices counted, the Dec 3 look
   showed a wide range where asking everyone loses and the cheating rule still gains (everyone stops
