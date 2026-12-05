@@ -2,6 +2,31 @@
 
 Newest first.
 
+## 2026-12-04: Blind turn: "any car with a radio answers for the lane" counted before building; not built
+- **Context:** after the long-lane look An chose the follow-up: let the nearest connected car in
+  the hidden lane, wherever it sits in line, report what is ahead of it, so that silence at 50%
+  connected stops being ambiguous.
+- **What I got wrong when proposing it:** a connected first car far up the lane already clears the
+  lane ("first" mode), and the second car already reports the first ("relay"). The new rule adds
+  only the case "first two cars have no radio, a later one does". An empty lane still has nobody in
+  it to answer.
+- **Count** (80 smoke seeds 7,900,800+, long always-blind road, 50% connected, relay on; not a
+  test). Steps the ego waits at the line: never asking 7,882, asking everyone 3,895. Of the 3,895:
+  - a car in view is due: 2,633. Nothing to ask.
+  - not safe to go: 378.
+  - safe, cars in the lane but none has a radio: 309. No question helps.
+  - safe, lane empty: 179. Only a cross-street car can say so.
+  - safe, first car has a radio: 180 (answer on its way or just gone stale).
+  - safe, first two no, a later one yes: 160. This is all the new rule could reach: 4% of the
+    waiting, 2 steps (0.4 s) an episode.
+  - safe, first no, second yes: 56 (relay already handles it).
+- **Also:** on these seeds asking everyone scores −0.07 at 50% and +0.11 at 100%, against −1.44
+  for the cautious never-asker. The "21% against 70% recovered" gap in the look is about 0.2 of
+  return, measured against a prize of +0.6, so it looks bigger than it is.
+- **Decision:** not built. Expected gain is smaller than the relay's (+0.05 to +0.08), and the bar
+  from the look would not be met. Reported to An; An chooses what follows.
+- **Cost:** 80 episodes on smoke seeds, one road; the count is of steps, not of return.
+
 ## 2026-12-04: Blind turn: a hidden lane twice as long, and the car behind reporting the car in front (a look on tuning seeds; bar written before the run)
 - **Context:** the passing learner sends 70% of its questions to the truck. An asked whether a
   scene exists where the truck is not so necessary: an unconnected car with a connected car behind
