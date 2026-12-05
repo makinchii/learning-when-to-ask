@@ -18,7 +18,7 @@ sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
 import check_turn as ct  # noqa: E402
 from lwta.planner import Planner, PlannerAgent  # noqa: E402
-from lwta.policies import LineDriver  # noqa: E402
+from lwta.policies import GapDriver, LineDriver  # noqa: E402
 from lwta.ppo import GRIDS, load_request_fn  # noqa: E402
 from lwta.turn import CONNECTED, TurnEnv  # noqa: E402
 
@@ -35,11 +35,13 @@ def learner(args):
     torch.set_num_threads(1)
     fn = load_request_fn(f"runs/ppo/{run}.pt") if run else (lambda feat, env: 0)
     levels = fn.levels if run else GRIDS["connected"]       # the prices the run was trained on
-    env = TurnEnv({**CONNECTED, **(scene[0] if scene else {}), "cost_levels": list(levels), "cost": price})
+    config = {**CONNECTED, **(scene[0] if scene else {}), "cost_levels": list(levels), "cost": price}
+    driver = GapDriver if config.pop("gap_driver", False) else LineDriver       # Dec 4 long road
+    env = TurnEnv(config)
     planner, rows = Planner(), []
     for s in seeds:
         torch.manual_seed(s)
-        agent = PlannerAgent(planner, "policy", request_fn=fn, driver=LineDriver())
+        agent = PlannerAgent(planner, "policy", request_fn=fn, driver=driver())
         env.reset(seed=s)
         agent.reset(env)
         ret, done, steps = 0.0, False, 0

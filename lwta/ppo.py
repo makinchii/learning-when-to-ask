@@ -12,7 +12,7 @@ import torch.nn as nn
 
 from .env import BlindTurnEnv
 from .planner import Planner, PlannerAgent
-from .policies import InformedDriver, LineDriver
+from .policies import GapDriver, InformedDriver, LineDriver
 from .turn import CONNECTED, TurnEnv
 from .turn_policies import Asker, run_episode
 from .world_model import HID
@@ -73,8 +73,9 @@ def _init_worker(levels=GRIDS["wide"], connected=False, relative=False, scene=No
     torch.set_num_threads(1)
     if connected:
         config = {**CONNECTED, **(scene or {}), "cost_levels": list(levels)}
+        _W["driver_cls"] = GapDriver if config.pop("gap_driver", False) else LineDriver    # Dec 4 long road
         _W["env"] = TurnEnv(config)
-        _W["driver"] = LineDriver()
+        _W["driver"] = _W["driver_cls"]()
         # same config, price left unset: the price is drawn from the world's random numbers in reset
         _W["never_env"] = TurnEnv(config) if relative else None
     else:
@@ -126,7 +127,7 @@ def collect(args):
             buf["r"].append(r)
             buf["done"].append(done)
         if _W.get("never_env"):
-            base = run_episode(_W["never_env"], Asker("never", driver=LineDriver), seed - 1)["return"]
+            base = run_episode(_W["never_env"], Asker("never", driver=_W["driver_cls"]), seed - 1)["return"]
             buf["r"][-1] += ret + paid - base
         eps.append({"return": ret, "train_return": float(sum(buf["r"][start:])), "reason": info["reason"],
                     "requests": info["requests"], "cost": info["cost"]})

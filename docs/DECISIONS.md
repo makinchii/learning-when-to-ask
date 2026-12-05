@@ -2,6 +2,44 @@
 
 Newest first.
 
+## 2026-12-04: Blind turn: overnight training on the long, always-blind hidden lane (bars written before the run)
+- **Context:** An chose this after the count below: train a request learner on the one road from
+  the long-lane look where the truck is out of the picture and the cheating rule clearly leads.
+- **Road L1:** hidden lane 160 m, truck never leaves, second blocker always there, every car and
+  the truck connected, `GapDriver`, reported distances not cut off. Only the first car in line
+  answers for the lane; the car-behind reports are off (at 100% connected they added −0.04 ± 0.04).
+- **Options:** (a) this; (b) the same with 50% connected, where asking recovers little; (c) the
+  same with the car-behind reports on, which needs a new input so the learner can tell who
+  answered. Chose (a): no new env code, only the driver switch in `lwta/ppo.py` and
+  `scripts/eval_turn_ppo.py`.
+- **Run:** `python scripts/night_long.py run`. Setups T1, T2, T3 as last night, three runs each,
+  300 updates, all nine at once. Prices 0, 1, 2, 4, 8, 16 units; one unit is 0.0156, where asking
+  everyone stops paying in the look. Scored at 2, 4 and 8 units (0.031, 0.062, 0.125) on 1,000
+  tuning episodes, seeds 17,000,000+. Smoke run on seeds 7,900,900+ went through end to end.
+- **Bars** (the same three as the A7 test, per setup, three runs averaged):
+  1. Crashes per crossing attempted: the learner is not above the cautious never-asker by more
+     than the 95% interval.
+  2. At 2 of 3 prices the learner beats the better never-asker (bold or cautious) and random
+     asking at its own rate, intervals above 0.
+  3. At 2 of 3 prices the learner beats the best simple rule (two-line rules and `lane_car`
+     included), interval above 0.
+  - *A setup meets all three on tuning seeds:* the best one is tested once on seeds 750,000+
+    (unused), 1,000 episodes, same bars. That result is the result. An approved the automatic test
+    for last night's search; it is on here the same way, and An is told so.
+  - *None does:* report; nothing is tested; An chooses.
+- **Reported, not a bar:** whom the learner asks. The reason for this road is a learner that does
+  not lean on the truck.
+- **Cost:** the room is small. In the look the cheating rule is +0.40 / +0.35 / +0.25 over the
+  better never-asker at the three prices, about a third of A7's, with intervals near ± 0.14 at
+  1,000 episodes. The better never-asker here is the bold one (−0.30 against −1.27 for the
+  cautious one), and it crashes on 14% of crossings; the learner drives cautiously, so it starts
+  0.97 behind bold and has to earn that back by asking. Bar 1 compares with the cautious one.
+  About 8 hours of the whole machine.
+- **Prediction:** more likely fail than pass, about 1 in 3. Bar 1 passes. Bar 2 passes at 2 units
+  and maybe 4. Bar 3 is the hard one: at 2 units the rule "ask the first car" already gets +0.13,
+  at 4 and 8 the best rule is bold never-asking and the learner has to stay above it while paying.
+  Questions: first car in line (lane and car together) over 70%, truck under 10%.
+
 ## 2026-12-04: Blind turn: "any car with a radio answers for the lane" counted before building; not built
 - **Context:** after the long-lane look An chose the follow-up: let the nearest connected car in
   the hidden lane, wherever it sits in line, report what is ahead of it, so that silence at 50%
