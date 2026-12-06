@@ -31,7 +31,19 @@ Newest first.
   2. `python scripts/eval_turn_ppo.py smoke risk`: the learner's loop with no questions scores
      exactly like the never-asking rule on 16 smoke seeds (7,900,000+), at price 0 and at 0.1298.
      Pass: 16 of 16 at both.
-- **Hindsight:** (after the run)
+- **Hindsight (Dec 6):** check MET, 2 of 2.
+  1. 240 of 240 rows equal (48 seeds, five conditions; 32 s on 12 workers).
+  2. 16 of 16 at price 0 and 16 of 16 at 0.1298. The old driver's smoke still gives 16 of 16.
+  - *Control for the price rule (16 smoke seeds, never asking, price 0.1298; not a result):* with
+    the real price shown to the driver's model, 4 of 16 episodes come out differently (one
+    timeout becomes an arrival 16 s sooner). So the price does move this model, and hiding it is
+    what keeps the tested driver. Script: `price_control.py` in the session scratchpad.
+  - *Training time (two updates, the Dec 4 setup T2, 5 workers, machine otherwise idle):* 98 s an
+    update, against 64 s for the Dec 4 run with the hand-written driver while nine runs shared
+    the machine. 300 updates: about 8 hours a run, more with three runs at once.
+  - Not checked: the cheating rule with this driver. It copies the driver mid-episode, and it
+    judges "going would be right" with the hand-written driver's `threat`, which this class does
+    not have. That belongs to part 2.
 
 ## 2026-12-06: Blind turn A7 risk-line driver, most worried copy, on fresh seeds (bar written before the run)
 - **Context:** the tuning look below: at the 10% line, reading the most worried of the three model

@@ -38,15 +38,22 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
   fresh run; asking was free and followed the hand rule; asking is worth +0.31 to it, about a
   quarter of what it is worth to the careful driver (+1.18).
 
-## Next: a request policy trained against the risk-line driver (not started; plan it with An first)
-1. **Make the driver a class** the training loop can use. `lwta/ppo.py` takes a driver class
-   (`_W["driver_cls"]`) and uses `reset(env)`, `act(env)`, `.committed` and
-   `.safe_with(env, messages)`; the policy only decides while the driver waits. The risk-line
-   logic now lives inline in `scripts/risk_turn.py`. It needs the world model's state updated
-   every step, and `lwta/ppo.py` already keeps a `Planner` for the learner's input: check which
-   model files that planner loads (Nov 19 `runs/wm` by default) and whether one `runs/wm_a7b`
-   planner can serve both.
-2. **Check there is room at a price.** Asking is worth +0.31 free. The A7 prices
+## Next: a request policy trained against the risk-line driver (An approved the three-part plan on Dec 6)
+1. **Driver class: DONE (Dec 6, newest DECISIONS entry).** `RiskLineDriver` in `lwta/planner.py`
+   keeps its own model state and always shows its model a price of 0 (the price is in the
+   observation and does move this model: 4 of 16 control episodes changed). Switch it on with
+   `"risk_driver": true` in the scene (`PPO_SCENE` for training; `scripts/check_turn.py` and
+   `scripts/eval_turn_ppo.py` read the same key). It reproduces the saved passing run row for row
+   (240 of 240), and `python scripts/eval_turn_ppo.py smoke risk` gives 16 of 16 at two prices.
+   Training costs 98 s an update in setup T2 (5 workers): 300 updates is about 8 hours a run.
+2. **Check there is room at a price (next; An has not yet agreed the bar).** Proposed to An:
+   tuning seeds 7,906,000+, 1,000 episodes, prices from the formula in `check_turn.py`; "room" =
+   at 2 of 3 prices the cheating rule beats never asking with the low end of the interval above
+   +0.10 and beats the best simple rule with the interval above 0. To build first: a cheating rule
+   for this driver (`Asker.would_go` uses the hand driver's `threat`; use `fork_go` for the truth)
+   and a timing on 16 episodes. Asking everyone breaks even near a price of 0.006 by my estimate
+   (+0.31 over 27.5 questions of about 200 bits), a sixth of the old 0.032.
+   Background: asking is worth +0.31 free. The A7 prices
    (`levels["A7"]`: 0, 0.0325, 0.0649, 0.1298, 0.2597, 0.5194; the learner was tested at the
    middle three) were set for the hand-written drivers. Before any
    training, run the rules (never, everyone, truck then lane, random, the cheating rule) with the
