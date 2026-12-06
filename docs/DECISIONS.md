@@ -19,7 +19,21 @@ Newest first.
   not started without An.
 - **Prediction:** all three about 2 in 3. Bar 3 is the likeliest miss; bar 1 next (more waiting
   when never asking).
-- **Hindsight:** pending.
+- **Hindsight (Dec 6):** bar MET, 3 of 3 (seeds 46,000,000+, 1,000 episodes, now used).
+  Hand-written: bold -0.71 (21.3% crashes), careful never asking -1.07 (43% timeouts), careful
+  asking everyone +0.11 (92% arrive, 2.3% crashes, 6% timeouts, 18.0 questions).
+  Risk-line never asking: -0.41, 79% arrive, 3.1% crashes, 18% timeouts.
+  Risk-line asking everyone: -0.10, 84% arrive, 0.4% crashes, 16% timeouts, 27.5 questions.
+  1. Never asking, minus the bold driver: +0.30 +/- 0.17 (bar: low end above -0.25), pass.
+  2. Asking everyone minus never asking: +0.31 +/- 0.08 (bar: above 0), pass.
+  3. Crashes per crossing, asking everyone: 0.5% against 2.4%, pass.
+  Asking everyone, risk-line minus careful driver: -0.21 +/- 0.08: it is safer and waits more
+  (16% timeouts against 6%).
+  Limits: a look after a failed world-model gate (3 of 4), with the line and the reading of the
+  copies picked on tuning seeds; one fresh run, not repeated. Asking was free; no request policy
+  has been trained against this driver, and what asking is worth to it (+0.31) is about a quarter
+  of what it is worth to the careful driver (+1.18). The approach to the line is hand-written.
+  Data: `runs/turn/risk_a7_worst.json`.
 
 ## 2026-12-06: Blind turn A7 risk-line driver: closing the crash gap, a look on tuning seeds (not a result)
 - **Context:** on fresh seeds the risk-line driver met bars 1 and 2 and missed bar 3 (5.6% crashes
