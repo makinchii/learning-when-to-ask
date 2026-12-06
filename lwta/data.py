@@ -17,6 +17,7 @@ from .env import BlindTurnEnv, to_stop_line
 
 LABELS = ("hidden_exists", "hidden_dist", "hidden_speed", "hidden_yields", "hidden_visible", "truck_eta")
 REASONS = ("arrive", "crash", "timeout")
+ROWS = ("grid", "vec", "label", "action", "reward")
 
 
 def hidden_label(env: BlindTurnEnv) -> np.ndarray:
@@ -64,8 +65,9 @@ def record_episode(env: BlindTurnEnv, policy, seed: int, p_req: float, p_drive: 
 def save_shard(path: str, episodes: list[dict], meta: dict[str, list]):
     """Concatenate episodes into one compressed file; ``start`` marks where each begins."""
     lengths = [len(e["reward"]) for e in episodes]
+    keys = ROWS + (("cf",) if "cf" in episodes[0] else ())      # cf: go-now labels (scripts/collect_turn.py)
     np.savez_compressed(
-        path, **{k: np.concatenate([e[k] for e in episodes]) for k in ("grid", "vec", "label", "action", "reward")},
+        path, **{k: np.concatenate([e[k] for e in episodes]) for k in keys},
         start=np.cumsum([0] + lengths[:-1]), length=np.array(lengths), **{k: np.array(v) for k, v in meta.items()})
 
 
@@ -75,9 +77,10 @@ def load(data_dir: str) -> list[dict]:
     for path in sorted(glob.glob(os.path.join(data_dir, "*.npz"))):
         with np.load(path) as f:
             z = {k: f[k] for k in f.files}      # each f[k] decompresses, so read every array once
-        per_ep = [k for k in z if k not in ("grid", "vec", "label", "action", "reward", "start", "length")]
+        rows = ROWS + (("cf",) if "cf" in z else ())
+        per_ep = [k for k in z if k not in rows + ("start", "length")]
         for i, (s, n) in enumerate(zip(z["start"], z["length"])):
-            ep = {k: z[k][s:s + n] for k in ("grid", "vec", "label", "action", "reward")}
+            ep = {k: z[k][s:s + n] for k in rows}
             ep.update({k: z[k][i] for k in per_ep})
             eps.append(ep)
     return eps

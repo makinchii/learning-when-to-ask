@@ -9,7 +9,6 @@ Usage: python scripts/gate_turn_wm.py run <episodes> <seed0> <out.json> [workers
        python scripts/gate_turn_wm.py report <out.json>
 """
 
-import copy
 import glob
 import json
 import multiprocessing as mp
@@ -20,16 +19,17 @@ import torch
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
-from collect_turn import scene_config  # noqa: E402
+from collect_turn import HORIZON, fork_go, scene_config  # noqa: E402
 from lwta.planner import Planner  # noqa: E402
 from lwta.policies import GO, LineDriver  # noqa: E402
 from lwta.turn import TurnEnv  # noqa: E402
 from lwta.turn_policies import make  # noqa: E402
 from lwta.world_model import N_ACT  # noqa: E402
 
-MODELS = {"a7": "runs/wm_a7/wm_*.pt", "nov19": "runs/wm/wm_*.pt"}     # nov19: the old model, reported only
+# a7b: retrained with go-now labels (the one judged once it exists); a7 and nov19 are reported only
+MODELS = {"a7b": "runs/wm_a7b/wm_*.pt", "a7": "runs/wm_a7/wm_*.pt", "nov19": "runs/wm/wm_*.pt"}
 RULES = ("never", "everyone", "truck_then_lane", "random")
-P_SAMPLE, HORIZON = 0.1, 40
+P_SAMPLE = 0.1
 SAFE = 0.05         # "the model calls it safe": predicted crash risk under this
 
 
@@ -52,12 +52,7 @@ def go_risk(planner: Planner) -> float:
 
 def truth(env) -> bool:
     """Copy the episode and go: does it crash within the horizon?"""
-    sim = copy.deepcopy(env)
-    for _ in range(HORIZON):
-        _, _, term, trunc, info = sim.step((GO, 0))
-        if term or trunc:
-            return info["reason"] == "crash"
-    return False
+    return fork_go(env)[0] == 1
 
 
 def run(seeds):

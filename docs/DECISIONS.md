@@ -2,6 +2,42 @@
 
 Newest first.
 
+## 2026-12-05: Blind turn A7 world model, one capped retry: teach it what going now leads to (bar unchanged, written before the run)
+- **Context:** the gate below passed 2 of 4. The model reads answers well and a car in view badly:
+  305 of its 391 false "safe" calls had a car in view that was due (going crashes 43%, it says
+  21%). The data held about 1,800 forced goes. An: try a run aimed at that.
+- **Options:** (1) more labels for the same question: at a share of the steps at the line, copy
+  the episode, let the copy go for 8 s, and save what happened and when; the model learns to
+  imagine that outcome; (2) give the model the visible car as numbers (distance, speed) instead of
+  grid cells, a new input; (3) a mixed driver, the model for the hidden lane and a hand rule for
+  cars in view. Chose (1) with An: it changes only the data and one loss term, so a different
+  result has one cause. (2) is the next thing if this misses; (3) is half hand-written.
+- **What changes:**
+  - *Data* (`scripts/collect_turn.py ... cf`): the same 4,000 episodes (seeds 40,000,000+), with a
+    go-now label on 20% of the steps where the car is at the line and has not gone. About 29,000
+    labels (smoke run: 7 an episode, 41% crashes). The episodes themselves are unchanged: the
+    smoke run's outcome table matches the unlabelled one row for row.
+  - *Training* (`go_now_loss` in `lwta/world_model.py`): from each labelled state the model
+    imagines going and is scored against the copy: nothing until step k, then the crash or arrival.
+    Everything else as before. Saved to `runs/wm_a7b`.
+- **Gate:** the same script and the same four bars, word for word, on 1,000 new episodes, seeds
+  43,000,000+ (unused). The first model (`runs/wm_a7`) and the Nov 19 one are scored on the same
+  steps, reported only.
+- **Is this teaching to the test?** The label is the gate's own truth, on different episodes. The
+  gate measures the one thing a planner needs from the model, so training on it is the point; the
+  fresh seeds are what keep it honest.
+- **If 4 of 4:** the planner reading (entry below) runs as written, with `PLAN_WM=runs/wm_a7b/wm_*.pt`,
+  on seeds 42,000,000+. An approved the chain on Dec 5.
+- **If not:** report; this was the one capped retry. An chooses.
+- **Cost:** about 2 hours on half the machine (collection is slower with the copies: about 35 min).
+  The model is now told directly about "go now" but not about "wait two seconds, then go", so a
+  planner may find waiting plans look better or worse than they should; the planner reading is
+  where that would show.
+- **Prediction:** bar 2 passes, a bit better than even (crashes among "safe" calls fall from 14.8%
+  to under 5%). Bar 1 is less sure: about 0.80 needs the car-in-view steps to rank well, and the
+  car still reaches the model as grid cells. Bars 3 and 4 hold. All four: about 2 in 5 again.
+- **Hindsight:** pending.
+
 ## 2026-12-05: Blind turn A7: a first reading of the planner as the driver, chained after the gate (bar written before either result)
 - **Context:** An approved starting the planner step unattended if the gate below passes ("Yes,
   chain it"), so the overnight hours are used. Written while the world model was still training.

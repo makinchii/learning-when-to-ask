@@ -97,8 +97,12 @@ def pad_batch(eps: list[dict], extra: int = K + 1) -> dict:
            "label": torch.zeros(B, L, 6), "action": -torch.ones(B, L, 2, dtype=torch.long),
            "event": torch.zeros(B, L, dtype=torch.long), "ret": torch.zeros(B, L),
            "valid_t": torch.zeros(B, L, dtype=torch.bool), "valid_o": torch.zeros(B, L, dtype=torch.bool)}
+    if "cf" in eps[0]:                # go-now labels (event, step), -1 where there is none
+        out["cf"] = -torch.ones(B, L, 2, dtype=torch.long)
     for i, e in enumerate(eps):
         n = len(e["reward"])          # observations; transitions = n - 1
+        if "cf" in e:
+            out["cf"][i, :n] = torch.from_numpy(e["cf"].astype(np.int64))
         out["grid"][i, :n] = torch.from_numpy(e["grid"])
         out["vec"][i, :n] = torch.from_numpy(e["vec"])
         out["label"][i, :n] = torch.from_numpy(e["label"])
@@ -151,5 +155,26 @@ def loss_fn(model: WorldModel, b: dict) -> tuple[torch.Tensor, dict]:
         l_val_im = l_val_im + masked_mean((model.value(z)[:, 0] - b["ret"][:, sl1].reshape(-1)) ** 2, mv)
         l_cons = l_cons + masked_mean(((z - h[:, sl1].reshape(-1, HID).detach()) ** 2).mean(-1), m)
     loss = l_belief + l_value + (l_ev + l_vec + l_val_im + l_cons) / K
-    return loss, {"belief": l_belief.item(), "value": l_value.item(), "event": l_ev.item() / K,
-                  "vec": l_vec.item() / K, "cons": l_cons.item() / K}
+    parts = {"belief": l_belief.item(), "value": l_value.item(), "event": l_ev.item() / K,
+             "vec": l_vec.item() / K, "cons": l_cons.item() / K}
+    if "cf" in b and (b["cf"][..., 0] >= 0).any():
+        l_go = go_now_loss(model, h, b["cf"])
+        loss, parts["go"] = loss + l_go, l_go.item()
+    return loss, parts
+
+
+def go_now_loss(model: WorldModel, h, cf) -> torch.Tensor:
+    """Imagine going from each labelled state and match what really happened in the copied episode:
+    nothing until step k, then the crash or arrival; nothing at all if the copy was still driving."""
+    m = cf[..., 0] >= 0
+    z, ev, k = h[m], cf[..., 0][m], cf[..., 1][m]
+    go = torch.zeros(1, N_ACT)
+    go[0, 2], go[0, 3] = 1.0, 1.0                      # drive "go", request "none"
+    total, count = 0.0, 0.0
+    for j in range(K):
+        z = model.imagine(z, go.expand(len(z), -1))
+        alive = ((ev == 0) | (j <= k)).float()
+        target = torch.where((ev > 0) & (j == k), ev, torch.zeros_like(ev))
+        total = total + (F.cross_entropy(model.event(z), target, reduction="none") * alive).sum()
+        count = count + alive.sum()
+    return total / count
