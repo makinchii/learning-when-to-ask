@@ -2,6 +2,27 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7: the risk-line driver on fresh seeds (bar written before the run)
+- **Context:** on tuning seeds (entry below) a driver that goes when the model's imagined go-now
+  crash risk is under 10% gained from asking and came close to the careful hand-written driver.
+  The 10% line was picked on those episodes.
+- **Options weighed:** (a) this reading with the three planner bars unchanged; (b) drop bar 3
+  (crashes no higher than the careful driver's), which was my strictness and not the
+  assignment's; (c) retrain so the full planner scores waiting plans properly (90 min plus a reading).
+- **Decision (An):** (a), bars unchanged. `scripts/risk_turn.py`, line fixed at 10%, model
+  `runs/wm_a7b`, 1,000 episodes, seeds 45,000,000+ (unused), asking free. "Asking everyone" is the
+  hand rule's pattern for both drivers.
+- **Bar (all three):** (1) never asking, risk-line minus the better hand-written never-asker: low
+  end of the 95% interval above -0.25; (2) asking everyone minus never asking: interval above 0;
+  (3) crashes per crossing when asking everyone: not above the careful driver's by more than the
+  95% interval of the difference.
+- **What a pass means:** a model-based driver candidate for A7 in which the decision to go is the
+  learned model's and the approach to the line is hand-written. Next would be the request policy
+  trained against it; not started without An.
+- **Prediction:** bars 1 and 2 pass (about 9 in 10 each); bar 3 about even (3.1% against 2.3% on
+  the tuning episodes, and the line was picked there). All three: about 1 in 2.
+- **Hindsight:** pending.
+
 ## 2026-12-06: Blind turn A7: two looks on tuning seeds after the planner's 1 of 3 (not a result)
 - **Context:** with the creep rule the planner matched the hand never-asker but crashed more with
   answers and gained nothing. An: a hand-written driver does not meet the assignment, keep going.
