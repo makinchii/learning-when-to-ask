@@ -18,7 +18,22 @@ Newest first.
   asking everyone 17% crashes, 8% timeouts. Too few episodes to judge.
 - **Prediction:** not met. Crashes fall a lot and timeouts rise; bar 3 (crashes per crossing not
   above the careful driver's 3.7%) is the likeliest miss, then bar 1. Chance of all three: 1 in 6.
-- **Hindsight:** pending.
+- **Hindsight (Dec 6):** bar NOT met, 1 of 3 as built (seeds 44,000,000+, 1,000 episodes, now used).
+  Hand-written: bold -0.75 (22.1% crashes), careful never asking -0.95 (40% timeouts), careful
+  asking everyone +0.12 (3.0% crashes, 4% timeouts).
+  Planner never asking: -0.78, 75% arrive, 4.5% crashes, 20% timeouts.
+  Planner asking everyone: -0.81, 78% arrive, 12.0% crashes, 10% timeouts.
+  1. Never asking, minus the bold driver: -0.03 +/- 0.17 (bar: low end above -0.25), pass.
+  2. Asking everyone minus never asking: -0.03 +/- 0.13 (bar: above 0), FAIL.
+  3. Crashes per crossing, asking everyone: 13.4% against 3.1%, FAIL.
+  Asking everyone, planner minus careful driver: -0.93 +/- 0.14. Pessimism 1: 1 of 3 (bar 2 only).
+  The creep rule did what it was for: never asking, the planner now matches the better hand-written
+  never-asker with a fifth of its crashes. The miss is in using answers: with answers it goes more
+  and crashes almost three times as often, so it gains nothing, where the careful driver gains
+  +1.07 from the same answers. Prediction right on the verdict and on bar 3, wrong on bar 1 (it
+  passed) and I did not expect bar 2 to fail. Cause not measured; one known difference: this
+  agent asks at every step (88 questions an episode against the hand rule's 17), a pattern the
+  training episodes do not have. The hand-written driver stays. Data: `runs/turn/plan_a7_nocreep.json`.
 
 ## 2026-12-06: Blind turn A7: planner reading run after a failed gate, as a look (written before the run)
 - **Context:** the retrained model (`runs/wm_a7b`) passed 3 of 4 gate bars; it missed bar 3 (calls
