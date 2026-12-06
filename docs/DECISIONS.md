@@ -37,7 +37,8 @@ Newest first.
 - **Prediction:** if the gate passes, about even. Bar 2 is the likeliest to pass (the gate's bar 4
   already asks that answers move the model). Bar 1 is the risk: plans are open-loop, the car cannot
   stop again once "go" begins in a plan, and the value past 8 s comes from the mixed drivers' data.
-- **Hindsight:** pending.
+- **Hindsight:** not run. The gate below passed 2 of 4, and this was written to run only on 4 of 4.
+  Seeds 42,000,000+ are unused.
 
 ## 2026-12-05: Blind turn A7: can a world model trained on it tell a safe go from an unsafe one? (gate written before the run)
 - **Context:** A7 has a passing request learner (Dec 4) but a hand-written driver, and the
@@ -82,7 +83,26 @@ Newest first.
   passes. Bar 2 is the risk: the model has to be right exactly where it is most confident. Bar 4
   is the other risk, since it needs the answers to change the model's mind. The Nov 19 model fails
   all four (smoke run: risk 12.2% where going crashes, 11.5% where it does not).
-- **Hindsight:** pending.
+- **Hindsight:** **gate NOT passed, 2 of 4** (`runs/turn/gate_a7_wm.json`, 7,144 sampled steps from
+  1,000 episodes, run once; data 2 min, training 77 min, gate about 2 min). The planner reading
+  did not run.
+  - *Bar 1, ranking:* AUC 0.709 (needs 0.80). **Fail.**
+  - *Bar 2, not fooled:* it calls 36.9% of steps safe and 14.8% of those crash; its own risk
+    there is 3.5%. **Fail.**
+  - *Bar 3, not useless:* it calls safe 81.3% of the careful driver's safe goes. Pass.
+  - *Bar 4, uses what it is told:* AUC 0.765 with the lane hidden and no car in view. Pass.
+  - *It has signal now:* mean risk 24.1% where going crashes against 11.3% where it does not
+    (the Nov 19 model on the same steps: 16.2% against 11.2%, AUC 0.633, 5% of safe goes called safe).
+  - *Where it is fooled (same rows, looked at after the result):* 305 of its 391 false "safe"
+    calls have a car in view that is due. On those steps going crashes 43% of the time, the model
+    says 21%, AUC 0.607. With the lane hidden and a fresh answer in hand it is good: AUC 0.885,
+    0.8% crashes among the steps it calls safe. With the lane in the ego's own view: AUC 0.999.
+    So it reads answers well and reads a car it can see badly.
+  - *A likely cause, not tested:* the data holds about 1,800 forced goes, perhaps half with a car
+    in view, and the car reaches the model only as cells in the grid.
+  - *Prediction:* right on bars 3 and 4 and on bar 2 being the risk; wrong on bar 1, which I
+    expected to pass because a car in view is easy to read. It was the hard part.
+  - *Open:* An chooses what follows.
 
 ## 2026-12-04: Blind turn: overnight training on the long, always-blind hidden lane (bars written before the run)
 - **Context:** An chose this after the count below: train a request learner on the one road from
