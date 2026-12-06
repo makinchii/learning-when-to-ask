@@ -11,7 +11,7 @@ Newest first.
      No: gain from asking +0.03 +/- 0.19, crashes 12.9% against 6.2% never asking.
   2. *A simpler model-based driver:* the hand driver's approach (go to 8 m before the line, creep
      to 1 m before it), but it goes when the model's imagined go-now crash risk is under a line.
-     Line 5% / 10% / 14% / 20%: never asking -1.03 / -0.39 / -0.42 / -0.52; asking +(-0.51) /
+     Line 5% / 10% / 14% / 20%: never asking -1.03 / -0.39 / -0.42 / -0.52; asking -0.51 /
      +0.04 / -0.02 / -0.15; crashes when asking 0.4% / 3.1% / 6.5% / 10.8%.
      Same episodes, hand-written: bold -0.77, careful never asking -1.20, careful asking +0.12 (2.3% crashes).
      At the 10% line: gain from asking +0.43 +/- 0.16; never asking it beats the bold driver by
