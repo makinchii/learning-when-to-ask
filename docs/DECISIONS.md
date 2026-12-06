@@ -33,6 +33,15 @@ Newest first.
   measured. One thing known: the go-now labels trained the model on going from real moments, and
   nothing taught it what waiting and then going leads to, which is the other half of every plan
   the planner compares. The hand-written driver stays. Data: `runs/turn/plan_a7.json`.
+  **Check afterwards (Dec 6, tuning seeds 7,903,000+, 240 episodes; An asked why):** "not waiting
+  at all" above was wrong. The planner creeps: 71% of its steps are creep, 7% stop, 22% go. It
+  creeps past the stop line into the road and is hit there: in 86% of its crashes the last action
+  is creep, 94% have no go at the end, and the car is 3 to 17 m past the line. At 1,724 moments at
+  the line it picks go-now at 0% of those where going crashes and at 2.9% of those where going is
+  fine; a waiting plan scores higher by 0.87 even when going is fine (it gives a fine go a 22%
+  crash chance; truly 0%). So two faults: it does not know creeping past the line is being in the
+  road (the data has almost no such creeping), and it rates going too low once at the line.
+  Scripts and rows: `why.py`, `why2.py`, `why.json`, `why2.json` in the session scratchpad.
 
 ## 2026-12-05: Blind turn A7 world model, one capped retry: teach it what going now leads to (bar unchanged, written before the run)
 - **Context:** the gate below passed 2 of 4. The model reads answers well and a car in view badly:
