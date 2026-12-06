@@ -46,14 +46,14 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    `scripts/eval_turn_ppo.py` read the same key). It reproduces the saved passing run row for row
    (240 of 240), and `python scripts/eval_turn_ppo.py smoke risk` gives 16 of 16 at two prices.
    Training costs 98 s an update in setup T2 (5 workers): 300 updates is about 8 hours a run.
-2. **Check there is room at a price: RUNNING since the evening of Dec 6** (bar and prediction in the
-   newest DECISIONS entry; An agreed the bar). `python scripts/room_turn.py run 1000 7906000
-   runs/turn/room_a7.json 16`, log in `runs/turn/room_a7.log`, about 1.5 hours; it saves only at the
-   end, so a reboot loses it (rerun the same command; the seeds are then still the tuning block
-   7,906,000+). Read it with `python scripts/room_turn.py report runs/turn/room_a7.json`, fill the
-   entry's hindsight, and report to An. Met: An picks prices, then part 3 gets its own entry and
-   bars. Not met: nothing is trained. The cheating rule for this driver is built
-   (`RiskLineDriver.right_to_go`, `right_to_go` in `lwta/turn_policies.py`), 30 s an episode.
+2. **Room at a price: DONE, bar MET 3 of 3 (Dec 6, tuning seeds 7,906,000+; newest DECISIONS entry).**
+   With the risk-line driver the cheating rule beats never asking by +0.44 +/- 0.06 with 0.7
+   questions an episode, and stops paying only at a price of 0.34. Asking everyone stops paying at
+   0.0068. Lead over never asking at 2 / 4 / 8 times that: +0.43 / +0.41 / +0.37; at the old A7
+   test prices (0.065 / 0.13 / 0.26): +0.36 / +0.27 / +0.10. Read it again with
+   `python scripts/room_turn.py report runs/turn/room_a7.json`. Tuning seeds: not a paper result.
+   **Waiting on An:** which prices to train and test at, and whether to chain the real test after
+   a tuning pass. Then part 3 gets its entry and bars before any training.
    Background: asking is worth +0.31 free. The A7 prices
    (`levels["A7"]`: 0, 0.0325, 0.0649, 0.1298, 0.2597, 0.5194; the learner was tested at the
    middle three) were set for the hand-written drivers. Before any

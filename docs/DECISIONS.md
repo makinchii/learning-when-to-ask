@@ -39,7 +39,37 @@ Newest first.
   the best simple rule at the lowest price, where asking everyone is nearly free and also gets the
   answers that stop a bad go. Smoke run (16 episodes, 7,901,000+, bugs only): everything ran;
   the cheating rule asked 0.8 questions an episode, 92% of them to the first car in line.
-- **Hindsight:** (after the run)
+- **Hindsight (Dec 6):** bar MET, 3 of 3 prices (tuning seeds 7,906,000+, 1,000 episodes, now used;
+  about 1.5 hours). Tuning seeds: this sets prices, it is not a result for the paper.
+  | rule | score, free | arrive | crash | timeout | crashes per crossing | questions | stops paying at |
+  |---|---|---|---|---|---|---|---|
+  | hand-written bold driver | -0.77 | 76% | 22.3% | 2% | 22.7% | 0 | |
+  | never asking | -0.41 | 80% | 2.8% | 18% | 3.4% | 0 | |
+  | truck only | -0.35 | 82% | 3.9% | 14% | 4.5% | 4.3 | 0.0083 |
+  | first car in line only | -0.40 | 76% | 0.4% | 24% | 0.5% | 6.7 | 0.0007 |
+  | truck and first car | -0.23 | 81% | 0.5% | 19% | 0.6% | 9.9 | 0.0094 |
+  | everyone | -0.15 | 82% | 0.5% | 17% | 0.6% | 28.2 | 0.0068 |
+  | random, cheating rule's rate | -0.38 | 81% | 2.8% | 17% | 3.4% | 0.8 | 0.0251 |
+  | cheating rule | +0.03 | 89% | 2.0% | 9% | 2.2% | 0.7 | 0.3396 |
+  - *At the bar's prices (0.0024 / 0.0047 / 0.0071):* cheating rule minus never asking +0.44 +/-
+    0.06 at all three; minus the best simple rule +0.27 +/- 0.07 (everyone) / +0.35 +/- 0.07 /
+    +0.39 +/- 0.07 (truck and first car).
+  - *At 2 / 4 / 8 / 16 times the price where asking everyone stops paying (0.0068):* minus never
+    asking +0.43 / +0.41 / +0.37 / +0.30, all +/- 0.06. From 4 times up no simple rule beats never
+    asking, so the two comparisons are the same one.
+  - *At the old A7 test prices (0.065 / 0.13 / 0.26), worked out from the same rows:* +0.36 /
+    +0.27 / +0.10. The cheating rule stops paying at 0.34.
+  - *Whom it asks:* truck 42%, first car in line 52%, the rest 6%. 0.7 questions an episode.
+  - *What the gain is:* mostly waiting less (timeouts 18% to 9%, arrivals 80% to 89%). It leaves
+    most of the crashes in (2.2% per crossing against 0.6% for asking everyone), as expected of a
+    rule that only asks in order to go.
+  - *Also seen:* asking the truck, the known car or a cross-street car alone raises crashes per
+    crossing (4.5 to 4.8% against 3.4%): one answer makes this driver go more readily.
+  - *Prediction:* wrong on size. I expected a lead of about +0.2 and a possible miss against
+    asking everyone at the lowest price; the lead is +0.44 and it beats asking everyone even
+    when asking is free (+0.18), because picking the moment gets the car across where asking
+    everyone still waits.
+  - *Open:* An picks the prices for training. Data: `runs/turn/room_a7.json`, `.log`.
 
 ## 2026-12-06: The risk-line driver as a class the training loop can use (check written before the run)
 - **Context:** the driver that passed lives inline in `scripts/risk_turn.py`. The training loop

@@ -51,8 +51,10 @@ state, the next steps, the seeds used and the commands.
   beats the bold driver by +0.30; it gains +0.31 from asking; 0.5% crashes per crossing against
   the careful hand-written driver's 2.4%. It trails that driver by 0.21 when both ask.
 - **The full planner fails as a driver on A7** (crashes more with answers, gains nothing).
-- **Open:** no request policy has been trained against the risk-line driver, and asking is worth
-  only +0.31 to it, so prices need checking first.
+- **Room for a good asker: PASS on tuning seeds** (7,906,000+). With the risk-line driver
+  (`RiskLineDriver`, `lwta/planner.py`) the cheating rule beats never asking by +0.44 with 0.7
+  questions an episode (`scripts/room_turn.py`).
+- **Open:** no request policy has been trained against the risk-line driver; An picks the prices.
 
 ## Status of the commute lane (as of Nov 26)
 Results and every failed attempt are in `docs/DECISIONS.md` (newest first). `docs/RESULTS.md`
