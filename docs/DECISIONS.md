@@ -2,6 +2,43 @@
 
 Newest first.
 
+## 2026-12-05: Blind turn A7: a first reading of the planner as the driver, chained after the gate (bar written before either result)
+- **Context:** An approved starting the planner step unattended if the gate below passes ("Yes,
+  chain it"), so the overnight hours are used. Written while the world model was still training.
+- **Options:** (a) the real planner test at once, on unused seeds; (b) a reading on tuning seeds
+  with the planner as built and one written-down variant, the real test only after An has seen
+  it. Chose (b): a real test runs once, and an untuned planner nobody has looked at would most
+  likely spend it. The blocked lane's planner also had a tuning reading before its test.
+- **Only if the gate passes all four.** Otherwise this does not run.
+- **Run:** `python scripts/plan_turn.py run 1000 42000000 runs/turn/plan_a7.json 12`. 1,000 A7
+  episodes, tuning seeds 42,000,000+ (unused), asking free, same episodes for every row:
+  - the bold driver; the careful driver never asking; the careful driver asking everyone;
+  - the planner (`lwta/planner.py`, 23 plans "stop or creep for s steps, then go" over 8 s, the
+    `runs/wm_a7` model) never asking and asking everyone on every step;
+  - the same with pessimism 1 (plan value = the three copies' mean minus their spread). That is
+    the one variant. Nothing else is tuned.
+- **Bar, for the planner as built (pessimism 0)**, the assignment's bar as on Nov 26 and 27: the
+  driver plans with a learned model and uses what it is told; it need not match the hand-written one.
+  1. Never asking, planner minus the better hand-written never-asker (bold or careful): low end
+     of the 95% interval above −0.25 (the blocked lane used −0.10 on a prize of +0.36; A7's is +0.86).
+  2. Asking everyone, the planner gains over itself never asking: interval above 0.
+  3. Crashes per crossing attempted, asking everyone: the planner is not above the careful driver
+     by more than the 95% interval.
+  - *Met:* worth the real test on unused seeds and then a learner trained with the planner
+    driving, each with its own entry. An decides; nothing more runs unattended.
+  - *Met only with pessimism 1:* report it as the variant; An chooses.
+  - *Not met:* report which bar failed and what the planner did (crossed blind, never went, ignored
+    answers). An chooses.
+- **Reported:** asking everyone, planner minus the careful driver; arrive, crash and timeout shares.
+- **Cost:** about 10 minutes on 12 threads. The −0.25 is my number. A never-asking planner that
+  maximises the score may cross blind as the bold driver does (bold is the better never-asker on
+  A7), which bar 1 allows and bar 3 does not judge; the learner's crash bar would then be read
+  against a driver that gambles, and the write-up has to say so.
+- **Prediction:** if the gate passes, about even. Bar 2 is the likeliest to pass (the gate's bar 4
+  already asks that answers move the model). Bar 1 is the risk: plans are open-loop, the car cannot
+  stop again once "go" begins in a plan, and the value past 8 s comes from the mixed drivers' data.
+- **Hindsight:** pending.
+
 ## 2026-12-05: Blind turn A7: can a world model trained on it tell a safe go from an unsafe one? (gate written before the run)
 - **Context:** A7 has a passing request learner (Dec 4) but a hand-written driver, and the
   assignment asks for a model-based one. The only planner tried on a blind turn was on Nov 19, on
