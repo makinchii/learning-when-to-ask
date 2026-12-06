@@ -2,6 +2,37 @@
 
 Newest first.
 
+## 2026-12-06: The risk-line driver as a class the training loop can use (check written before the run)
+- **Context:** the driver that passed lives inline in `scripts/risk_turn.py`. The training loop
+  (`lwta/ppo.py`), the rule check and the learner's test all take a driver class with `reset`,
+  `act`, `.committed` and `.safe_with`. Part 1 of the request-policy plan An approved on Dec 6.
+- **Options:**
+  - *Whose model state:* (a) the driver keeps its own, updated inside `act`; (b) it reads the
+    training loop's planner. (b) saves one model update a step but only works inside that loop;
+    the rule check and the never-asking episode that training scores against have no planner.
+  - *The price:* the price is one of the numbers in the observation (`lwta/env.py`, `vec[3]`) and
+    the world model reads it. (a) show the driver's model the real price; (b) always show it 0.
+- **Choice:** `RiskLineDriver` in `lwta/planner.py`, own model state, price shown as 0. It rebuilds
+  last step's action from its own drive and the question the env sent (`env.last_requests`). The
+  model copies load once per worker. `go_risk` moved from the gate script to `lwta/planner.py`.
+  Switch: `"risk_driver": true` in the scene (`lwta/ppo.py`, `scripts/check_turn.py`,
+  `scripts/eval_turn_ppo.py`); with it the learner's input comes from `runs/wm_a7b` too.
+- **Why:** the driver passed with the price at 0, so that is the driver that was tested. A driver
+  that does not look at the price also keeps one never-asking baseline for every price, and lets
+  free-asking episodes be scored at any price afterwards.
+- **Cost:** the model is updated twice a step in training (once for the driver, once for the
+  learner's input, which does see the price). `safe_with` ignores the messages it is handed: this
+  driver cannot be asked "would you go with a different answer" without running the model again,
+  so the old one-step asking rule (`voi`) does not work with it.
+- **Check (no new seeds; both must hold):**
+  1. `scripts/risk_turn.py`, now on the class, gives the saved rows of
+     `runs/turn/risk_a7_worst.json` on its first 48 seeds (46,000,000+, already used): return,
+     ending and questions equal in every row of all five conditions. Pass: 240 of 240.
+  2. `python scripts/eval_turn_ppo.py smoke risk`: the learner's loop with no questions scores
+     exactly like the never-asking rule on 16 smoke seeds (7,900,000+), at price 0 and at 0.1298.
+     Pass: 16 of 16 at both.
+- **Hindsight:** (after the run)
+
 ## 2026-12-06: Blind turn A7 risk-line driver, most worried copy, on fresh seeds (bar written before the run)
 - **Context:** the tuning look below: at the 10% line, reading the most worried of the three model
   copies instead of their average brought crashes per crossing from 5.8% to 1.2% (careful driver

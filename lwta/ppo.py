@@ -11,7 +11,7 @@ import torch
 import torch.nn as nn
 
 from .env import BlindTurnEnv
-from .planner import Planner, PlannerAgent
+from .planner import Planner, PlannerAgent, RiskLineDriver
 from .policies import GapDriver, InformedDriver, LineDriver
 from .turn import CONNECTED, TurnEnv
 from .turn_policies import Asker, run_episode
@@ -66,14 +66,19 @@ _W = {}
 def _init_worker(levels=GRIDS["wide"], connected=False, relative=False, scene=None):
     """``connected``: the Dec 2 blind turn (every car connected, answer fixes) with the careful driver.
 
+    ``scene`` with ``risk_driver``: the model-based risk-line driver drives (Dec 6), and the learner's input
+    comes from the same world model.
+
     ``relative`` (connected only): the blocked lane's scoring. Each step's reward is minus the price
     paid at that step; the last step adds the episode's score before prices minus the same driver's
     score with no questions on the same road. ``scene``: config changes on top (Dec 4 search).
     """
     torch.set_num_threads(1)
+    risk = False
     if connected:
         config = {**CONNECTED, **(scene or {}), "cost_levels": list(levels)}
-        _W["driver_cls"] = GapDriver if config.pop("gap_driver", False) else LineDriver    # Dec 4 long road
+        gap, risk = config.pop("gap_driver", False), config.pop("risk_driver", False)      # Dec 4 long road; Dec 6
+        _W["driver_cls"] = RiskLineDriver if risk else GapDriver if gap else LineDriver
         _W["env"] = TurnEnv(config)
         _W["driver"] = _W["driver_cls"]()
         # same config, price left unset: the price is drawn from the world's random numbers in reset
@@ -81,7 +86,7 @@ def _init_worker(levels=GRIDS["wide"], connected=False, relative=False, scene=No
     else:
         _W["env"] = BlindTurnEnv({"cost_levels": list(levels)})
         _W["driver"] = InformedDriver()
-    _W["planner"] = Planner()
+    _W["planner"] = Planner(RiskLineDriver.WM) if risk else Planner()
 
 
 def collect(args):

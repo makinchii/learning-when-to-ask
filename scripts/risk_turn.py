@@ -1,9 +1,10 @@
 """Risk-line driver on blind-turn scene A7 (docs/DECISIONS.md, Dec 6), against the hand-written drivers on the
 same episodes. Asking is free here.
 
-The risk-line driver approaches as the hand-written driver does (go to 8 m before the line, creep to 1 m before
-it, then stop). It goes when the world model's imagined crash risk for going now is under ``LINE``; the risk
-is the most worried of the three model copies' (Dec 6: the average let it go blind too easily).
+The risk-line driver (``RiskLineDriver`` in lwta/planner.py) approaches as the hand-written driver does (go to
+8 m before the line, creep to 1 m before it, then stop). It goes when the world model's imagined crash risk for
+going now is under ``LINE``; the risk is the most worried of the three model copies' (Dec 6: the average let it go
+blind too easily).
 
   hand/bold, hand/never, hand/everyone   the bold driver; the careful driver never asking / asking everyone
   risk/none, risk/ask                    the risk-line driver never asking / asking everyone the same way
@@ -23,14 +24,12 @@ import torch
 sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
 from collect_turn import scene_config  # noqa: E402
-from gate_turn_wm import go_risk  # noqa: E402
-from lwta.planner import CREEP, GO, STOP, Planner  # noqa: E402
+from lwta.planner import RiskLineDriver  # noqa: E402
 from lwta.policies import LineDriver  # noqa: E402
 from lwta.turn import TurnEnv  # noqa: E402
 from lwta.turn_policies import GIVE_UP, STALE, TARGETS, car_unknown, make, run_episode  # noqa: E402
 
-WM = "runs/wm_a7b/wm_*.pt"
-LINE = 0.10         # picked on tuning seeds 7,904,000+ and 7,905,000+
+LINE = RiskLineDriver.LINE
 CONDS = [("hand", "bold"), ("hand", "never"), ("hand", "everyone"), ("risk", "none"), ("risk", "ask")]
 
 
@@ -51,7 +50,7 @@ def run(args):
     (kind, mode), seeds = args
     torch.set_num_threads(1)
     env, rows = TurnEnv({**scene_config(), "cost": 0.0}), []
-    planner = Planner(WM) if kind == "risk" else None
+    driver = RiskLineDriver() if kind == "risk" else None
     for s in seeds:
         if kind == "hand":
             r = run_episode(env, make(mode, 0.0, LineDriver), s)
@@ -59,21 +58,11 @@ def run(args):
                          "requests": r["requests"]})
             continue
         env.reset(seed=s)
-        planner.reset()
-        ret, done, asked, committed = 0.0, False, {}, False
+        driver.reset(env)
+        ret, done, asked = 0.0, False, {}
         while not done:
-            planner.observe(env.last_obs, plan=False)
-            prog = env.ego_progress()
-            if committed or prog > 3.0:
-                committed, drive = True, GO
-            elif prog < -8.0:
-                drive = GO
-            elif go_risk(planner, worst=True) < LINE:
-                committed, drive = prog > -2.0, GO
-            else:
-                drive = CREEP if prog < -1.0 else STOP
-            a = (drive, ask_everyone(env, asked) if mode == "ask" and not committed else 0)
-            planner.record(a)
+            drive = driver.act(env)[0]
+            a = (drive, ask_everyone(env, asked) if mode == "ask" and not driver.committed else 0)
             _, r, term, trunc, info = env.step(a)
             ret, done = ret + r, term or trunc
         rows.append({"cond": f"risk/{mode}", "seed": s, "return": ret, "reason": info["reason"],

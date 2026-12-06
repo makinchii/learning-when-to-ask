@@ -19,36 +19,17 @@ import torch
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
-from collect_turn import HORIZON, fork_go, scene_config  # noqa: E402
-from lwta.planner import Planner  # noqa: E402
+from collect_turn import fork_go, scene_config  # noqa: E402
+from lwta.planner import Planner, go_risk  # noqa: E402
 from lwta.policies import GO, LineDriver  # noqa: E402
 from lwta.turn import TurnEnv  # noqa: E402
 from lwta.turn_policies import make  # noqa: E402
-from lwta.world_model import N_ACT  # noqa: E402
 
 # a7b: retrained with go-now labels (the one judged once it exists); a7 and nov19 are reported only
 MODELS = {"a7b": "runs/wm_a7b/wm_*.pt", "a7": "runs/wm_a7/wm_*.pt", "nov19": "runs/wm/wm_*.pt"}
 RULES = ("never", "everyone", "truck_then_lane", "random")
 P_SAMPLE = 0.1
 SAFE = 0.05         # "the model calls it safe": predicted crash risk under this
-
-
-@torch.no_grad()
-def go_risk(planner: Planner, worst: bool = False) -> float:
-    """Chance of a crash within the horizon if the car goes now and keeps going: the ensemble's average,
-    or with ``worst`` its most worried member."""
-    act = torch.zeros(1, N_ACT)
-    act[0, GO], act[0, 3] = 1.0, 1.0
-    out = []
-    for m, h in zip(planner.models, planner.h):
-        z, alive, pc = h, 1.0, 0.0
-        for _ in range(HORIZON):
-            z = m.imagine(z, act)
-            p = m.event(z).softmax(-1)[0]
-            pc += alive * float(p[1])
-            alive *= float(p[0])
-        out.append(pc)
-    return float(np.max(out) if worst else np.mean(out))
 
 
 def truth(env) -> bool:

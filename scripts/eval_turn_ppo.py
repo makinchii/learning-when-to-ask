@@ -1,7 +1,8 @@
 """Test of the request learner on the connected blind turn (docs/DECISIONS.md, Dec 2). The test runs once.
 
-  python scripts/eval_turn_ppo.py smoke                                   the learner's loop with no
-         questions must score exactly like never asking (seeds 7,900,000+)
+  python scripts/eval_turn_ppo.py smoke [risk]                            the learner's loop with no
+         questions must score exactly like never asking (seeds 7,900,000+); "risk": on scene A7 with
+         the risk-line driver, also at a price above zero
   python scripts/eval_turn_ppo.py test conn_s0,conn_s1,conn_s2 720000 1000
   python scripts/eval_turn_ppo.py report 720000 1000 [out.md]             writes docs/RESULTS_turn_learner.md
 """
@@ -17,7 +18,7 @@ import torch
 sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
 import check_turn as ct  # noqa: E402
-from lwta.planner import Planner, PlannerAgent  # noqa: E402
+from lwta.planner import Planner, PlannerAgent, RiskLineDriver  # noqa: E402
 from lwta.policies import GapDriver, LineDriver  # noqa: E402
 from lwta.ppo import GRIDS, load_request_fn  # noqa: E402
 from lwta.turn import CONNECTED, TurnEnv  # noqa: E402
@@ -36,9 +37,10 @@ def learner(args):
     fn = load_request_fn(f"runs/ppo/{run}.pt") if run else (lambda feat, env: 0)
     levels = fn.levels if run else GRIDS["connected"]       # the prices the run was trained on
     config = {**CONNECTED, **(scene[0] if scene else {}), "cost_levels": list(levels), "cost": price}
-    driver = GapDriver if config.pop("gap_driver", False) else LineDriver       # Dec 4 long road
+    gap, risk = config.pop("gap_driver", False), config.pop("risk_driver", False)       # Dec 4 long road; Dec 6
+    driver = RiskLineDriver if risk else GapDriver if gap else LineDriver
     env = TurnEnv(config)
-    planner, rows = Planner(), []
+    planner, rows = Planner(RiskLineDriver.WM) if risk else Planner(), []
     for s in seeds:
         torch.manual_seed(s)
         agent = PlannerAgent(planner, "policy", request_fn=fn, driver=driver())
@@ -126,18 +128,20 @@ def report(seed0, n, out="docs/RESULTS_turn_learner.md"):
     sys.stdout.buffer.write(text.encode("utf-8"))
 
 
-def smoke():
+def smoke(risk=False):
     seeds = list(range(7_900_000, 7_900_016))
-    a = learner((None, 0.0, seeds))
-    b = [ct.run((name, seeds, ct.CONNECTED, 0.0)) for name in ("never",)][0]
-    same = sum((x["return"], x["reason"]) == (y["return"], y["reason"]) for x, y in zip(a, b))
-    print(f"learner loop with no questions = never asking on {same} of {len(seeds)} seeds")
+    scene = [{**json.load(open(f"{ct.OUT}/night_plan.json"))["scenes"]["A7"], "risk_driver": True}] if risk else []
+    b = ct.run(("never", seeds, {**ct.CONNECTED, **(scene[0] if risk else {})}, 0.0))
+    for price in (0.0, 0.1298) if risk else (0.0,):     # the risk-line driver must not drive by the price
+        a = learner((None, price, seeds, *scene))
+        same = sum((x["return"], x["reason"]) == (y["return"], y["reason"]) for x, y in zip(a, b))
+        print(f"price {price}: learner loop with no questions = never asking on {same} of {len(seeds)} seeds")
 
 
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "smoke":
-        smoke()
+        smoke(sys.argv[2:] == ["risk"])
     elif mode == "test":
         test(sys.argv[2].split(","), int(sys.argv[3]), int(sys.argv[4]))
     else:

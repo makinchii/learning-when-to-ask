@@ -22,6 +22,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, ".")
+from lwta.planner import RiskLineDriver  # noqa: E402
 from lwta.policies import GapDriver, InformedDriver, LineDriver, ViewDriver  # noqa: E402
 from lwta.turn import CONNECTED as TURN_CONNECTED, TurnEnv  # noqa: E402
 from lwta.turn_policies import NEVER, RULES, SIMPLE_ASKING, TARGETS, run_rule  # noqa: E402
@@ -50,6 +51,7 @@ def run(args):
     driver = LineDriver if config.pop("line_driver", False) else InformedDriver
     driver = ViewDriver if config.pop("view_driver", False) else driver
     driver = GapDriver if config.pop("gap_driver", False) else driver
+    driver = RiskLineDriver if config.pop("risk_driver", False) else driver     # Dec 6, model-based
     env = TurnEnv({"cost": 0.0, **config})
     return [dict(run_rule(env, name, s, p, driver), rule=name) for s in seeds]
 

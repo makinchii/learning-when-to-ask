@@ -12,7 +12,8 @@ import glob
 import numpy as np
 import torch
 
-from .env import SLOT_FIELDS, SLOT_OF
+from .env import REQUESTS, SLOT_FIELDS, SLOT_OF
+from .policies import NONE, Policy
 from .world_model import HID, N_ACT, WorldModel
 
 STOP, CREEP, GO = 0, 1, 2
@@ -120,6 +121,74 @@ class Planner:
                             self.prev.repeat(n, 1)) for m, h in zip(self.models, self.h_before)]
         v = self.plan_values(hs)                                     # (n, plans); plan 0 = go now
         return [(t, p, c, float(v[i, 0]), float(v[i, 1:].max())) for i, (t, p, c) in enumerate(meta)]
+
+
+@torch.no_grad()
+def go_risk(planner, worst: bool = False, horizon: int = 40) -> float:
+    """Chance of a crash within the horizon (8 s) if the car goes now and keeps going: the ensemble's
+    average, or with ``worst`` its most worried member. ``planner``: anything with ``models`` and ``h``."""
+    act = torch.zeros(1, N_ACT)
+    act[0, GO], act[0, 3] = 1.0, 1.0
+    out = []
+    for m, h in zip(planner.models, planner.h):
+        z, alive, pc = h, 1.0, 0.0
+        for _ in range(horizon):
+            z = m.imagine(z, act)
+            p = m.event(z).softmax(-1)[0]
+            pc += alive * float(p[1])
+            alive *= float(p[0])
+        out.append(pc)
+    return float(np.max(out) if worst else np.mean(out))
+
+
+_MODELS: dict = {}      # world-model copies by path pattern, loaded once per process
+
+
+class RiskLineDriver(Policy):
+    """Model-based driver for blind-turn scene A7 (docs/DECISIONS.md, Dec 6).
+
+    It approaches as the hand-written driver does (``Policy.drive``: go to 8 m before the line, creep
+    to 1 m before it, then stop) and goes when the world model's imagined crash risk for going now,
+    read from the most worried of the three copies, is under ``LINE``. It asks nobody.
+
+    It keeps its own model state, so any loop that calls ``reset`` once and ``act`` every step can use
+    it. The model is always shown a price of 0, as in the run it passed: the price does not drive.
+    """
+    name = "risk-line driver"
+    WM = "runs/wm_a7b/wm_*.pt"
+    LINE = 0.10         # picked on tuning seeds 7,904,000+ and 7,905,000+
+
+    @property
+    def models(self):
+        if self.WM not in _MODELS:
+            _MODELS[self.WM] = Planner(self.WM).models
+        return _MODELS[self.WM]
+
+    def reset(self, env):
+        super().reset(env)
+        self.h = [torch.zeros(1, HID) for _ in self.models]
+        self.last_drive, self.risk = None, None
+
+    def safe_with(self, env, messages=None) -> bool:
+        """Would it go now? The model reads answers from the observation, so ``messages`` is not used."""
+        if self.risk is None:
+            self.risk = go_risk(self, worst=True)
+        return self.risk < self.LINE
+
+    @torch.no_grad()
+    def act(self, env):
+        prev = torch.zeros(1, N_ACT)
+        if self.last_drive is not None:     # last step's action: its own drive and the question the env sent
+            asked = env.last_requests[0][0] if env.last_requests else "none"
+            prev[0, self.last_drive] = prev[0, 3 + REQUESTS.index(asked)] = 1.0
+        grid = torch.from_numpy(env.last_obs["grid"].astype(np.float16)).unsqueeze(0)
+        vec = torch.from_numpy(env.last_obs["vec"]).unsqueeze(0).clone()
+        vec[0, 3] = 0.0                     # the price
+        self.h = [m.step_filter(h, grid, vec, prev) for m, h in zip(self.models, self.h)]
+        self.risk = None
+        deciding = not self.committed and -8.0 <= env.ego_progress() <= 3.0    # else ``drive`` goes anyway
+        self.last_drive = self.drive(env, deciding and self.safe_with(env))
+        return self.last_drive, NONE
 
 
 class PlannerAgent:
