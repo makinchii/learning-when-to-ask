@@ -2,6 +2,26 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7: two looks on tuning seeds after the planner's 1 of 3 (not a result)
+- **Context:** with the creep rule the planner matched the hand never-asker but crashed more with
+  answers and gained nothing. An: a hand-written driver does not meet the assignment, keep going.
+- **Looked at (480 episodes, tuning seeds 7,904,000+, asking free, model `runs/wm_a7b`):**
+  1. *Was it the asking pattern?* The planner asking as the hand rule does (each neighbour when its
+     answer is missing or older than 2 s, 28 questions an episode) instead of at every step (89).
+     No: gain from asking +0.03 +/- 0.19, crashes 12.9% against 6.2% never asking.
+  2. *A simpler model-based driver:* the hand driver's approach (go to 8 m before the line, creep
+     to 1 m before it), but it goes when the model's imagined go-now crash risk is under a line.
+     Line 5% / 10% / 14% / 20%: never asking -1.03 / -0.39 / -0.42 / -0.52; asking +(-0.51) /
+     +0.04 / -0.02 / -0.15; crashes when asking 0.4% / 3.1% / 6.5% / 10.8%.
+     Same episodes, hand-written: bold -0.77, careful never asking -1.20, careful asking +0.12 (2.3% crashes).
+     At the 10% line: gain from asking +0.43 +/- 0.16; never asking it beats the bold driver by
+     +0.38 +/- 0.25; asking, it is -0.08 +/- 0.12 from the careful driver.
+- **Reading:** the model's go-now risk is good enough to drive on; the planner's scoring of
+  waiting plans is what fails. The 10% line was picked on these episodes, so it needs fresh seeds.
+- **Cost of the simpler driver:** the approach to the line is hand-written; only the decision to
+  go is the model's. That has to be said plainly wherever it is described.
+- **Data:** `step12.py`, `step12.json` in the session scratchpad.
+
 ## 2026-12-06: Blind turn A7 planner: no creeping past the line, one more reading (written before the run)
 - **Context:** the reading below failed 0 of 3. The check after it found the planner creeps past
   the stop line into the road and is hit there (86% of its crashes end on a creep).
