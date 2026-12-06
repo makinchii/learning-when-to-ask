@@ -1,73 +1,90 @@
-# Handoff: the blind turn (Dec 2, 2026)
+# Handoff: a model-based driver for blind turn A7 (Dec 6, 2026)
 
 ## Goal
-An wants to know whether the blind turn can replace the blocked lane as the main scenario. An finds
-the blocked lane uninspired. To replace it, the blind turn needs three things:
-1. **A scene worth learning in.** Done: it passes the check at a crash of −5.
-2. **A request learner that passes its test.** The first try failed. The retry is next.
-3. **A model-based driver, which the assignment asks for.** The blind turn's driver is hand-written
-   (`LineDriver` in `lwta/policies.py`). Only the blocked lane has a world-model driver.
+The assignment wants a model-based driver plus an RL request policy, with baselines (never ask,
+ask everyone, random, learned) over a range of prices. An wants blind-turn scene **A7** as the main
+road. Until Dec 6 its driver was hand-written (`LineDriver`), which does not meet the assignment.
 
 ## Where it stands
-Everything is committed on `main`. Nothing is pushed. The reasons and numbers for every step are in
-the three newest entries of `docs/DECISIONS.md`.
-- **Scene check** (`e3a8c13`, `f0b17db`): the answer fixes, with every car and the truck connected
-  (`CONNECTED` in `lwta/turn.py`). The check ran once on seeds 700,000+. It PASSES at a crash of −5:
-  asking everyone recovers 84% of the value, and the rule that knows whom to ask beats every simple
-  rule by +0.12 / +0.26 / +0.31. It FAILS at −50, on intervals inside single traffic levels.
-  Results are in `docs/RESULTS_turn_connected.md`.
-- **First learner** (`988873f`, `21bcd4a`, `a367b3f`): the Nov 19 PPO, with the careful driver on
-  the connected scene. Runs `conn_s0,s1,s2` are in `runs/ppo/`, trained for 21 min. The test ran
-  once on seeds 720,000+ and FAILS 1 of 3 bars. It asks 20 to 24 questions an episode at every
-  price, so it ties "ask everyone" rather than choosing whom to ask. Results are in
-  `docs/RESULTS_turn_learner.md`.
-- **Explainer page for An** (private): https://claude.ai/artifact/MGq2GDC9PrcoqsH18roTEf
+Everything is committed on `main` (last: the Dec 6 entries). **Nothing is pushed.** Numbers and
+reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
 
-## Next: retry the learner with the blocked lane's scoring (An approved; not started, code unchanged)
-- **Reward.** Charge each question's price at the step it is paid: `cost_t` is the change in
-  `env.log["paid"]` over the step. At the episode's last step, add the episode's score before prices
-  minus the same driver's score with no questions on the same road. Undiscounted: `gamma=1.0` in
-  `gae` (`lwta/ppo.py`).
-- **The no-question score.** Get it with `run_episode(never_env, Asker("never", driver=LineDriver),
-  seed)` (`lwta/turn_policies.py`). `never_env` is a second `TurnEnv` with exactly the learner's
-  config, including `cost_levels` with the price left unset. The env draws the price from the
-  world's random numbers in `reset`, so forcing a price would change the road.
-  - Smoke test: with no questions, every episode's total reward must be exactly 0.
-- **One change only.** Keep the same network, gate, the `connected` price grid in `lwta/ppo.py`,
-  300 rounds, 3 runs with 6 workers each (`PPO_WORKERS=6`), and the world model in `runs/wm`.
-  Switch the scoring on with something like `PPO_RELATIVE=1` read in `scripts/train_ppo.py` and passed
-  to `_init_worker`. Name the runs `rel_s0,s1,s2`.
-- **Pass/fail.** Use the same three bars as the first learner (the newest DECISIONS entry), written
-  and committed before training. Test once on seeds 730,000 to 730,999, which are unused (checked
-  by grep).
-  - `scripts/eval_turn_ppo.py report` writes `docs/RESULTS_turn_learner.md`. Give it an output path
-    first, so it doesn't overwrite the first try's results.
-- **Ask An before training** whether to start the test right after training, unattended. Overnight
-  hours were lost on Dec 2 by stopping to wait.
-- **If it passes,** the next piece is a world-model driver for the blind turn. Note that the world
-  model in `runs/wm` was trained on Nov 19, on the old half-connected scene.
+- **A7** = the connected blind turn with 1.5x hidden-lane traffic, no willingness switching, always
+  blind. Config: `scene_config()` in `scripts/collect_turn.py` (reads `runs/turn/night_plan.json`).
+- **World model for A7:** `runs/wm_a7b/wm_{0,1,2}.pt`, trained on 4,000 episodes with 26,785
+  "go now" labels (`runs/turn_a7_data_cf`). Its gate stood at 3 of 4 (ranks risky moments well,
+  AUC 0.868; too cautious at a 5% line).
+- **The full planner fails as a driver.** It crept past the line into the road (44% crashes). With
+  a rule against that it matches the hand-written never-asker but crashes more with answers and
+  gains nothing. Its scoring of "wait, then go" plans is the weak part; nothing taught it that.
+- **The risk-line driver passes (Dec 6, seeds 46,000,000+, 1,000 episodes, asking free).** It
+  approaches like the hand-written driver (go to 8 m before the line, creep to 1 m before it, then
+  stop) and goes when the model's imagined crash risk for going now, read from the most worried of
+  the three copies, is under 10%. Code: `scripts/risk_turn.py`, `go_risk(..., worst=True)` in
+  `scripts/gate_turn_wm.py`.
+
+  | driver | score | arrive | crash | timeout |
+  |---|---|---|---|---|
+  | hand, bold, never asks | -0.71 | 78% | 21.3% | 1% |
+  | hand, careful, never asks | -1.07 | 56% | 0.8% | 43% |
+  | hand, careful, asks everyone | +0.11 | 92% | 2.3% | 6% |
+  | risk-line, never asks | -0.41 | 79% | 3.1% | 18% |
+  | risk-line, asks everyone | -0.10 | 84% | 0.4% | 16% |
+
+  Bars: never asking minus bold +0.30 +/- 0.17 (pass); gain from asking +0.31 +/- 0.08 (pass);
+  crashes per crossing 0.5% against 2.4% (pass). Asking, it trails the careful driver by 0.21 +/- 0.08.
+- **Limits to state wherever it is described:** only the decision to go is the model's, the
+  approach is hand-written; the line and "most worried copy" were picked on tuning seeds; one
+  fresh run; asking was free and followed the hand rule; asking is worth +0.31 to it, about a
+  quarter of what it is worth to the careful driver (+1.18).
+
+## Next: a request policy trained against the risk-line driver (not started; plan it with An first)
+1. **Make the driver a class** the training loop can use. `lwta/ppo.py` takes a driver class
+   (`_W["driver_cls"]`) and uses `reset(env)`, `act(env)`, `.committed` and
+   `.safe_with(env, messages)`; the policy only decides while the driver waits. The risk-line
+   logic now lives inline in `scripts/risk_turn.py`. It needs the world model's state updated
+   every step, and `lwta/ppo.py` already keeps a `Planner` for the learner's input: check which
+   model files that planner loads (Nov 19 `runs/wm` by default) and whether one `runs/wm_a7b`
+   planner can serve both.
+2. **Check there is room at a price.** Asking is worth +0.31 free. The A7 prices
+   (`levels["A7"]`: 0, 0.0325, 0.0649, 0.1298, 0.2597, 0.5194; the learner was tested at the
+   middle three) were set for the hand-written drivers. Before any
+   training, run the rules (never, everyone, truck then lane, random, the cheating rule) with the
+   risk-line driver over prices on tuning seeds, as `scripts/check_turn.py` does for the hand
+   driver, and set prices where a good asker beats never asking. If no price leaves room, say so
+   to An before training anything.
+3. **Train and test** as before (`scripts/train_ppo.py`, relative reward `PPO_RELATIVE=1`,
+   three runs), with the bars written and committed first.
+4. Then README, 2-page paper, slides (An presents Dec 7 or later; check with An).
+
+Open questions for An: whether the hand-written approach to the line is acceptable as
+"model-based" to the professor; whether to confirm the driver once more on fresh seeds.
 
 ## Rules and gotchas
 - Write the pass/fail and commit it before any run. Real tests run once, on unused seeds.
-- Nothing is pushed unless An asks.
-- No "Co-Authored-By" or "Generated with" lines in commits.
-- Use at most about 60% of the machine (32 threads): training used 3 × 6 workers, the test 18.
-- Use `.venv/Scripts/python.exe`. On Windows, run multiprocessing from a script file, never from
-  stdin.
-- Seeds already used:
-  - 700,000–701,999: the check
-  - 720,000–720,999: the first learner's test
-  - 7,900,000+: smoke tests
-  - 13,000,000+: tuning
-- Timing: 300 training rounds take about 21 min (3 runs in parallel). The test takes about 26 min.
-- The Status section of `CLAUDE.md` is out of date: it still describes the commute lane as the
-  current scenario.
+- Before a long run, ask An whether to chain the next step after a pass, and write its bar too.
+- Nothing is pushed unless An asks. No "Co-Authored-By" or "Generated with" lines in commits.
+- No negative-result write-up; the deadline is not a reason to stop looking.
+- Use 50 to 60% of the machine (32 threads): 12 to 16 workers.
+- Use `.venv/Scripts/python.exe`. On Windows, run multiprocessing from a script file, never stdin.
+- A reboot kills background runs; the reading scripts save only at the end.
+- Seeds used:
+  - 40,000,000+ world-model data; 41,000,000+ and 43,000,000+ gates
+  - 42,000,000+ and 44,000,000+ planner readings; 45,000,000+ and 46,000,000+ risk-line readings
+  - 7,901,000+ smoke; 7,903,000 to 7,905,999 tuning looks
+  - 30,000,000+ another worktree. Unused: 750,000+ and 47,000,000+.
+- Timing: data with labels 8 min; world model 70 min (3 copies x 5 threads); gate 2 min; a
+  1,000-episode reading 10 to 25 min.
+- The Dec 6 tuning looks' scripts and rows are in `runs/turn/dec6_looks/` (not in git).
+- The laptop (dual boot, see An's devices note) has no repo or packages; setting it up needs An's
+  go-ahead and a 16-episode match check before mixing results.
 
 ## Commands
 ```
-python scripts/check_turn.py connected                     # the scene check (already run once)
-PPO_WORKERS=6 python scripts/train_ppo.py conn_s0 300 0 connected
-python scripts/eval_turn_ppo.py smoke                      # learner loop with no questions = never asking
-python scripts/eval_turn_ppo.py test conn_s0,conn_s1,conn_s2 720000 1000   # already run once
-python scripts/eval_turn_ppo.py report 720000 1000
+python scripts/collect_turn.py 4000 runs/turn_a7_data_cf 40000000 16 cf     # data with go-now labels
+python scripts/train_wm.py 0 20 5 runs/turn_a7_data_cf runs/wm_a7b          # one model copy (also 1, 2)
+python scripts/gate_turn_wm.py report runs/turn/gate_a7b_wm.json            # the world-model gate
+python scripts/risk_turn.py report runs/turn/risk_a7_worst.json             # the passing reading
+python scripts/risk_turn.py run 1000 <unused seed> <out.json> 12            # a new reading
+PLAN_WM="runs/wm_a7b/wm_*.pt" python scripts/plan_turn.py report runs/turn/plan_a7_nocreep.json   # the full planner
 ```

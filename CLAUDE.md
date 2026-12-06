@@ -41,7 +41,20 @@ twin with the same rules (about 50x faster): train on it, **report only HighwayE
 Earlier scenarios (blind turn in `lwta/env.py`, corner, exit lane) are in the repo and the
 decision log; none is the reported one.
 
-## Status (as of Nov 26)
+## Status (as of Dec 6): the blind turn, scene A7
+An wants blind-turn scene A7 (`lwta/turn.py`, `scene_config()` in `scripts/collect_turn.py`) as the
+main road, not the commute lane described above. **Read `docs/HANDOFF.md` first**; it has the
+state, the next steps, the seeds used and the commands.
+- **Model-based driver for A7: PASS on fresh seeds** (46,000,000+, 1,000 episodes, asking free).
+  The risk-line driver goes when the world model (`runs/wm_a7b`) puts the crash risk of going now
+  under 10%; its approach to the line is hand-written (`scripts/risk_turn.py`). Never asking it
+  beats the bold driver by +0.30; it gains +0.31 from asking; 0.5% crashes per crossing against
+  the careful hand-written driver's 2.4%. It trails that driver by 0.21 when both ask.
+- **The full planner fails as a driver on A7** (crashes more with answers, gains nothing).
+- **Open:** no request policy has been trained against the risk-line driver, and asking is worth
+  only +0.31 to it, so prices need checking first.
+
+## Status of the commute lane (as of Nov 26)
 Results and every failed attempt are in `docs/DECISIONS.md` (newest first). `docs/RESULTS.md`
 and `docs/RESULTS_lane_friendly.md` are out of date.
 - **Road check on the HighwayEnv lane: PASS** (seeds 450,000+). Knowing everything gains +1.70
