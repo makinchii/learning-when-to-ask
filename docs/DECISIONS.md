@@ -2,6 +2,45 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7, risk-line driver: is there room for a good asker at any price? (bar written before the run)
+- **Context:** asking everyone for free is worth +0.31 to the risk-line driver, a quarter of what
+  it is worth to the careful hand-written driver. The A7 prices were set for that driver. Before a
+  night of training: does any price leave room? Part 2 of the plan An approved on Dec 6.
+- **Options:** (a) train at the old prices and see; (b) score the hand-written asking rules and the
+  cheating rule with this driver first, and set prices from that; (c) a stronger cheating rule that
+  tries every question at every step and plays each episode out (about 5 hours). Chose (b): an
+  hour against a night, and it is the check the hand-written driver's roads all had.
+- **Run:** `python scripts/room_turn.py run 1000 7906000 runs/turn/room_a7.json 16`. 1,000 A7
+  episodes, tuning seeds 7,906,000+ (unused), asking free, the same episodes for every rule, the
+  risk-line driver driving: never asking; each neighbour alone; everyone; the two-line rules; the
+  cheating rule; random questions at the cheating rule's rate; and the hand-written bold driver
+  for reference. A rule's score at a price is its free score minus price x bits / 100, which is
+  exact because the driver's model never sees the price (entry below).
+- **The cheating rule for this driver:** it copies the episode and asks one neighbour only if the
+  answer would bring the model's risk under the line and going then would not crash (the copy goes
+  for 8 s). `Asker.would_go` now works out "would not crash" only when it is needed; the hand
+  driver's cheating rules give the saved Dec 2 rows on 8 of 8 seeds after that change.
+- **Prices:** 25%, 50% and 75% of the price at which the best simple asking rule stops beating
+  never asking (the Dec 2 formula).
+- **Bar ("room"):** at 2 of the 3 prices, the cheating rule beats the risk-line driver never asking
+  with the low end of the 95% interval above +0.10, and beats the best simple rule (never asking,
+  the bold driver, every simple asking rule, random) with the interval above 0.
+  - *Met:* An sees the table and picks the prices; training gets its own entry and bars.
+  - *Not met:* report to An; nothing is trained.
+- **Reported, not a bar:** the same two differences at 0.5 to 16 times the price where asking
+  everyone stops paying; whom the cheating rule asks; crashes per crossing for every rule.
+- **Cost:** about 1.5 hours on half the machine (the cheating rule takes 30 s an episode). The
+  +0.10 is my number. This cheating rule asks only to go sooner; it never asks for the answer that
+  would stop a bad go, and asking everyone cut this driver's crashes from 3.1% to 0.4%. So it can
+  understate what a good asker gets, and a miss here is weaker evidence than a pass. The second
+  cheating rule (`cheat_go`) is left out to halve the time; it matched the first on the smoke run.
+- **Prediction:** about even. The cheating rule leads never asking by about +0.2 with under one
+  question an episode, so that half holds up to prices well above the bar's. The likelier miss is
+  the best simple rule at the lowest price, where asking everyone is nearly free and also gets the
+  answers that stop a bad go. Smoke run (16 episodes, 7,901,000+, bugs only): everything ran;
+  the cheating rule asked 0.8 questions an episode, 92% of them to the first car in line.
+- **Hindsight:** (after the run)
+
 ## 2026-12-06: The risk-line driver as a class the training loop can use (check written before the run)
 - **Context:** the driver that passed lives inline in `scripts/risk_turn.py`. The training loop
   (`lwta/ppo.py`), the rule check and the learner's test all take a driver class with `reset`,

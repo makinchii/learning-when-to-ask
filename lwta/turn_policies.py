@@ -25,6 +25,12 @@ def truly_clear(env) -> bool:
     return all(eta_to_conflict(o["car"]) > CLEAR_TIME + 1.0 or o["yields"] for o in env.oracle()["oncoming"])
 
 
+def right_to_go(env, d) -> bool:
+    """The cheating rule's truth: would going now be right? A driver with its own answer (the risk-line
+    driver copies the episode and goes) is asked; the hand-written ones use the lane's truth and their threat check."""
+    return d.right_to_go(env) if hasattr(d, "right_to_go") else truly_clear(env) and not d.threat
+
+
 class Asker:
     """Drives with ``driver`` (``InformedDriver`` by default); asks according to ``when``.
 
@@ -48,21 +54,24 @@ class Asker:
         self.rng = np.random.default_rng(seed)
         self.asked = {}
 
-    def would_go(self, env, drive: int, request: int) -> tuple[bool, bool]:
-        """Copy the episode and send ``request`` now: does the driver go once the reply is in, and is that right?"""
+    def would_go(self, env, drive: int, request: int) -> tuple[bool, object]:
+        """Copy the episode and send ``request`` now: does the driver go once the reply is in, and is that right?
+
+        "Right" comes back as a function, worked out only if the caller asks (for the risk-line driver it
+        costs another copy of the episode)."""
         sim, d = copy.deepcopy(env), copy.deepcopy(self.driver)
         _, _, term, trunc, _ = sim.step((drive, request))
         for _ in range(env.delay):
             if term or trunc:
-                return False, False
+                return False, lambda: False
             a = d.act(sim)
             if d.committed or d.safe_with(sim, sim.messages):
-                return True, truly_clear(sim) and not d.threat
+                return True, lambda: right_to_go(sim, d)
             _, _, term, trunc, _ = sim.step(a)
         if term or trunc:
-            return False, False
+            return False, lambda: False
         d.act(sim)
-        return d.committed or d.safe_with(sim, sim.messages), truly_clear(sim) and not d.threat
+        return d.committed or d.safe_with(sim, sim.messages), lambda: right_to_go(sim, d)
 
     def request(self, env, drive: int) -> int:
         if self.when == "script":
@@ -87,13 +96,13 @@ class Asker:
         if pending:
             return 0
         go, right = self.would_go(env, drive, 0)
-        if go or (self.when == "cheat" and not right):
+        if go or (self.when == "cheat" and not right()):
             return 0                    # it will go anyway, or going then would be wrong
         for i in self.rng.permutation(len(TARGETS)):
             if TARGETS[i] == "car" and car_unknown(env):
                 continue
             go, right = self.would_go(env, drive, 1 + int(i))
-            if go and (right or self.when == "cheat_go"):
+            if go and (self.when == "cheat_go" or right()):
                 return 1 + int(i)
         return 0
 

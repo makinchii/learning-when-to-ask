@@ -7,6 +7,7 @@ the best one. It only decides stop/creep/go; who to ask is up to a request polic
 
 from __future__ import annotations
 
+import copy
 import glob
 
 import numpy as np
@@ -168,6 +169,15 @@ class RiskLineDriver(Policy):
         super().reset(env)
         self.h = [torch.zeros(1, HID) for _ in self.models]
         self.last_drive, self.risk = None, None
+
+    def right_to_go(self, env) -> bool:
+        """Ground truth, for the cheating rule only: copy the episode and go for 8 s; right if it does not crash."""
+        sim = copy.deepcopy(env)
+        for _ in range(40):
+            _, _, term, trunc, info = sim.step((GO, 0))
+            if term or trunc:
+                return info["reason"] != "crash"
+        return True
 
     def safe_with(self, env, messages=None) -> bool:
         """Would it go now? The model reads answers from the observation, so ``messages`` is not used."""
