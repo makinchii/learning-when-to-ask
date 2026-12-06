@@ -52,8 +52,7 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    0.0068. Lead over never asking at 2 / 4 / 8 times that: +0.43 / +0.41 / +0.37; at the old A7
    test prices (0.065 / 0.13 / 0.26): +0.36 / +0.27 / +0.10. Read it again with
    `python scripts/room_turn.py report runs/turn/room_a7.json`. Tuning seeds: not a paper result.
-   **Waiting on An:** which prices to train and test at, and whether to chain the real test after
-   a tuning pass. Then part 3 gets its entry and bars before any training.
+   An chose 2, 4 and 8 units (0.0136 / 0.0272 / 0.0543) and said to chain the real test.
    Background: asking is worth +0.31 free. The A7 prices
    (`levels["A7"]`: 0, 0.0325, 0.0649, 0.1298, 0.2597, 0.5194; the learner was tested at the
    middle three) were set for the hand-written drivers. Before any
@@ -61,9 +60,15 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    risk-line driver over prices on tuning seeds, as `scripts/check_turn.py` does for the hand
    driver, and set prices where a good asker beats never asking. If no price leaves room, say so
    to An before training anything.
-3. **Train and test** as before (`scripts/train_ppo.py`, relative reward `PPO_RELATIVE=1`,
-   three runs), with the bars written and committed first.
-4. Then README, 2-page paper, slides (An presents Dec 7 or later; check with An).
+3. **Train and test: STARTED Dec 6 (newest DECISIONS entry has the bars and the prediction).**
+   `python scripts/risk_learner.py run chain` trains three runs (`runs/ppo/night_A7R_T2_s0,s1,s2`,
+   300 updates, logs in `runs/ppo/night_A7R_T2_s*.out`, 5 to 8 hours), scores them on the room
+   check's episodes (tuning seeds 7,906,000+, about 1 hour), and on a pass there runs the real
+   test once on seeds 47,000,000+ (about 2 hours). Output: `runs/turn/risk_learner.log`. Read the
+   tables with `python scripts/risk_learner.py report`. Run again after a reboot: it skips
+   finished runs and saved scores, but a half-trained run starts over.
+   **No pass on tuning seeds:** no real test; An sees the table and the next try is decided with An.
+4. Then README, 2-page paper, slides. **An presents Dec 7.**
 
 Open questions for An: whether the hand-written approach to the line is acceptable as
 "model-based" to the professor; whether to confirm the driver once more on fresh seeds.
@@ -80,7 +85,8 @@ Open questions for An: whether the hand-written approach to the line is acceptab
   - 40,000,000+ world-model data; 41,000,000+ and 43,000,000+ gates
   - 42,000,000+ and 44,000,000+ planner readings; 45,000,000+ and 46,000,000+ risk-line readings
   - 7,901,000+ smoke; 7,903,000 to 7,905,999 tuning looks; 7,906,000 to 7,906,999 the room check
-  - 30,000,000+ another worktree. Unused: 750,000+ and 47,000,000+.
+  - 47,000,000 to 47,000,999 the learner's real test (only runs after a tuning pass)
+  - 30,000,000+ another worktree. Unused: 750,000+ and 48,000,000+.
 - Timing: data with labels 8 min; world model 70 min (3 copies x 5 threads); gate 2 min; a
   1,000-episode reading 10 to 25 min.
 - The Dec 6 tuning looks' scripts and rows are in `runs/turn/dec6_looks/` (not in git).

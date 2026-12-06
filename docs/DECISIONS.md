@@ -2,6 +2,55 @@
 
 Newest first.
 
+## 2026-12-06: Request learner against the risk-line driver on blind turn A7, and its pass/fail (bars written before training)
+- **Context:** the room check (entry below) found room: with the risk-line driver the cheating rule
+  beats never asking by +0.44 with under one question an episode. No request policy has been
+  trained against this driver. Part 3 of the plan An approved on Dec 6.
+- **Options:**
+  - *Prices (An's choice, Dec 6):* (a) 2, 4 and 8 units, a unit being the price where asking
+    everyone stops paying with this driver (0.0068); (b) the old A7 test prices 0.065 / 0.13 /
+    0.26, where the room at the top is +0.10; (c) the room check's formula prices, so low that a
+    learner could ask freely. An chose (a): the rule that set the Dec 4 prices, with room of
+    +0.43 / +0.41 / +0.37.
+  - *Training setup:* (a) T2 only, the Dec 4 setup that passed; (b) all three setups again. Chose
+    (a): T2 was best on both Dec 4 scenes and T3 failed, and at 98 s an update three runs already
+    take the machine's share for a night.
+  - *Tuning episodes:* (a) the room check's 1,000 (seeds 7,906,000+), whose rule rows are saved;
+    (b) 1,000 new tuning episodes. Chose (a): it saves 1.5 hours and puts the learner in the same
+    table as the cheating rule.
+- **Run:** `python scripts/risk_learner.py run chain`. Three runs (`night_A7R_T2_s0,s1,s2`), 300 updates,
+  the risk-line driver driving, the learner's input from `runs/wm_a7b`. Trained on 0, 1, 2, 4, 8 and
+  16 units (0 to 0.109). Each episode is scored against the same road with no questions. 5 workers
+  and 2,458 steps a worker, bonus for random behaviour 0.01. Training seeds 2,000,000+ as before.
+- **Bars (the Dec 4 three, measured against the risk-line driver never asking):** at 2, 4 and 8
+  units (0.0136 / 0.0272 / 0.0543), 1,000 episodes, the learner's score the mean of its three runs:
+  1. Crashes per crossing attempted (episodes that timed out left out), learner over three runs
+     and three prices: not above never asking's by more than the 95% interval of the difference.
+  2. At 2 of 3 prices it beats never asking and random asking at its own rate, interval above 0.
+  3. At 2 of 3 prices it beats the best simple rule (never asking, the bold driver, each neighbour
+     alone, everyone, the two two-line rules, random at its rate), interval above 0.
+  - *Pass:* all three bars, with all three runs trained.
+- **Tuning score:** the room check's episodes (7,906,000+), rule rows from `runs/turn/room_a7.json`.
+- **Real test, once:** only after a pass on tuning seeds. 1,000 episodes on unused seeds
+  47,000,000+, every rule run fresh, same prices, same three bars
+  (`python scripts/risk_learner.py test`). An said on Dec 6, before training: a pass on tuning
+  seeds starts it by itself.
+  - *No pass on tuning seeds:* no real test. An sees the table; the next try is decided with An.
+- **Cost:** 5 to 8 hours of training on 15 workers (61 s an update in the smoke run with the three
+  runs together, 98 s measured alone earlier), about 1 hour for the tuning score, about 2 for the
+  real test. An presents on Dec 7, so the result lands the night before at best. One setup: a miss does not say whether another setup would pass. The prices
+  were set on the tuning episodes, so the rules' side of that table is not new; the learner never
+  saw them. Bar 1 is the one restated on Dec 4 after tuning results. Against the room check's
+  table the learner can also ask in order not to go, which the cheating rule never does.
+- **Prediction:** a pass on tuning seeds is somewhat more likely than not. The learner gets about
+  half the room at 2 and 4 units (+0.15 to +0.25 over never asking, 1 to 3 questions an episode,
+  most to the truck and the first car in line) and meets bars 2 and 3 there; 8 units is a coin
+  flip. Bar 1 is the likeliest miss: one neighbour's answer makes this driver go more readily
+  (truck only: 4.5% crashes per crossing against never asking's 3.4%), and the interval is about
+  1.3 points wide. Second likeliest: a learner that goes silent and scores level with never asking.
+  Smoke run (`NIGHT_SMOKE=1`, 2 updates, 16 episodes, seeds 7,900,400+ and 7,900,500+, bugs only):
+  training, the tuning score and the chained test all ran and printed their tables.
+
 ## 2026-12-06: Blind turn A7, risk-line driver: is there room for a good asker at any price? (bar written before the run)
 - **Context:** asking everyone for free is worth +0.31 to the risk-line driver, a quarter of what
   it is worth to the careful hand-written driver. The A7 prices were set for that driver. Before a

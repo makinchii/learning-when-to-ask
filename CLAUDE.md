@@ -54,7 +54,9 @@ state, the next steps, the seeds used and the commands.
 - **Room for a good asker: PASS on tuning seeds** (7,906,000+). With the risk-line driver
   (`RiskLineDriver`, `lwta/planner.py`) the cheating rule beats never asking by +0.44 with 0.7
   questions an episode (`scripts/room_turn.py`).
-- **Open:** no request policy has been trained against the risk-line driver; An picks the prices.
+- **Running since Dec 6:** a request policy trained against the risk-line driver at An's prices
+  (2, 4, 8 units of 0.0068), then scored, then tested once if it passes
+  (`scripts/risk_learner.py`; bars in the newest `docs/DECISIONS.md` entry). No result yet.
 
 ## Status of the commute lane (as of Nov 26)
 Results and every failed attempt are in `docs/DECISIONS.md` (newest first). `docs/RESULTS.md`
