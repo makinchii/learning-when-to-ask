@@ -26,6 +26,7 @@ from lwta.turn import TurnEnv  # noqa: E402
 from lwta.turn_policies import make, run_episode  # noqa: E402
 
 WM = os.environ.get("PLAN_WM", "runs/wm_a7/wm_*.pt")
+CREEP_UNTIL = -1.0          # as the hand-written driver: creep up to 1 m before the line, then only stop or go (Dec 6)
 PESSIMISM = (0.0, 1.0)      # 0: the planner as built; 1: the one variant (ensemble mean minus one spread)
 CONDS = [("hand", "bold", 0.0), ("hand", "never", 0.0), ("hand", "everyone", 0.0)] + \
         [("plan", mode, p) for p in PESSIMISM for mode in ("none", "all")]
@@ -43,7 +44,7 @@ def run(args):
             rows.append({"cond": f"hand/{mode}", "seed": s, "return": r["return"], "reason": r["reason"],
                          "requests": r["requests"]})
             continue
-        agent = PlannerAgent(planner, mode)
+        agent = PlannerAgent(planner, mode, creep_until=CREEP_UNTIL)
         env.reset(seed=s)
         agent.reset(env)
         ret, done = 0.0, False

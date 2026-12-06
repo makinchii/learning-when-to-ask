@@ -2,6 +2,24 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7 planner: no creeping past the line, one more reading (written before the run)
+- **Context:** the reading below failed 0 of 3. The check after it found the planner creeps past
+  the stop line into the road and is hit there (86% of its crashes end on a creep).
+- **Options weighed:** (a) stop and keep the hand-written driver; (b) a rule on top of the planner:
+  it may creep only up to 1 m before the line, as the hand-written driver does, and from there
+  chooses among stop and go plans only; (c) collect creeping past the line and wait-then-go labels
+  and retrain (about 90 min plus a reading).
+- **Decision (An):** (b). `Planner.drive(creep)`, `PlannerAgent(creep_until=-1.0)`, set in
+  `scripts/plan_turn.py`. Cost: one hand-written rule inside the model-based driver; it has to be
+  stated wherever the planner is described.
+- **Run:** same reading, same three bars, same model (`runs/wm_a7b`), 1,000 episodes, seeds
+  44,000,000+ (unused), asking free. Still a look: the gate did not pass.
+- **Smoke (24 tuning episodes, 7,903,000+):** planner never asking 8% crashes, 25% timeouts;
+  asking everyone 17% crashes, 8% timeouts. Too few episodes to judge.
+- **Prediction:** not met. Crashes fall a lot and timeouts rise; bar 3 (crashes per crossing not
+  above the careful driver's 3.7%) is the likeliest miss, then bar 1. Chance of all three: 1 in 6.
+- **Hindsight:** pending.
+
 ## 2026-12-06: Blind turn A7: planner reading run after a failed gate, as a look (written before the run)
 - **Context:** the retrained model (`runs/wm_a7b`) passed 3 of 4 gate bars; it missed bar 3 (calls
   20.5% of the careful driver's safe goes safe at the 5% line). The chain said no planner reading.

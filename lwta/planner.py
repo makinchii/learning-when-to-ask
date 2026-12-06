@@ -77,8 +77,10 @@ class Planner:
                             for m, h in zip(self.models, hs)])
         return vals.mean(0) - self.pessimism * vals.std(0)
 
-    def drive(self) -> int:
-        return int(self.first[self.values.argmax()])
+    def drive(self, creep: bool = True) -> int:
+        """First action of the best plan; without ``creep``, of the best plan that only stops and goes."""
+        n = len(self.values) if creep else 1 + len(SWITCH)       # plans: go now, the stop plans, the creep plans
+        return int(self.first[self.values[:n].argmax()])
 
     @torch.no_grad()
     def belief(self) -> np.ndarray:
@@ -135,8 +137,9 @@ class PlannerAgent:
     """
 
     def __init__(self, planner: Planner, mode: str = "none", p: float = 0.1, request_fn=None,
-                 driver=None, seed: int = 0):
+                 driver=None, seed: int = 0, creep_until: float | None = None):
         self.planner, self.mode, self.p, self.request_fn, self.driver = planner, mode, p, request_fn, driver
+        self.creep_until = creep_until      # the planner may creep only before this point on the route [m from the line]
         self.name = f"{'driver' if driver else 'planner'} + {mode}"
         self.rng = np.random.default_rng(seed)
 
@@ -192,7 +195,8 @@ class PlannerAgent:
 
     def act(self, env):
         self.planner.observe(env.last_obs, plan=self.driver is None)
-        drive = self.driver.act(env)[0] if self.driver else self.planner.drive()
+        drive = self.driver.act(env)[0] if self.driver else self.planner.drive(
+            self.creep_until is None or env.ego_progress() < self.creep_until)
         a = (drive, self.request(env))
         self.planner.record(a)
         return a
