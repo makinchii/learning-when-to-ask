@@ -21,7 +21,19 @@ Newest first.
   trained against it; not started without An.
 - **Prediction:** bars 1 and 2 pass (about 9 in 10 each); bar 3 about even (3.1% against 2.3% on
   the tuning episodes, and the line was picked there). All three: about 1 in 2.
-- **Hindsight:** pending.
+- **Hindsight (Dec 6):** bar NOT met, 2 of 3 (seeds 45,000,000+, 1,000 episodes, now used).
+  Hand-written: bold -0.62 (19.8% crashes), careful never asking -1.04 (41% timeouts), careful
+  asking everyone +0.11 (92% arrive, 2.6% crashes, 5% timeouts).
+  Risk-line never asking: -0.30, 85% arrive, 6.6% crashes, 8% timeouts.
+  Risk-line asking everyone: -0.04, 88% arrive, 5.2% crashes, 6% timeouts, 17.9 questions.
+  1. Never asking, minus the bold driver: +0.32 +/- 0.17 (bar: low end above -0.25), pass.
+  2. Asking everyone minus never asking: +0.26 +/- 0.11 (bar: above 0), pass.
+  3. Crashes per crossing, asking everyone: 5.6% against 2.7%, FAIL.
+  Asking everyone, risk-line minus careful driver: -0.15 +/- 0.09.
+  First model-based driver here that beats both hand-written never-askers and gains from answers.
+  It gains less from them than the careful driver does (+0.26 against +1.15), because it already
+  drives well without them, and it crashes about twice as often when asking. Prediction held:
+  bars 1 and 2 passed, bar 3 was the coin flip and lost. Data: `runs/turn/risk_a7.json`.
 
 ## 2026-12-06: Blind turn A7: two looks on tuning seeds after the planner's 1 of 3 (not a result)
 - **Context:** with the creep rule the planner matched the hand never-asker but crashed more with
