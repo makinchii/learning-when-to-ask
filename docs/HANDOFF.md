@@ -46,13 +46,14 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    `scripts/eval_turn_ppo.py` read the same key). It reproduces the saved passing run row for row
    (240 of 240), and `python scripts/eval_turn_ppo.py smoke risk` gives 16 of 16 at two prices.
    Training costs 98 s an update in setup T2 (5 workers): 300 updates is about 8 hours a run.
-2. **Check there is room at a price (next; An has not yet agreed the bar).** Proposed to An:
-   tuning seeds 7,906,000+, 1,000 episodes, prices from the formula in `check_turn.py`; "room" =
-   at 2 of 3 prices the cheating rule beats never asking with the low end of the interval above
-   +0.10 and beats the best simple rule with the interval above 0. To build first: a cheating rule
-   for this driver (`Asker.would_go` uses the hand driver's `threat`; use `fork_go` for the truth)
-   and a timing on 16 episodes. Asking everyone breaks even near a price of 0.006 by my estimate
-   (+0.31 over 27.5 questions of about 200 bits), a sixth of the old 0.032.
+2. **Check there is room at a price: RUNNING since the evening of Dec 6** (bar and prediction in the
+   newest DECISIONS entry; An agreed the bar). `python scripts/room_turn.py run 1000 7906000
+   runs/turn/room_a7.json 16`, log in `runs/turn/room_a7.log`, about 1.5 hours; it saves only at the
+   end, so a reboot loses it (rerun the same command; the seeds are then still the tuning block
+   7,906,000+). Read it with `python scripts/room_turn.py report runs/turn/room_a7.json`, fill the
+   entry's hindsight, and report to An. Met: An picks prices, then part 3 gets its own entry and
+   bars. Not met: nothing is trained. The cheating rule for this driver is built
+   (`RiskLineDriver.right_to_go`, `right_to_go` in `lwta/turn_policies.py`), 30 s an episode.
    Background: asking is worth +0.31 free. The A7 prices
    (`levels["A7"]`: 0, 0.0325, 0.0649, 0.1298, 0.2597, 0.5194; the learner was tested at the
    middle three) were set for the hand-written drivers. Before any
@@ -78,7 +79,7 @@ Open questions for An: whether the hand-written approach to the line is acceptab
 - Seeds used:
   - 40,000,000+ world-model data; 41,000,000+ and 43,000,000+ gates
   - 42,000,000+ and 44,000,000+ planner readings; 45,000,000+ and 46,000,000+ risk-line readings
-  - 7,901,000+ smoke; 7,903,000 to 7,905,999 tuning looks
+  - 7,901,000+ smoke; 7,903,000 to 7,905,999 tuning looks; 7,906,000 to 7,906,999 the room check
   - 30,000,000+ another worktree. Unused: 750,000+ and 47,000,000+.
 - Timing: data with labels 8 min; world model 70 min (3 copies x 5 threads); gate 2 min; a
   1,000-episode reading 10 to 25 min.
