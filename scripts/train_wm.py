@@ -1,8 +1,9 @@
 """Train one world-model ensemble member. The last data shard (250 episodes) is held out.
 
-Usage: python scripts/train_wm.py [member] [epochs] [threads]
+Usage: python scripts/train_wm.py [member] [epochs] [threads] [data_dir] [out_dir]
 """
 
+import os
 import sys
 import time
 
@@ -22,7 +23,10 @@ def main():
     torch.set_num_threads(int(sys.argv[3]) if len(sys.argv) > 3 else 4)
     torch.manual_seed(member)
     rng = np.random.default_rng(member)
-    eps = load("runs/data")
+    data = sys.argv[4] if len(sys.argv) > 4 else "runs/data"
+    out = sys.argv[5] if len(sys.argv) > 5 else "runs/wm"
+    os.makedirs(out, exist_ok=True)
+    eps = load(data)
     train, val = eps[:-250], eps[-250:]
     model = WorldModel()
     opt = torch.optim.Adam(model.parameters(), lr=3e-4)
@@ -50,7 +54,7 @@ def main():
               + " ".join(f"{k} {v:.3f}" for k, v in va.items()), flush=True)
         if vtot < best:
             best = vtot
-            torch.save(model.state_dict(), f"runs/wm/wm_{member}.pt")
+            torch.save(model.state_dict(), f"{out}/wm_{member}.pt")
 
 
 if __name__ == "__main__":

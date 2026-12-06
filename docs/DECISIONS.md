@@ -2,6 +2,51 @@
 
 Newest first.
 
+## 2026-12-05: Blind turn A7: can a world model trained on it tell a safe go from an unsafe one? (gate written before the run)
+- **Context:** A7 has a passing request learner (Dec 4) but a hand-written driver, and the
+  assignment asks for a model-based one. The only planner tried on a blind turn was on Nov 19, on
+  the old road, and it failed because the model's crash risk at the moment of going was the same
+  in crashing and safe episodes (7.6% against 6.9%). An's point: nobody has tried on A7, so we do
+  not know. A7 is friendlier: nobody changes their mind, every car answers, the answer fixes are in.
+- **Options:** (a) present A7 with the hand-written driver and the blocked lane as the model-based
+  one, no new runs; (b) build the whole chain (world model, planner test, learner retrained with
+  the planner driving), two to three nights; (c) run only the first gate, the thing that failed on
+  Nov 19, and decide on (b) from its result. Chose (c) with An: one evening, tuning seeds only.
+- **Data** (`scripts/collect_turn.py`): 4,000 episodes on A7, seeds 40,000,000+ (unused). Each
+  drives with one rule: the careful driver never asking, asking everyone, asking the truck then the
+  first car in line, asking at random, or the bold driver. In half the careful episodes the car is
+  made to go from the line at a random moment, so the data holds crossings the careful driver
+  would never try. Random requests (15% of steps) and drive actions (5%) mixed in, as on Nov 19.
+- **Model:** the Nov 19 design unchanged (`lwta/world_model.py`), three copies, 20 epochs, saved
+  to `runs/wm_a7`. `scripts/train_wm.py` only gained a data folder and an output folder.
+- **Gate** (`scripts/gate_turn_wm.py`): 1,000 careful-driver episodes on seeds 41,000,000+
+  (unused, never trained on), asking rules in rotation. At the step the careful driver goes, and
+  at 10% of the steps it waits at the line, the episode is copied and the copy is made to go for
+  8 s: whether it crashes is the truth. The model's crash risk for "go now" is its imagined 8 s of
+  going, scored the way the planner scores a plan. On the smoke run (seeds 7,901,500+) going
+  crashed on 16% of sampled steps and on none of the careful driver's own.
+- **Bar, all four** (the numbers are mine, not from a source; An can change them before the result):
+  1. Ranking over all sampled steps: AUC at least 0.80.
+  2. Not fooled: of the steps the model calls safe (risk under 5%), at most 5% truly crash. On
+     Nov 19 this is where it failed.
+  3. Not useless: of the steps where the careful driver goes and does not crash, the model calls
+     at least 80% safe.
+  4. Uses what it is told: on steps where the lane is hidden and no car is in view, so only an
+     answer can tell, AUC at least 0.75.
+  - *All four:* a planner test against the careful driver is worth a night, with its own entry and
+    bar written first.
+  - *Otherwise:* report which failed; An chooses. No planner is built.
+- **Reported, not a bar:** the same four numbers for the Nov 19 model on the same steps.
+- **Cost:** about 3 hours on half the machine (An's limit: 50 to 60%). A pass says the model can
+  judge a go, not that a planner driving with it beats the careful driver; that is the next test.
+  The copies are forced to keep going, which is what the careful driver does once it commits, but
+  a planner could also stop again. Tuning seeds; nothing here is a result for the paper.
+- **Prediction:** about 2 in 5 for all four. Bar 1 passes (a car in view is easy to read). Bar 3
+  passes. Bar 2 is the risk: the model has to be right exactly where it is most confident. Bar 4
+  is the other risk, since it needs the answers to change the model's mind. The Nov 19 model fails
+  all four (smoke run: risk 12.2% where going crashes, 11.5% where it does not).
+- **Hindsight:** pending.
+
 ## 2026-12-04: Blind turn: overnight training on the long, always-blind hidden lane (bars written before the run)
 - **Context:** An chose this after the count below: train a request learner on the one road from
   the long-lane look where the truck is out of the picture and the cheating rule clearly leads.
@@ -39,6 +84,10 @@ Newest first.
   and maybe 4. Bar 3 is the hard one: at 2 units the rule "ask the first car" already gets +0.13,
   at 4 and 8 the best rule is bold never-asking and the learner has to stay above it while paying.
   Questions: first car in line (lane and car together) over 70%, truck under 10%.
+- **Hindsight:** no result. The machine was shut down at 9:35 pm with the runs at update 190 of
+  300 (T1, T3) and 112 (T2). A restart at 12:36 am began all nine from zero and An had it stopped;
+  the saved policies hold 8 to 14 updates. Nothing was scored, no test ran, seeds 750,000+ are
+  unused. Not rerun: An chose to try a model-based driver on A7 instead (entry above).
 
 ## 2026-12-04: Blind turn: "any car with a radio answers for the lane" counted before building; not built
 - **Context:** after the long-lane look An chose the follow-up: let the nearest connected car in
