@@ -2,6 +2,29 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7 risk-line driver: closing the crash gap, a look on tuning seeds (not a result)
+- **Context:** on fresh seeds the risk-line driver met bars 1 and 2 and missed bar 3 (5.6% crashes
+  per crossing against the careful driver's 2.7%). An: try to close the gap.
+- **Looked at (1,000 episodes, tuning seeds 7,905,000+, asking free):** the line at 6 / 8 / 10%,
+  read from the three model copies' average risk or from the most worried copy.
+  Careful driver asking on these episodes: +0.19, 1.6% crashes per crossing.
+  | line, reading | asking: return | crashes per crossing | timeouts | never asking minus bold | gain from asking |
+  |---|---|---|---|---|---|
+  | 10%, average (as tested) | -0.01 | 5.8% | 5% | +0.39 | +0.33 |
+  | 8%, average | -0.03 | 3.2% | 10% | +0.36 | +0.36 |
+  | 6%, average | -0.15 | 0.6% | 17% | +0.05 | +0.54 |
+  | 10%, most worried | -0.09 | 1.2% | 14% | +0.38 | +0.27 |
+  | 8%, most worried | -0.31 | 0.4% | 22% | +0.11 | +0.33 |
+  | 6%, most worried | -0.55 | 0.0% | 30% | -0.33 | +0.52 |
+- **Where the 10%-average driver crashes (asking, 960 goes):** 43 of its 55 crashes come from the
+  197 goes made with the lane hidden and no answer saying clear (21.8% crash). With an answer
+  saying clear: 2 crashes in 442 goes. With a car in view: 10 in 307.
+- **Reading:** the model lets the car go blind too easily; the copies disagree at those moments,
+  so reading the most worried copy removes most of them. 10% with the most worried copy keeps the
+  most return among the variants that close the gap. Cost: more waiting (14% timeouts against 5%)
+  and about 0.08 of return when asking. It was picked from six on these episodes.
+- **Data:** `gap.py`, `gap.json` in the session scratchpad.
+
 ## 2026-12-06: Blind turn A7: the risk-line driver on fresh seeds (bar written before the run)
 - **Context:** on tuning seeds (entry below) a driver that goes when the model's imagined go-now
   crash risk is under 10% gained from asking and came close to the careful hand-written driver.
