@@ -2,6 +2,24 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7: planner reading run after a failed gate, as a look (written before the run)
+- **Context:** the retrained model (`runs/wm_a7b`) passed 3 of 4 gate bars; it missed bar 3 (calls
+  20.5% of the careful driver's safe goes safe at the 5% line). The chain said no planner reading.
+- **Options weighed:** (a) honest calibration of its risk, then re-gate: checked on the gate's own
+  moments first, it would call 58.7% safe, a miss again; (b) move the safe line to about 14% and
+  re-gate: likely passes, but it changes what "safe" means and the model is the same; (c) retrain
+  with a direct crash-if-go output: the planner would not use it; (d) run the planner reading.
+- **Decision (An):** (d). The planner compares plans by value and never uses the 5% line, so the
+  reading tests the driving itself. Bar 3 turned out a poor stand-in for it.
+- **Run:** the planner reading entry below, its three bars unchanged, `PLAN_WM=runs/wm_a7b/wm_*.pt`,
+  1,000 episodes, seeds 42,000,000+ (unused), asking free.
+- **What it counts for:** a look, since the gate did not pass. If the three bars are met the
+  planner is a candidate driver and needs one confirming run on fresh seeds before any claim. If
+  not, the hand-written driver stays.
+- **Prediction:** about even. Most likely miss: bar 1, the planner waiting too long (timeouts)
+  because its risk for a safe go sits near 8%.
+- **Hindsight:** pending.
+
 ## 2026-12-05: Blind turn A7 world model, one capped retry: teach it what going now leads to (bar unchanged, written before the run)
 - **Context:** the gate below passed 2 of 4. The model reads answers well and a car in view badly:
   305 of its 391 false "safe" calls had a car in view that was due (going crashes 43%, it says
