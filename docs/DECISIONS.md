@@ -18,7 +18,21 @@ Newest first.
   not, the hand-written driver stays.
 - **Prediction:** about even. Most likely miss: bar 1, the planner waiting too long (timeouts)
   because its risk for a safe go sits near 8%.
-- **Hindsight:** pending.
+- **Hindsight (Dec 6):** bar NOT met, 0 of 3 as built (seeds 42,000,000+, 1,000 episodes, now used;
+  the first attempt died with a restart before saving, nothing was seen).
+  Hand-written: bold -0.83 (23.1% crashes), careful never asking -1.04 (43% timeouts), careful
+  asking everyone +0.05 (3.5% crashes).
+  Planner as built: never asking -2.15, asking everyone -2.13; it crashes in 44% of episodes and
+  never times out.
+  1. Never asking, minus the bold driver: -1.32 +/- 0.22 (bar: low end above -0.25), FAIL.
+  2. Asking everyone minus never asking: +0.03 +/- 0.06 (bar: above 0), FAIL.
+  3. Crashes per crossing, asking everyone: 43.5% against 3.7%, FAIL.
+  Pessimism 1: 1 of 3 (asking gains +0.18 +/- 0.08), still 43.5% crashes.
+  It crashes about twice as often as the driver that always goes at the line, with no timeouts, so
+  it is not waiting at all. My prediction (too much waiting) was wrong in direction. Cause not
+  measured. One thing known: the go-now labels trained the model on going from real moments, and
+  nothing taught it what waiting and then going leads to, which is the other half of every plan
+  the planner compares. The hand-written driver stays. Data: `runs/turn/plan_a7.json`.
 
 ## 2026-12-05: Blind turn A7 world model, one capped retry: teach it what going now leads to (bar unchanged, written before the run)
 - **Context:** the gate below passed 2 of 4. The model reads answers well and a car in view badly:
