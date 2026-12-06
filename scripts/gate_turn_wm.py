@@ -34,8 +34,9 @@ SAFE = 0.05         # "the model calls it safe": predicted crash risk under this
 
 
 @torch.no_grad()
-def go_risk(planner: Planner) -> float:
-    """Chance of a crash within the horizon if the car goes now and keeps going, averaged over the ensemble."""
+def go_risk(planner: Planner, worst: bool = False) -> float:
+    """Chance of a crash within the horizon if the car goes now and keeps going: the ensemble's average,
+    or with ``worst`` its most worried member."""
     act = torch.zeros(1, N_ACT)
     act[0, GO], act[0, 3] = 1.0, 1.0
     out = []
@@ -47,7 +48,7 @@ def go_risk(planner: Planner) -> float:
             pc += alive * float(p[1])
             alive *= float(p[0])
         out.append(pc)
-    return float(np.mean(out))
+    return float(np.max(out) if worst else np.mean(out))
 
 
 def truth(env) -> bool:

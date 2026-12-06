@@ -2,6 +2,25 @@
 
 Newest first.
 
+## 2026-12-06: Blind turn A7 risk-line driver, most worried copy, on fresh seeds (bar written before the run)
+- **Context:** the tuning look below: at the 10% line, reading the most worried of the three model
+  copies instead of their average brought crashes per crossing from 5.8% to 1.2% (careful driver
+  1.6%) and kept bars 1 and 2. Picked from six variants on those episodes.
+- **Options weighed:** this variant; the 6% line on the average (also closes the gap, more waiting,
+  little margin on bar 1); accepting the 5.6% as it stood.
+- **Decision (An):** this variant, once, on fresh seeds. `scripts/risk_turn.py` (`go_risk(...,
+  worst=True)`), line 10%, model `runs/wm_a7b`, 1,000 episodes, seeds 46,000,000+ (unused), asking free.
+- **Bar (all three, unchanged):** (1) never asking, risk-line minus the better hand-written
+  never-asker: low end of the 95% interval above -0.25; (2) asking everyone minus never asking:
+  interval above 0; (3) crashes per crossing when asking everyone: not above the careful driver's
+  by more than the 95% interval of the difference.
+- **What a pass means:** a model-based driver for A7 (the decision to go is the learned model's;
+  the approach to the line is hand-written). Next would be the request policy trained against it;
+  not started without An.
+- **Prediction:** all three about 2 in 3. Bar 3 is the likeliest miss; bar 1 next (more waiting
+  when never asking).
+- **Hindsight:** pending.
+
 ## 2026-12-06: Blind turn A7 risk-line driver: closing the crash gap, a look on tuning seeds (not a result)
 - **Context:** on fresh seeds the risk-line driver met bars 1 and 2 and missed bar 3 (5.6% crashes
   per crossing against the careful driver's 2.7%). An: try to close the gap.
