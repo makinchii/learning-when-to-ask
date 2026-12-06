@@ -36,7 +36,19 @@ Newest first.
 - **Prediction:** bar 2 passes, a bit better than even (crashes among "safe" calls fall from 14.8%
   to under 5%). Bar 1 is less sure: about 0.80 needs the car-in-view steps to rank well, and the
   car still reaches the model as grid cells. Bars 3 and 4 hold. All four: about 2 in 5 again.
-- **Hindsight:** pending.
+- **Hindsight (Dec 6):** NOT passed, 3 of 4 (seeds 43,000,000+, 7,124 steps from 1,000 episodes;
+  26,785 go-now labels, 39% crashes; training 70 min). Planner reading not run.
+  1. Ranking, all steps: AUC 0.868 (bar 0.80), pass. First A7 model on the same steps: 0.718.
+  2. Steps called safe: 0.0% crash (bar 5%), pass. But it calls only 360 steps (5.1%) safe.
+  3. Of the careful driver's 845 safe goes it calls 20.5% safe (bar 80%), FAIL. First model: 82.0%.
+  4. Ranking, lane hidden and no car in view: AUC 0.791 (bar 0.75), pass.
+  The car-in-view weakness is fixed: there going crashes 42.3% and the model says 44.8% (before:
+  43% against 21%). The miss is a new one: its risk for a truly safe go sits just above the 5% line
+  (median 7.9%, 80th percentile 12.6%), so it ranks well and still calls almost nothing safe.
+  Looked at afterwards on the same steps, so not a result: with the line at 15% it would call 86.4%
+  of safe goes safe with 4.5% crashes among its safe calls. The planner does not use the 5% line; it
+  compares plans by value. My prediction (bar 2 likely, bar 1 unsure) missed which bar would fail.
+  Data: `runs/turn/gate_a7b_wm.json`, `runs/wm_a7b/`.
 
 ## 2026-12-05: Blind turn A7: a first reading of the planner as the driver, chained after the gate (bar written before either result)
 - **Context:** An approved starting the planner step unattended if the gate below passes ("Yes,
