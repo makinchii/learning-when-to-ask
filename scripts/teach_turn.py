@@ -7,6 +7,7 @@
   python scripts/teach_turn.py clone [workers]              the fitted copy run as a policy on the tuning episodes (a reading)
   python scripts/teach_turn.py train [workers a run]        step 4: three runs from the copy, the rule's pull fading out
   python scripts/teach_turn.py tune [workers]               step 5: those runs on the tuning episodes, four bars
+  python scripts/teach_turn.py test [episodes] [workers]    the real test, once, on unused seeds 48,000,000+
   python scripts/teach_turn.py report                       prints what is saved
   TEACH_SMOKE=1 ...                                         a few episodes on smoke seeds, own files, bugs only
 
@@ -42,6 +43,7 @@ LEVELS = rl.PLAN["levels"][rl.SCENE]
 PRICES = LEVELS[2:5]                                    # 2, 4 and 8 units, as tested on Dec 6
 RUNS = [nt.run_name(rl.SCENE, rl.SETUP, s) for s in range(3)]
 SEED_WHEN, SEED_REC = (7_901_500, 7_901_600) if SMOKE else (7_906_000, 4_000_000)
+SEED_TEST = 7_901_700 if SMOKE else 48_000_000
 CLONE = "teach_A7R_clone" + ("_smoke" if SMOKE else "")
 TAUGHT = [("smoke_" if SMOKE else "") + f"teach_A7R_s{s}" for s in range(3)]
 ITERS = 2 if SMOKE else 150            # the Dec 6 runs were level by update 100 to 150 of 300
@@ -291,6 +293,57 @@ def tune(k):
     json.dump({"verdict": out, "learner": mine}, open(f"{OUT}/tune.json", "w"))
 
 
+def test(n, k):
+    """The real test, once: ``n`` unused episodes, every rule run fresh, the taught runs and the Dec 6 runs on the
+    same episodes, the tuning score's four bars. The peeking rule (slow, no bar hangs on it) runs on the first 1,000."""
+    path = f"{OUT}/test.json"
+    if os.path.exists(path) and not SMOKE:
+        sys.exit(f"{path} already exists: this test runs once.")
+    cfg, m = rt.config(), min(n, 1000)
+    with mp.Pool(k) as pool:
+        def rows(names, count, p=0.0):
+            jobs = [(name, s, cfg, p) for name in names for s in spread(SEED_TEST, count, 4 * k)]
+            return [r for c in pool.map(rt.run, jobs, chunksize=1) for r in c]
+        mine = nt.learner_rows(pool, TAUGHT + RUNS, PRICES, SEED_TEST, n, rl.PLAN["scenes"][rl.SCENE], k)
+        base = rows(nt.SIMPLE, n)
+        for p in PRICES:
+            at = [r for r in mine if r["price"] == p and r["rule"] in TAUGHT]
+            rate = sum(r["requests"] for r in at) / sum(r["steps"] for r in at)
+            base += [dict(r, rule=f"random_{p}", rate=rate) for r in rows(["random"], n, rate)]
+        peek = rows(["cheat"], m)
+    out = nt.verdict(mine, base + peek, PRICES, TAUGHT)
+    by, first = ct.group(base), set(range(SEED_TEST, SEED_TEST + m))
+    for x in out["prices"]:             # the peeking rule's lead, on the episodes it ran on
+        p = x["price"]
+        best = max(nt.SIMPLE + (f"random_{p}",), key=lambda key: ct.ret(by[key], p).mean())
+        x["cheat"] = float(ct.ret(peek, p).mean() - ct.ret([r for r in by[best] if r["seed"] in first], p).mean())
+    out["old"] = [ct.ci(by_seed(mine, TAUGHT, p) - by_seed(mine, RUNS, p)) for p in PRICES]      # bar 4, as in tune
+    out["bars"].append(sum(d[0] - d[1] > 0 for d in out["old"]) >= 2)
+    out["passed"], out["n"] = bool(all(out["bars"])), n
+    json.dump({"verdict": out, "learner": mine, "rules": base + peek}, open(path, "w"))
+
+
+def by_seed(rows, runs, p):
+    """Each episode's score at price ``p``, the mean over ``runs``."""
+    d = {}
+    for r in rows:
+        if r["price"] == p and r["rule"] in runs:
+            d.setdefault(r["seed"], []).append(r["return"])
+    return np.array([np.mean(d[s]) for s in sorted(d)])
+
+
+def table(title, v):
+    print(f"\n## {title}: {'PASS' if v['passed'] else 'NOT passed'} (bars {v['bars']}); crashes per crossing "
+          f"{v['crash_l']:.1%} against never asking's {v['crash_n']:.1%}")
+    print("| Price | Over never asking | Over random at its rate | Over the best simple rule | Peeking rule over it "
+          "| Questions | Over the Dec 6 runs |\n|---|---|---|---|---|---|---|")
+    for i, x in enumerate(v["prices"]):
+        old = pm(*v["old"][i]) if "old" in v else ""
+        print(f"| {x['price'] / rl.UNIT:.0f}× | {pm(*x['never'])} | {pm(*x['random'])} | {pm(*x['best'])} ({x['best_rule']}) "
+              f"| {x['cheat']:+.2f} | {x['q']:.1f} | {old} |")
+    print("Whom it asks: " + ", ".join(f"{k} {s:.0%}" for k, s in v["share"].items()))
+
+
 def report():
     if os.path.exists(f"{OUT}/when.npz"):
         d, res = np.load(f"{OUT}/when.npz"), json.load(open(f"{OUT}/when.json"))
@@ -355,6 +408,11 @@ def report():
         print("Whom it asks: " + ", ".join(f"{k} {s:.0%}" for k, s in v["share"].items()))
 
 
+    if os.path.exists(f"{OUT}/test.json"):
+        v = json.load(open(f"{OUT}/test.json"))["verdict"]
+        table(f"The real test, {v['n']:,} episodes, seeds {SEED_TEST:,}+", v)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     sys.stdout.reconfigure(encoding="utf-8")
@@ -371,6 +429,8 @@ if __name__ == "__main__":
         sys.exit(0 if train(num(2, 5)) else 1)
     elif cmd == "tune":
         tune(num(2, 16))
+    elif cmd == "test":
+        test(num(2, 16 if SMOKE else 4000), num(3, 16))
     elif cmd == "clone":
         clone(num(2, 16))
     report() if cmd != "verify" else None

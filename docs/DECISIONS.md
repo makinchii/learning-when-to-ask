@@ -2,6 +2,35 @@
 
 Newest first.
 
+## 2026-12-07: The taught policy's real test: size, seeds and bars (written while the teacher is still being recorded)
+- **Context:** An said just after midnight on Dec 7: start the real test whenever the chain
+  finishes. An leaves at 10:00 for a talk at 12:00; the chain should end between 04:30 and 05:30.
+  The Dec 6 test missed at 4 units with +0.05 ± 0.07: 1,000 episodes could not see that gain.
+- **Options:**
+  - *Size:* (a) 1,000 episodes as before (± 0.07, about 55 minutes); (b) 4,000 (about ± 0.035,
+    2.5 to 3.5 hours on 16 workers); (c) pick the size from the tuning gain. Chose (b), with a
+    clock rule and no look at the data: 4,000 if it starts before 05:30, else 2,000 (about
+    ± 0.05), so the result is in before An leaves.
+  - *The peeking rule on the new episodes:* it is the slow rule and no bar hangs on it. It runs on
+    the first 1,000 only; its column compares it with the best simple rule on those 1,000.
+  - *The free price:* left out for the learner rows (reported only on Dec 6, no bar).
+- **Choice:** `python scripts/teach_turn.py test`, started by a watcher **only if the tuning
+  score (entry below) passes all four bars.** No pass on tuning seeds: no real test.
+  Seeds 48,000,000+ (unused). Every rule run fresh; random asking at the taught runs' own rate;
+  the three taught runs and the three Dec 6 runs on the same episodes, at 2, 4 and 8 units.
+- **Bars (the tuning score's four, measured the same way):**
+  1. Crashes per crossing attempted not above never asking's by more than the 95% interval.
+  2. At 2 of 3 prices it beats never asking and random asking at its own rate, interval above 0.
+  3. At 2 of 3 prices it beats the best simple rule, interval above 0.
+  4. At 2 of 3 prices it beats the Dec 6 runs (no teacher), interval above 0.
+  - *Pass:* all four. It runs once.
+- **Cost:** 2.5 to 3.5 hours of the machine. Four times the episodes makes a small gain easier to
+  call clear: the size is stated with the result. The policy was trained with a teacher that sees
+  the future and is tested without one; say so wherever it is reported.
+- **Prediction:** if tuning passes (one chance in three, entry below), the test is somewhat more
+  likely than not to pass too: at this size a gain of +0.07 is clear, and a tuning pass needs
+  about that at two prices. If it misses, bar 4 at 4 units is the likeliest place.
+
 ## 2026-12-06: Training from the copy of the peeking rule, its pull fading out (step 4), and the bars for its tuning score
 - **Context:** the entry below sets a gate on whether the peeking rule's choices can be learned
   from the request policy's input. An said on Dec 6, before the gate was read: if it passes, start
