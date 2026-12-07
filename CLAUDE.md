@@ -64,6 +64,14 @@ state, the next steps, the seeds used and the commands.
   0.00, with 6.4 / 3.0 / 0.0 questions; no extra crashes. The next try is decided with An. The
   passing learner result on A7 is still the Dec 4 one with the hand-written careful driver.
 
+- **Taught request policy (Dec 7 night): tuning NOT passed, 1 of 4 bars, no real test run.** Started
+  from a copy of the peeking rule, then PPO (`scripts/teach_turn.py`, runs `teach_A7R_s0,s1,s2`):
+  +0.08 / +0.05 / -0.01 over never asking, no better than the Dec 6 runs. A third try in another
+  session (`scripts/voi_turn.py`, uncommitted) lands in the same place. Seeds 48,000,000+ unused.
+  Hindsight is in the three teaching entries of `docs/DECISIONS.md`.
+- **Slides:** `docs/talk/slides.html` (on disk only), PDF at `out/submit/slides.pdf`; paper draft
+  `out/submit/paper.tex` (never compiled; An compiles in Overleaf).
+
 ## Status of the commute lane (as of Nov 26)
 Results and every failed attempt are in `docs/DECISIONS.md` (newest first). `docs/RESULTS.md`
 and `docs/RESULTS_lane_friendly.md` are out of date.

@@ -83,6 +83,9 @@ Newest first.
 - **Prediction:** if tuning passes (one chance in three, entry below), the test is somewhat more
   likely than not to pass too: at this size a gain of +0.07 is clear, and a tuning pass needs
   about that at two prices. If it misses, bar 4 at 4 units is the likeliest place.
+- **Hindsight (Dec 7, 06:15):** never ran. The tuning score (entry below) met 1 of 4 bars at
+  03:51, so by the rule above no test started and seeds 48,000,000+ are still unused. The first
+  half of the prediction held: a tuning pass was put at one in three.
 
 ## 2026-12-06: Training from the copy of the peeking rule, its pull fading out (step 4), and the bars for its tuning score
 - **Context:** the entry below sets a gate on whether the peeking rule's choices can be learned
@@ -121,6 +124,24 @@ Newest first.
   about one in three. It asks 1 to 3 times an episode at 2 units and gains +0.10 to +0.20 over
   never asking there, +0.05 to +0.15 at 4 units, and is still silent at 8. Likeliest miss: 4 units
   again (bars 2 to 4), because the rule's choice leans on things the policy cannot see.
+- **Hindsight (Dec 7, 06:15): NOT passed, bars [met, missed, missed, missed].** Three runs, 150
+  updates, done 03:34; scored on the 1,000 tuning episodes at 03:51 (the chain's shell had stopped
+  with the session, so the score was run by hand: `runs/turn_teach/handoff-tune.log`). Over never
+  asking +0.08 ± 0.05 / +0.05 ± 0.06 / -0.01 ± 0.06 at 2, 4 and 8 units; over random asking at
+  its rate +0.09 / +0.09 / +0.10; against the Dec 6 runs -0.05 ± 0.05 / -0.02 / 0.00. Crashes per
+  crossing 3.6% against 3.4%. 1.6 questions an episode at every price; 48% to the car in view, 33%
+  to the truck.
+  - *Prediction against result:* 1 to 3 questions at 2 units, yes. Gain at 2 units below the
+    range (+0.08, predicted +0.10 to +0.20); at 4 units at its bottom edge. "Silent at 8" was
+    wrong: it asks the same 1.6 times at every price, so it stopped reading the price, which the
+    Dec 6 runs did read. The miss was where predicted (4 units) and also at 8.
+  - *What it says (my reading):* teaching did not help. Three learners now land in the same
+    place at 2 / 4 / 8 units: PPO alone (+0.13 / +0.06 / 0.00 on these episodes), taught then PPO
+    (above), and a predictor of each question's worth fitted to paired replays, tried in another
+    session at 05:00 (`scripts/voi_turn.py`, uncommitted: +0.04 / +0.05 / 0.00 on 320 episodes).
+    From the saved Dec 6 episodes: before cost the PPO runs earn +0.26 with 6.6 questions at 2
+    units, as much as asking everyone earns free with 28, and the cost takes half. So the limit
+    looks like what an answer is worth to this driver at these prices, not the training.
 
 ## 2026-12-06: Teach the request policy when to ask from the peeking rule: measure, record, and a gate before any training
 - **Context:** the Dec 6 learner with the risk-line driver passed on tuning seeds and missed its
@@ -174,6 +195,14 @@ Newest first.
   copy's top-ranked steps, 20 to 40% are the rule's. The copy as a policy: about one question an
   episode and +0.05 to +0.15 over never asking at 2 units, more likely under the Dec 6 learner's
   +0.13 than over it.
+- **Hindsight (Dec 7, 06:15):** the gate passed (loss a step 0.0764 against 0.0977) and was the
+  wrong gate. The copy could rank steps (0.878) but only 16% of its top-ranked steps were the
+  rule's, and run as a policy it gained +0.02 ± 0.05 with 0.6 questions. "Better than knowing how
+  often" did not mean "good enough to act on". The copy's score as a policy was read at 00:45,
+  before training, with no bar on it; a bar there would have saved the night's training. The
+  imitation gap named under option (d) is what happened. Also seen too late: the peeking rule's
+  +0.44 is more than asking everyone earns free (+0.27), so part of it is hindsight a real asker
+  cannot have, and it was never a mark a request policy could reach (my reading).
 
 ## 2026-12-06: Talk page: a recorded episode redrawn in the browser, research below, numbers generated from the runs
 - **Context:** An presents Dec 7: three minutes, one laptop screen, people walk up to read it. An
