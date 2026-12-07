@@ -1,4 +1,22 @@
-# Handoff: a model-based driver for blind turn A7 (Dec 6, 2026)
+# Handoff: blind turn A7 (updated Dec 7, 2026)
+
+## State on Dec 7 (read this first)
+- **Both learned parts work together on A7.** Driver: PASS (Dec 6, below). Request policy with
+  the risk-line driver: first test 1 of 3 bars (1,000 episodes, seeds 47,000,000+), second test
+  of the same three runs 3 of 3 (4,000 episodes, seeds 48,000,000+, bars committed before the
+  run). Over never asking +0.13 ± 0.04 / +0.07 ± 0.04 / 0.00 at 2 / 4 / 8 units.
+  `python scripts/risk_learner.py report` prints all of it.
+- **Rule:** the two tests are reported together everywhere, and the gain is called small.
+- **Every deliverable leads with that result:** `README.md`; `out/submit/paper.tex` (never
+  compiled, An compiles in Overleaf); the talk page `docs/talk/index.html`; the 12 slides
+  `docs/talk/slides.html` and `out/submit/slides.pdf`; the phone pitch script
+  `docs/talk/pitch.html` (private artifact on claude.ai, graduate tone, about 860 spoken words).
+  After a change to the saved runs: `python scripts/talk_data.py`, then rebuild the PDF (below).
+- **Not reported any more:** the blocked lane (An, Dec 7). The taught policy and the
+  value-of-a-question try did not pass tuning and were never tested.
+- **Left:** An rewrites the drafts in their own words; push when An says so; the open question
+  is the policy's timing (it learned how much to ask more than when).
+
 
 ## Goal
 The assignment wants a model-based driver plus an RL request policy, with baselines (never ask,
@@ -6,7 +24,7 @@ ask everyone, random, learned) over a range of prices. An wants blind-turn scene
 road. Until Dec 6 its driver was hand-written (`LineDriver`), which does not meet the assignment.
 
 ## Where it stands
-Everything is committed on `main` (last: the Dec 6 entries). **Nothing is pushed.** Numbers and
+As of Dec 6, everything was committed on `main` and nothing was pushed. Numbers and
 reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
 
 - **A7** = the connected blind turn with 1.5x hidden-lane traffic, no willingness switching, always

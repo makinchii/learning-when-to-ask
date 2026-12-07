@@ -15,10 +15,11 @@ never asking, asking everyone (full communication), random asking and simple fix
 several prices per question.
 
 The road is a **blind left turn**, built on
-[HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv) 1.12.1. Its model-based driver
-passed its test, and so did a request policy trained with a hand-written driver. Trained
-together, the request policy met 1 of 3 checks on its first test and all 3 on a second, larger
-one; both are reported below. A second road, a busy right-turn lane with a hand-written
+[HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv) 1.12.1. Both learned parts
+work on it, together: the model-based driver passed its test, and the request policy trained
+with that driver beats never asking, random asking and the best simple rule. That took two
+tests (1 of 3 checks on the first, all 3 on a second, larger one), and both are reported below.
+A second road, a busy right-turn lane with a hand-written
 driver, is described after it.
 
 **Where the four things the assignment asks for are:**
@@ -92,7 +93,7 @@ before it, stop) is hand-written.
 
 Every test ran once on seeds nothing else used, with its pass/fail written and committed before
 the run. ± is the 95% interval of the difference, measured episode by episode. 1,000 episodes
-each.
+each unless stated.
 
 **1. The driver on its own** (nobody asks; seeds 46,000,000+):
 
@@ -121,19 +122,7 @@ Which question, and when, is worth more than how many. Asking everyone stops pay
 of 0.0068; the prices tested are 2, 4 and 8 times that. The peeking rule is a ceiling, not
 something a real car could do.
 
-**3. The request policy with the hand-written careful driver** (seeds 740,000+, prices set for
-that driver):
-
-| Learner minus... | price 0.065 | 0.13 | 0.26 |
-|---|---|---|---|
-| Never asking | +0.53 ± 0.14 | +0.32 ± 0.14 | +0.03 ± 0.14 |
-| Random asking at the learner's own rate | +0.76 ± 0.08 | +0.82 ± 0.08 | +0.90 ± 0.09 |
-| Best simple rule at that price | +0.37 ± 0.06 | +0.32 ± 0.14 | +0.03 ± 0.14 |
-
-- **PASS.** No more crashes than never asking (2.1% against 1.8% per crossing). It asks 2.4, 1.8
-  and 1.5 questions an episode, 70% of them to the truck.
-
-**4. The request policy with the world-model driver.** Two tests of the same three trained
+**3. The request policy with the world-model driver.** Two tests of the same three trained
 policies, reported together.
 
 First test (1,000 episodes, seeds 47,000,000+):
@@ -165,7 +154,22 @@ were committed again before the run:
 - It learned how much to ask more than when. Measured after the first test, its questions land
   on a moment where an answer would let the car go about as often as chance would put them there.
 
+**4. The same method with the hand-written careful driver** (seeds 740,000+, prices set for
+that driver):
+
+| Learner minus... | price 0.065 | 0.13 | 0.26 |
+|---|---|---|---|
+| Never asking | +0.53 ± 0.14 | +0.32 ± 0.14 | +0.03 ± 0.14 |
+| Random asking at the learner's own rate | +0.76 ± 0.08 | +0.82 ± 0.08 | +0.90 ± 0.09 |
+| Best simple rule at that price | +0.37 ± 0.06 | +0.32 ± 0.14 | +0.03 ± 0.14 |
+
+- **PASS.** No more crashes than never asking (2.1% against 1.8% per crossing). It asks 2.4, 1.8
+  and 1.5 questions an episode, 70% of them to the truck.
+- Answers are worth more to this driver (+1.18 when free, against +0.31), so the gains are larger.
+
 **Weak spots:**
+- With the world-model driver the request policy needed a second, larger test, and its gain is
+  small: +0.13 at the lowest price, where free answers are worth +0.31.
 - One road, adjusted until missing information mattered.
 - Only go-or-wait is model-based; the approach to the line is hand-written.
 - When both ask everyone, the careful hand-written driver scores 0.21 higher than the
@@ -242,10 +246,10 @@ pip install -r requirements.txt
 ```bash
 python scripts/risk_turn.py report runs/turn/risk_a7_worst.json     # 1. the driver
 python scripts/room_turn.py report runs/turn/room_a7.json           # 2. the asking rules
-python scripts/risk_learner.py report                               # 4. request policy with the world-model driver, both tests
+python scripts/risk_learner.py report                               # 3. request policy with the world-model driver, both tests
 ```
 
-Table 3 is the last table of `docs/RESULTS_turn_night.md`, written by `scripts/night.py`.
+Table 4 is the last table of `docs/RESULTS_turn_night.md`, written by `scripts/night.py`.
 
 **Blind turn, from scratch, in order.** Times are from the real runs on a 16-core desktop.
 

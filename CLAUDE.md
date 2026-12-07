@@ -20,7 +20,7 @@ Assignment (pasted by An on Nov 22): a model-based driver plus an RL request pol
 HighwayEnv; replies are truthful and do not change the asked car's behavior; baselines are no
 communication, full communication, random requests and the RL policy, over a range of prices.
 
-## Current scenario: the busy right-turn lane (An's commute)
+## Second road: the busy right-turn lane (An's commute; not the main road, see the status below)
 `lwta/lane_hw.py` (`HwLaneEnv`), built on HighwayEnv 1.12.1: its road network, lanes and
 `IDMVehicle` for every queue car and for the ego once it is in the queue. Ours on top: who lets
 the ego in, the window, pedestrians, questions and prices. `lwta/lane.py` (`LaneEnv`) is the fast
@@ -39,10 +39,18 @@ twin with the same rules (about 50x faster): train on it, **report only HighwayE
   `busyw_s0,s1,s2` in `runs/lane_ppo/`; its input includes the world model's state
   (`lwta/lane_wm.py`, `runs/lane_busy_wm/`).
 
-Earlier scenarios (blind turn in `lwta/env.py`, corner, exit lane) are in the repo and the
-decision log; none is the reported one.
+Earlier scenarios (corner, exit lane, the blocked lane in `lwta/scout_closing*.py`) are in the repo and
+the decision log; none is reported. The blocked lane came out of every deliverable on Dec 7 (An).
 
-## Status (as of Dec 6): the blind turn, scene A7
+## Status (as of Dec 7): the blind turn, scene A7, is the main road
+- **Where it stands: both learned parts work together on A7.** The model-based driver passed
+  (Dec 6). The request policy trained with it met 1 of 3 bars on its first test (1,000 episodes)
+  and 3 of 3 on a second, larger test of the same runs (4,000 episodes, Dec 7). **Always report
+  the two tests together**, and say the gain is small (+0.13 ± 0.04 at the lowest price, where
+  free answers are worth +0.31). Every deliverable leads with this: `README.md`,
+  `out/submit/paper.tex`, the talk page and slides in `docs/talk/`, and the phone pitch script
+  `docs/talk/pitch.html` (also a private artifact on claude.ai). The Dec 4 result with the
+  hand-written careful driver is supporting evidence.
 An wants blind-turn scene A7 (`lwta/turn.py`, `scene_config()` in `scripts/collect_turn.py`) as the
 main road, not the commute lane described above. **Read `docs/HANDOFF.md` first**; it has the
 state, the next steps, the seeds used and the commands.
@@ -61,8 +69,8 @@ state, the next steps, the seeds used and the commands.
 - **Request policy with the risk-line driver: tuning PASS, real test NOT passed** (Dec 6, seeds
   47,000,000+, 1 of 3 bars; `scripts/risk_learner.py report`). At 2 / 4 / 8 units it beats never
   asking by +0.09 ± 0.07 / +0.05 ± 0.07 / 0.00 and random asking at its rate by +0.19 / +0.16 /
-  0.00, with 6.4 / 3.0 / 0.0 questions; no extra crashes. The next try is decided with An. The
-  passing learner result on A7 is still the Dec 4 one with the hand-written careful driver.
+  0.00, with 6.4 / 3.0 / 0.0 questions; no extra crashes. A second, larger test of the same
+  runs passed on Dec 7 (below).
 
 - **Second test of the Dec 6 request policy (Dec 7 morning): PASS, 3 of 3 bars** on 4,000 unused
   episodes (seeds 48,000,000+, now used; bars committed before the run; `scripts/risk_learner.py
@@ -99,9 +107,12 @@ Standing rules from An: no negative-result write-up; write pass/fail and commit 
 real tests run once on unused seeds; nothing pushed unless asked.
 
 ## Next steps
-1. README for the lane scenario (environment, agent, trained models, raw data).
-2. Paper with the HighwayEnv-lane numbers, stating the hand-written driver plainly; slides.
-3. Decide how to ship trained models and raw data (`runs/` is gitignored).
+1. An rewrites the drafts in their own words: the paper (compile in Overleaf, check the two
+   pages), the pitch script, the talk page.
+2. Push when An says so (9+ commits were local on Dec 7).
+3. Open research question: the request policy learned how much to ask more than when. Three
+   ways of training it reached the same gain, so the next idea is to change the prices or the
+   road, with bars written first.
 
 ## Commands
 ```
