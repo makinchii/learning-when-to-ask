@@ -20,9 +20,9 @@ const panes = EP.map(ep => {
   el.className = "pane";
   el.innerHTML = `<h2>${COPY[ep.mode][0]}</h2><p class="sub">${COPY[ep.mode][1]}</p>
     <div class="road"><canvas></canvas>
-      <dl class="read"><div><dt>Questions</dt><dd class="q">0</dd></div><div><dt>Cost, points</dt><dd class="c">0.00</dd></div></dl></div>
+      <dl class="read"><div><dt>Questions</dt><dd class="q">0</dd></div><div><dt>Cost of questions</dt><dd class="c">0.00</dd></div></dl></div>
     <div class="foot"><div class="risk"><span class="lbl">Driver’s model: crash risk if it goes now</span><span class="val"></span>
-      <div class="bar"><i></i><u></u><em>goes below ${Math.round(D.line * 100)}%</em></div></div>
+      <div class="bar"><i></i><u style="left:${D.line * 100}%"></u><em style="left:calc(${D.line * 100}% + .6em)">goes when under ${Math.round(D.line * 100)}%</em></div></div>
       <div class="verdict"><b></b><span></span></div></div>`;
   document.getElementById("panes").append(el);
   const q = s => el.querySelector(s);
@@ -40,7 +40,7 @@ function fogImage(p, hex) {
   const g = p.fog.getContext("2d"), img = g.createImageData(NX, NY), bits = hex.padStart(NX * NY / 4, "0");
   const [r, gr, b] = C.fog.split(",").map(Number);
   for (let k = 0; k < NX * NY; k++)
-    if ((parseInt(bits[k >> 2], 16) >> (3 - (k & 3))) & 1) img.data.set([r, gr, b, 150], k * 4);
+    if ((parseInt(bits[k >> 2], 16) >> (3 - (k & 3))) & 1) img.data.set([r, gr, b, 125], k * 4);
   g.putImageData(img, 0, 0);
   return p.fog;
 }
@@ -69,7 +69,7 @@ function draw(p, f) {
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const g = cv.getContext("2d");
-  const s = Math.min(w / (FOCUS.x1 - FOCUS.x0), h / (FOCUS.y1 - FOCUS.y0)), px = Math.max(12, w * .032);
+  const s = Math.min(w / (FOCUS.x1 - FOCUS.x0), h / (FOCUS.y1 - FOCUS.y0)), px = Math.max(13, w * .036);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-(FOCUS.x0 + FOCUS.x1) / 2, -(FOCUS.y0 + FOCUS.y1) / 2);
   const left = (FOCUS.x0 + FOCUS.x1) / 2 - w / 2 / s, right = (FOCUS.x0 + FOCUS.x1) / 2 + w / 2 / s;
@@ -94,7 +94,7 @@ function draw(p, f) {
   }
   g.save(); g.clip(roads); g.imageSmoothingEnabled = true; g.filter = `blur(${Math.max(1, s * .5)}px)`;
   g.drawImage(fogImage(p, A.fog), GX[0], GY[0], GX[1] - GX[0], GY[1] - GY[0]); g.restore();
-  if (A.risk !== null) label(g, "can’t see", -4, -38.3, px, "rgba(255,255,255,.94)", null, s);
+  if (A.risk !== null) label(g, "can’t see", -4, -34.5, px, C.ink, "rgba(242,244,245,.9)", s);
   if (truck) label(g, "truck", truck[0] - 9.5, truck[1], px, C.ink, null, s);
 
   /* the ego, its questions and the answers */
@@ -106,7 +106,7 @@ function draw(p, f) {
     g.globalAlpha = 1 - age; g.strokeStyle = C.you; g.lineWidth = .5; g.setLineDash([1.2, 1.2]);
     g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]);
     g.lineWidth = .45; g.beginPath(); g.arc(tx, ty, 1.5 + age * 4, 0, 7); g.stroke();
-    label(g, "?", tx, ty, px * 1.1, C.white, C.you, s); g.globalAlpha = 1;
+    label(g, "?", tx + 3.4, ty - 3.4, px * 1.1, C.white, C.you, s); g.globalAlpha = 1;       /* beside the car asked, not on it */
   }
   const where = { truck: truck, west: [left + 7, 6], east: [right - 7, -6] };
   for (const [slot, m] of Object.entries(A.said)) {
@@ -130,7 +130,7 @@ function draw(p, f) {
     const going = A.risk === null, ok = going || A.risk < D.line;
     p.risk.classList.toggle("ok", ok);
     p.val.textContent = going ? "Going" : Math.round(A.risk * 100) + "%";
-    p.fill.style.width = going ? "0%" : Math.min(100, A.risk * 200) + "%";          /* the bar runs 0 to 50% */
+    p.fill.style.width = going ? "0%" : Math.min(100, A.risk * 100) + "%";
     const good = p.ep.reason === "arrive";
     p.el.classList.toggle("done", done); p.verdict.classList.toggle("good", good && p.ep.return > 0); p.verdict.classList.toggle("paid", good && p.ep.return <= 0);
     p.verdict.firstChild.textContent = good ? `Across in ${Math.round(p.ep.time)} s` : p.ep.reason === "crash" ? "Crashed" : "Out of time";
