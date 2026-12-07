@@ -2,6 +2,24 @@
 
 Newest first.
 
+## 2026-12-07: The blocked lane is no longer reported
+- **Context:** the README, the paper draft and the talk were written around two roads: the blind
+  turn (the proposal's road) and the blocked lane, the one road where both learned parts passed
+  together (Dec 1). On the morning of the talk An said the blocked lane makes no sense next to a
+  proposal about the blind turn.
+- **Options:** (a) keep it as a second road, to show both parts passing together; (b) take it out
+  of everything a reader is given.
+- **Choice:** (b), An's call. Out of the README (its section, table column, models and data rows,
+  commands, layout lines), the paper draft (Section III-D, its appendix table, its seeds). The talk
+  page and slides never had it. The code, models and test episodes stay in the repo, listed with
+  the other unreported roads as the `scout_*` files. The same morning, the sentence that called the
+  distance to the peeking rule "what a request policy can go after" came off the page and slide 6.
+- **Why:** one story that matches the proposal. On the peeking sentence: that rule beats asking
+  everyone for free (+0.44 against +0.27), so part of its lead is hindsight, not a reachable mark.
+- **Cost:** nothing reported now shows a model-based driver and a learned request policy passing
+  together, which is what the assignment asks for; the blind turn has each passing on its own.
+- **Hindsight:** to fill in after the talk.
+
 ## 2026-12-07: A second, larger test of the Dec 6 request policy (bars written before the run)
 - **Context:** the Dec 6 request policy with the risk-line driver passed on tuning seeds and met 1
   of 3 bars on its one test (1,000 episodes, seeds 47,000,000+): over never asking +0.09 ± 0.07 at
