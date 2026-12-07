@@ -2,6 +2,39 @@
 
 Newest first.
 
+## 2026-12-07: A second, larger test of the Dec 6 request policy (bars written before the run)
+- **Context:** the Dec 6 request policy with the risk-line driver passed on tuning seeds and met 1
+  of 3 bars on its one test (1,000 episodes, seeds 47,000,000+): over never asking +0.09 ± 0.07 at
+  2 units, +0.05 ± 0.07 at 4, 0.00 at 8, where it does not ask. The taught policy did no better
+  (entry four below). At 06:15 on Dec 7 An was given three options and picked this one; An leaves
+  at 10:00 for the talk at 12:00.
+- **Options:** (a) stop for the day and prepare the talk (my pick); (b) test the same three runs
+  once more on enough episodes to tell +0.05 from zero; (c) after the talk, change the prices or
+  the road and write new bars.
+- **Choice:** (b). `python scripts/risk_learner.py retest 19`: the same three trained runs
+  (`night_A7R_T2_s0,s1,s2`, nothing retrained or changed), 4,000 episodes, seeds 48,000,000+
+  (unused: the taught policy's test never ran), at 2, 4 and 8 units. Every rule run fresh on the
+  same episodes, random asking at the runs' own rate. Left out: the free price and the peeking
+  rule (slow; no bar uses either).
+- **Bars (the Dec 6 three, measured by the same code, `nt.verdict`):**
+  1. Crashes per crossing attempted not above never asking's by more than the 95% interval.
+  2. At 2 of 3 prices it beats never asking and random asking at its own rate, interval above 0.
+  3. At 2 of 3 prices it beats the best simple rule, interval above 0.
+  - *Pass:* all three. It runs once.
+- **Why:** 1,000 episodes gave ± 0.07, too wide to call a gain of +0.05 either way; 4,000 give
+  about ± 0.035. The policy and the bars are fixed, so the only thing that changes is how well
+  the test can see.
+- **Cost:** this is a second test after the first did not pass. It is only honest if both are
+  reported together wherever either is: "the first test (1,000 episodes) met 1 of 3 bars; a
+  second, four times the size, met N of 3". A pass here does not erase the first. It changes
+  nothing at 8 units, where the policy is silent, so 2 and 4 units both have to clear. About two
+  hours of 19 workers on the morning of the talk.
+- **Prediction:** more likely than not to pass, about 60%. 2 units should clear if the gain is
+  near the +0.09 to +0.13 seen twice. 4 units is the risk: the two readings are +0.05 and +0.06,
+  which is 3 standard errors at this size if true, but a true +0.03 would miss. Bar 1 gets
+  tighter too: 3.8% against 3.6% passed on 1,000 episodes with room to spare.
+- **Hindsight:** to fill in when it ends.
+
 ## 2026-12-07: The slides are their own deck, not pictures of the talk page
 - **Context:** the first slides PDF was the talk page cut into 17 screenshots. An's verdict:
   extremely dense, formatting inconsistent. The page is written to be scrolled and read; a slide

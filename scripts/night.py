@@ -196,8 +196,9 @@ def verdict(mine_rows, rule_rows, prices, runs) -> dict:
             "price": p, "learner": float(L.mean()), **d, "best_rule": LABEL.get(best, "random at its rate"),
             "ok2": d["never"][0] - d["never"][1] > 0 and d["random"][0] - d["random"][1] > 0,
             "ok3": d["best"][0] - d["best"][1] > 0,
-            "cheat": float(ct.ret(by["cheat"], p).mean() - ct.ret(by[best], p).mean()),
             "q": float(np.mean([mine[(run, p, s)]["requests"] for run in runs for s in seeds]))})
+        if "cheat" in by:
+            out["prices"][-1]["cheat"] = float(ct.ret(by["cheat"], p).mean() - ct.ret(by[best], p).mean())
     asks = {t: sum(r["by_target"][t] for r in every) for t in ct.TARGETS}
     total = sum(asks.values()) or 1
     out["share"] = {t: v / total for t, v in asks.items()}
@@ -241,7 +242,7 @@ def table_b(scores) -> list:
             head = (f"| {scene} | {setup} | {yn(v['bars'][0])} ({v['crash_l']:.1%} / {v['crash_n']:.1%}) | "
                     f"{yn(v['bars'][1])} | {yn(v['bars'][2])} |") if i == 0 else "| | | | | |"
             t.append(f"{head} {x['price']:.4f} | {pm(*x['never'])} | {pm(*x['random'])} | {pm(*x['best'])} vs "
-                     f"{x['best_rule']} | {x['cheat']:+.2f} | {x['q']:.1f} | {pct(v['share']) if i == 0 else ''} |")
+                     f"{x['best_rule']} | {format(x['cheat'], '+.2f') if 'cheat' in x else ''} | {x['q']:.1f} | {pct(v['share']) if i == 0 else ''} |")
     return t
 
 
