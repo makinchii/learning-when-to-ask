@@ -102,6 +102,9 @@ def report(path):
         print(f"\nreported: prices in units of {unit:.4f}, where asking everyone stops paying")
         for u in (0.5, 1, 2, 4, 8, 16):
             line(u * unit, f"{u:g} units")
+    # the Dec 4 rule for a learner's unit price (night.facts): where asking everyone stops paying, or if that is
+    # next to nothing, a twentieth of where the cheating rule stops
+    return {"met": bool(met >= 2), "unit": float(unit if unit > 0.002 else gain("cheat") / (bits("cheat") / 100.0) / 20)}
 
 
 if __name__ == "__main__":

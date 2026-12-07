@@ -161,7 +161,8 @@ def run(look=False):
     def room():
         import room_turn as rt
         path = f"{OUT}/{'smoke_' if SMOKE else ''}room_a8.json"
-        wait("room", [start("room", ["scripts/room_turn.py", "run", N["room"], SEED["room"], path, ALL], **drv)])
+        if not os.path.exists(path):        # saved by an earlier start of this stage: read it, do not run it again
+            wait("room", [start("room", ["scripts/room_turn.py", "run", N["room"], SEED["room"], path, ALL], **drv)])
         state["room"] = quiet(rt.report, path)
         if SMOKE and not state["room"]["unit"] > 0:
             state["room"]["unit"] = 0.0067887

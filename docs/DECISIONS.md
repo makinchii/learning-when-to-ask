@@ -24,7 +24,31 @@ Newest first.
   world-model gate" with it, as the A7 driver does. I am going past a stop I wrote myself, on
   tuning seeds only; if An reads that as moving the bar, the looks can be thrown away.
 - **Prediction:** unchanged from the entry below for the line and the room check.
-- **Hindsight:** to fill in as the stages finish.
+- **Hindsight (looks on tuning seeds, not results):**
+  - *The line, 11:50 (1,000 episodes, seeds 7,910,000+, the new model, most worried copy):* only
+    the 6% line met the three bars, so it is the line. Careful driver asking everyone on these
+    episodes: +0.46, 0.0% crashes per crossing. Bold never asking: -0.75, 24.2% crashes.
+    | line | never asking | asking everyone | crashes per crossing, asking | timeouts, asking | bars |
+    |---|---|---|---|---|---|
+    | 6% | -0.23 | +0.37 | 0.3% | 3% | 3 of 3 |
+    | 8% | -0.24 | +0.38 | 0.7% | 2% | 2 of 3 (crashes) |
+    | 10% | -0.23 | +0.35 | 1.4% | 2% | 2 of 3 (crashes) |
+    | 12% | -0.28 | +0.30 | 2.7% | 1% | 2 of 3 (crashes) |
+    At 6%: never asking minus the bold driver +0.52 +/- 0.17; gain from asking +0.60 +/- 0.07
+    (A7: +0.31); asking everyone, minus the careful driver -0.10 +/- 0.03 (A7: -0.21). The line
+    was picked on these episodes. Data: `runs/turn/a8_line_*.json`.
+  - *Room for a good asker, 12:02 (1,000 episodes, seeds 7,911,000+, the 6% line, asking free):*
+    bar MET, 3 of 3 prices. Never asking -0.29; asking everyone +0.29 (6.9 questions); the truck
+    alone, kept fresh, +0.33 (2.2 questions); truck then first car +0.34; the peeking rule +0.42
+    with 0.8 questions (truck 59%, hidden lane 41%). At 25 / 50 / 75% of where the best simple
+    rule (the truck alone) stops paying, the peeking rule beats never asking by +0.64 / +0.57 /
+    +0.50 (+/- 0.07) and the best simple rule by +0.18 / +0.26 / +0.35 (+/- 0.04 to 0.05).
+    Unit price 0.0481, where asking everyone stops paying: seven times A7's 0.0068, because an
+    answer is worth more on this road. Test prices 0.096 / 0.192 / 0.385. Data:
+    `runs/turn/room_a8.json`.
+  - A bug of mine stopped the run for 4 minutes here: `room_turn.report()` did not return its
+    verdict on the path where the bar is met (an edit lost in a shell heredoc; the smoke run only
+    took the other path). Fixed; the saved room rows were read again, not re-run.
 
 ## 2026-12-07: Road A8, the blind turn with no cross traffic (every bar written before the run)
 - **Context:** on the morning of the talk An saw the van behind the truck drift backwards in the
