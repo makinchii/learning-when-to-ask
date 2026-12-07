@@ -2,6 +2,22 @@
 
 Newest first.
 
+## 2026-12-07: Every write-up leads with the joint result
+- **Context:** the second test of the request policy with the world-model driver passed at 07:45
+  on the day of the talk. Until then the README, paper, talk page, slides and pitch led with the
+  Dec 4 result (hand-written careful driver) and showed the world-model driver's test second, as
+  the one that had not passed.
+- **Options:** (a) keep the order and add the pass as a note; (b) lead with the world-model
+  driver's two tests and move the hand-written driver's result behind them as supporting.
+- **Choice:** (b), on An's request to redo all the material. Order everywhere: the driver, what
+  an answer is worth, the request policy with the world-model driver (first test, then second),
+  then the same method with the hand-written driver. The pitch gives the result in its opening.
+- **Why:** the assignment asks for a model-based driver and a learned request policy together,
+  and that is now what passed. The hand-written driver's result answers a different question.
+- **Cost:** the lead result is the smaller one (+0.13 against +0.53) and it needed two tests, so
+  every version has to say both in the same breath. The larger, cleaner number is now second.
+- **Hindsight:** to fill in after the talk.
+
 ## 2026-12-07: The blocked lane is no longer reported
 - **Context:** the README, the paper draft and the talk were written around two roads: the blind
   turn (the proposal's road) and the blocked lane, the one road where both learned parts passed
