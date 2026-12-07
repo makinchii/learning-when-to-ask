@@ -55,7 +55,7 @@ state, the next steps, the seeds used and the commands.
 - **Room for a good asker: PASS on tuning seeds** (7,906,000+). With the risk-line driver
   (`RiskLineDriver`, `lwta/planner.py`) the cheating rule beats never asking by +0.44 with 0.7
   questions an episode (`scripts/room_turn.py`).
-- **Talk page (Dec 7 talk):** `docs/talk/index.html`, a recorded A7 episode replayed three ways and
+- **Talk page (Dec 7 talk), on disk only, ignored by git since Dec 7:** `docs/talk/index.html`, a recorded A7 episode replayed three ways and
   the research below it; numbers come from the saved runs (`scripts/talk_data.py`). The wording is
   a draft for An to rewrite. How to regenerate it is in `docs/HANDOFF.md`.
 - **Request policy with the risk-line driver: tuning PASS, real test NOT passed** (Dec 6, seeds

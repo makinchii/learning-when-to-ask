@@ -5,3 +5,6 @@ runs/
 *.egg-info/
 .venv/
 scripts_ladder.py
+docs/talk/
+docs/SLIDES.md
+.claude/

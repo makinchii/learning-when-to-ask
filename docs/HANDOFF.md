@@ -80,6 +80,9 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    laptop for 25 minutes and a 5-minute pitch for the professor (outline: `docs/SLIDES.md`).
 
 ## The talk page (`docs/talk/`, built Dec 6 for the Dec 7 talk)
+**Kept out of the repo since Dec 7** (An: not part of the assignment), with `docs/SLIDES.md`: both
+are on An's disk only, ignored by git. The scripts that feed the page stay in the repo.
+
 One static page An presents from: open `docs/talk/index.html` in a browser (works from disk, no
 server, no network). Top screen: one recorded A7 episode (tuning seed 7906151, the middle price)
 replayed three ways side by side. Below: the research sections. **All the wording is a draft for
