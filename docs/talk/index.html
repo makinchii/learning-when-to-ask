@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning When to Ask</title>
+<style>
+  :root {
+    --paper: #f2f4f5; --ink: #0f1720; --soft: #46505c; --rule: #cfd5da;
+    --road: #b9c0c6; --mark: #ffffff; --centre: #c9951c;
+    --you: #1650d8; --car: #d9611a; --block: #2c3440; --cross: #7a8794;
+    --stop: #b3261e; --go: #0b7a52; --paid: #8f5200; --fog: 15, 23, 32;
+    --n: 3;                                   /* panes; set from the data */
+    --u: calc(100vw / var(--n) / 32);         /* one unit: a 32nd of a pane's width */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--paper); color: var(--ink); font: 600 calc(var(--u) * 1.15)/1.25 "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+         font-variant-numeric: tabular-nums; overflow: hidden; }
+  ::selection { background: var(--you); color: var(--paper); }
+  :focus-visible { outline: 3px solid var(--you); outline-offset: 3px; }
+
+  .stage { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: calc(var(--u) * .7) calc(var(--u) * .9) calc(var(--u) * .4); gap: calc(var(--u) * .5); }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 2em; }
+  h1 { font-size: calc(var(--u) * 1.75); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  .clock { font-size: calc(var(--u) * 1.75); font-weight: 700; white-space: nowrap; }
+  .clock small { font-size: .7em; font-weight: 600; color: var(--soft); }
+
+  .panes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: calc(var(--u) * 1.1); min-height: 0; }
+  .pane { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; }
+  .pane + .pane { border-left: 2px solid var(--rule); padding-left: calc(var(--u) * 1.1); }
+  h2 { font-size: calc(var(--u) * 2.3); font-weight: 750; letter-spacing: -0.025em; line-height: 1.05; }
+  .sub { color: var(--soft); font-size: calc(var(--u) * 1.1); margin: .25em 0 .6em; }
+
+  .road { position: relative; min-height: 0; border-radius: calc(var(--u) * .35); overflow: hidden; background: #e2e6e9; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .foot { display: grid; margin: calc(var(--u) * .6) 0 calc(var(--u) * .5); }
+  .foot > * { grid-area: 1 / 1; transition: opacity .35s, transform .5s cubic-bezier(.16, 1, .3, 1); }
+  .verdict { padding: .5em .8em; color: var(--paper); background: var(--stop); border-radius: calc(var(--u) * .35);
+             display: flex; justify-content: space-between; align-items: center; gap: 1em; opacity: 0; transform: translateY(18%); }
+  .done .verdict { opacity: 1; transform: none; }
+  .done .risk { opacity: 0; }
+  .verdict.good { background: var(--go); }
+  .verdict.paid { background: var(--paid); }      /* got across, and the questions cost more than that was worth */
+  .verdict b { font-size: calc(var(--u) * 1.9); font-weight: 750; letter-spacing: -0.02em; }
+  .verdict span { font-size: calc(var(--u) * 1.9); font-weight: 750; white-space: nowrap; }
+  .verdict span small { font-size: .5em; font-weight: 600; opacity: .85; margin-right: .5em; }
+
+  .read > div { position: absolute; bottom: 0; padding: 0 calc(var(--u) * .8) calc(var(--u) * .6); }
+  .read > div:last-child { right: 0; text-align: right; }
+  .read dt { color: var(--soft); font-size: calc(var(--u) * 1.05); }
+  .read dd { font-size: calc(var(--u) * 2.9); font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
+  .read .hot { color: var(--stop); }
+
+  .risk { padding: 0 0 calc(var(--u) * 1.1); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .3em 1em; }
+  .risk .lbl { color: var(--soft); font-size: calc(var(--u) * 1.05); }
+  .risk .val { font-size: calc(var(--u) * 1.9); font-weight: 750; line-height: 1; color: var(--stop); }
+  .risk.ok .val { color: var(--go); }
+  .bar { grid-column: 1 / -1; position: relative; height: calc(var(--u) * .9); background: #dde2e6; border-radius: 99px; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--stop); border-radius: 99px; }
+  .risk.ok .bar i { background: var(--go); }
+  .bar u { position: absolute; top: -25%; bottom: -25%; left: 20%; width: 3px; background: var(--ink); }
+  .bar em { position: absolute; left: calc(20% + .5em); top: 115%; font-style: normal; font-size: calc(var(--u) * .9); color: var(--soft); white-space: nowrap; }
+
+  .keys { display: flex; justify-content: space-between; align-items: center; color: var(--soft); font-size: calc(var(--u) * .5 * var(--n) / 1.7); }
+  .keys button { font: inherit; font-weight: 700; color: var(--paper); background: var(--ink); border: 0; border-radius: 99px; padding: .35em 1.1em; cursor: pointer; }
+  .keys button:hover { background: var(--you); }
+  kbd { font: inherit; font-weight: 700; color: var(--ink); border: 1.5px solid var(--rule); border-bottom-width: 3px; border-radius: .35em; padding: 0 .4em; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <header class="top">
+    <h1>A truck hides the lane. Every question costs. Which one is worth asking?</h1>
+    <div class="clock" aria-live="off"><span id="clock">0.0</span> <small>s of 30</small></div>
+  </header>
+  <section class="panes" id="panes" aria-label="The same episode, driven three ways"></section>
+  <footer class="keys">
+    <span>Same road, same traffic, same driver. Score: +1 across, &minus;1 out of time, &minus;5 crash, minus what the questions cost.</span>
+    <span><kbd>Space</kbd> play / pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>S</kbd> speed <b id="speed">2&times;</b> &nbsp; <button id="play" type="button">Play</button></span>
+  </footer>
+</main>
+
+<script src="episodes.js"></script>
+<script>
+"use strict";
+const COPY = {
+  never:    ["No questions", "Waits until it can see for itself"],
+  everyone: ["Asks everyone", "Every neighbour, again and again"],
+  cheat:    ["One well-timed question", "Best possible: this rule peeks at the future"],
+  learner:  ["Learned policy", "Trained to decide what to ask, and when"],
+};
+const EP = window.EPISODES, D = window.DEMO, HZ = 5, FOCUS = { x0: -23, x1: 23, y0: -41, y1: 19.5 };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { road: css("--road"), mark: css("--mark"), centre: css("--centre"), you: css("--you"), car: css("--car"),
+            block: css("--block"), cross: css("--cross"), stop: css("--stop"), go: css("--go"), ink: css("--ink"), paper: css("--paper"), fog: css("--fog") };
+document.documentElement.style.setProperty("--n", EP.length);
+
+const signed = v => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2);
+const panes = EP.map(ep => {
+  const el = document.createElement("article");
+  el.className = "pane";
+  el.innerHTML = `<h2>${COPY[ep.mode][0]}</h2><p class="sub">${COPY[ep.mode][1]}</p>
+    <div class="road"><canvas></canvas>
+      <dl class="read"><div><dt>Questions</dt><dd class="q">0</dd></div><div><dt>Cost, points</dt><dd class="c">0.00</dd></div></dl></div>
+    <div class="foot"><div class="risk"><span class="lbl">Driver's model: crash risk if it goes now</span><span class="val"></span>
+      <div class="bar"><i></i><u></u><em>goes below ${Math.round(D.line * 100)}%</em></div></div>
+      <div class="verdict"><b></b><span></span></div></div>`;
+  document.getElementById("panes").append(el);
+  const q = s => el.querySelector(s);
+  return { ep, el, cv: q("canvas"), verdict: q(".verdict"), q: q(".q"), c: q(".c"), risk: q(".risk"), val: q(".val"), fill: q(".bar i"), fog: document.createElement("canvas") };
+});
+
+/* ---------- drawing one pane at a fractional step ---------- */
+const [GX, GY, CELL] = D.grid, NX = (GX[1] - GX[0]) / CELL, NY = (GY[1] - GY[0]) / CELL;
+const lerp = (a, b, t) => a + (b - a) * t;
+const turn = (a, b, t) => a + (((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * t;
+
+function fogImage(p, hex) {
+  if (p.fogKey === hex) return p.fog;
+  p.fogKey = hex; p.fog.width = NX; p.fog.height = NY;
+  const g = p.fog.getContext("2d"), img = g.createImageData(NX, NY), bits = hex.padStart(NX * NY / 4, "0");
+  const [r, gr, b] = C.fog.split(",").map(Number);
+  for (let k = 0; k < NX * NY; k++)
+    if ((parseInt(bits[k >> 2], 16) >> (3 - (k & 3))) & 1) img.data.set([r, gr, b, 150], k * 4);
+  g.putImageData(img, 0, 0);
+  return p.fog;
+}
+
+function vehicle(g, x, y, h, L, W, fill, stroke) {
+  g.save(); g.translate(x, y); g.rotate(h);
+  g.beginPath(); g.roundRect(-L / 2, -W / 2, L, W, Math.min(W, L) * .22); g.fillStyle = fill; g.fill();
+  if (stroke) { g.lineWidth = .35; g.strokeStyle = stroke; g.stroke(); }
+  g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.roundRect(L * .18, -W * .36, L * .16, W * .72, .2); g.fill();   /* windscreen: which way it faces */
+  g.restore();
+}
+
+function label(g, text, x, y, px, color, bg, s) {         /* text in screen pixels at a world point */
+  g.save(); g.translate(x, y); g.scale(1 / s, 1 / s);
+  g.font = `700 ${px}px "Inter","Segoe UI",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  const w = g.measureText(text).width + px * .9;
+  if (bg) { g.fillStyle = bg; g.beginPath(); g.roundRect(-w / 2, -px * .78, w, px * 1.56, px * .78); g.fill(); }
+  g.fillStyle = color; g.fillText(text, 0, px * .06);
+  g.restore();
+}
+
+function draw(p, f) {
+  const steps = p.ep.steps, last = steps.length - 1, i = Math.min(Math.floor(f), last), t = i < last ? f - i : 0;
+  const A = steps[i], B = steps[Math.min(i + 1, last)];
+  const cv = p.cv, w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext("2d");
+  const s = Math.min(w / (FOCUS.x1 - FOCUS.x0), h / (FOCUS.y1 - FOCUS.y0)), px = Math.max(13, w * .036);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-(FOCUS.x0 + FOCUS.x1) / 2, -(FOCUS.y0 + FOCUS.y1) / 2);
+  const left = (FOCUS.x0 + FOCUS.x1) / 2 - w / 2 / s, right = (FOCUS.x0 + FOCUS.x1) / 2 + w / 2 / s;
+
+  /* roads: four lanes each way, a 24 m box */
+  const roads = new Path2D(); roads.rect(-8, -200, 16, 400); roads.rect(-200, -8, 400, 16);
+  g.fillStyle = C.road; g.fill(roads);
+  g.lineWidth = .28; g.strokeStyle = C.centre; g.setLineDash([]);
+  for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(0, sg * 12); g.lineTo(0, sg * 200); g.moveTo(sg * 12, 0); g.lineTo(sg * 200, 0); g.stroke(); }
+  g.strokeStyle = C.mark; g.setLineDash([3, 3]);
+  for (const sg of [-1, 1]) for (const o of [-4, 4]) { g.beginPath(); g.moveTo(o, sg * 12); g.lineTo(o, sg * 200); g.moveTo(sg * 12, o); g.lineTo(sg * 200, o); g.stroke(); }
+  g.setLineDash([]); g.lineWidth = .6;
+  g.beginPath(); g.moveTo(0, 12); g.lineTo(8, 12); g.moveTo(-8, -12); g.lineTo(0, -12); g.moveTo(-12, -8); g.lineTo(-12, 0); g.moveTo(12, 0); g.lineTo(12, 8); g.stroke();
+
+  /* every other car, then what the driver cannot see laid over the roads */
+  const then = new Map(B.cars.map(c => [c[0], c]));
+  let truck = null;
+  for (const c of A.cars) {
+    const n = then.get(c[0]) || c, x = lerp(c[1], n[1], t), y = lerp(c[2], n[2], t), hd = turn(c[3], n[3], t);
+    if (c[6] === "truck") truck = [x, y];
+    vehicle(g, x, y, hd, c[4], c[5], c[6] === "truck" || c[6] === "van" ? C.block : c[6] === "cross" ? C.cross : C.car);
+  }
+  g.save(); g.clip(roads); g.imageSmoothingEnabled = true; g.filter = `blur(${Math.max(1, s * .5)}px)`;
+  g.drawImage(fogImage(p, A.fog), GX[0], GY[0], GX[1] - GX[0], GY[1] - GY[0]); g.restore();
+  if (A.risk !== null) label(g, "can’t see", -3.6, -35, px * .95, "rgba(255,255,255,.92)", null, s);
+  if (truck) label(g, "truck", truck[0] - 9.5, truck[1], px, C.ink, null, s);
+
+  /* the ego, its questions and the answers */
+  const ex = lerp(A.ego[0], B.ego[0], t), ey = lerp(A.ego[1], B.ego[1], t);
+  const clampX = x => Math.max(left + 3, Math.min(right - 3, x));
+  for (let k = Math.max(0, i - 3); k <= i; k++) for (const a of steps[k].asks) {
+    const age = (f - k) / 4, tx = clampX(a[1]), ty = a[2];
+    if (age > 1) continue;
+    g.globalAlpha = 1 - age; g.strokeStyle = C.you; g.lineWidth = .5; g.setLineDash([1.2, 1.2]);
+    g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]);
+    g.lineWidth = .45; g.beginPath(); g.arc(tx, ty, 1.5 + age * 4, 0, 7); g.stroke();
+    label(g, "?", tx, ty, px * 1.1, C.paper, C.you, s); g.globalAlpha = 1;
+  }
+  const where = { truck: truck, west: [left + 7, 6], east: [right - 7, -6] };
+  for (const [slot, m] of Object.entries(A.said)) {
+    if (!m || m[1] > 9) continue;
+    let at = where[slot];
+    if (!at) for (let k = i; k >= 0 && !at; k--) for (const a of steps[k].asks) if (a[0] === "lane" || a[0] === "car") at = [a[1], a[2]];
+    if (!at) continue;
+    g.globalAlpha = Math.min(1, (10 - m[1]) / 3);
+    label(g, m[0] ? "car coming" : "clear", clampX(at[0]) + (slot === "truck" ? 9.5 : 0), at[1] - (slot === "truck" ? 0 : 4), px, C.paper, m[0] ? C.stop : C.go, s);
+    g.globalAlpha = 1;
+  }
+  vehicle(g, ex, ey, turn(A.ego[2], B.ego[2], t), 5, 2, C.you, C.paper);
+  label(g, "you", ex + 5.2, ey, px, C.you, null, s);
+
+  /* the numbers under the road */
+  const done = f >= last;
+  if (p.shown !== `${A.q}|${A.cost}|${A.risk}|${done}`) {
+    p.shown = `${A.q}|${A.cost}|${A.risk}|${done}`;
+    p.q.textContent = A.q;
+    p.c.textContent = A.cost.toFixed(2); p.c.classList.toggle("hot", A.cost >= 1);
+    const going = A.risk === null, ok = going || A.risk < D.line;
+    p.risk.classList.toggle("ok", ok);
+    p.val.textContent = going ? "Going" : Math.round(A.risk * 100) + "%";
+    p.fill.style.width = going ? "0%" : Math.min(100, A.risk * 200) + "%";          /* the bar runs 0 to 50% */
+    const good = p.ep.reason === "arrive";
+    p.el.classList.toggle("done", done); p.verdict.classList.toggle("good", good && p.ep.return > 0); p.verdict.classList.toggle("paid", good && p.ep.return <= 0);
+    p.verdict.firstChild.textContent = good ? `Across in ${Math.round(p.ep.time)} s` : p.ep.reason === "crash" ? "Crashed" : "Out of time";
+    p.verdict.lastChild.innerHTML = `<small>score</small>${signed(p.ep.return)}`;
+  }
+}
+
+/* ---------- one clock for every pane ---------- */
+const END = Math.max(...EP.map(e => e.steps.length - 1));
+const HOLD = 10 * HZ;                /* the ending stays up for 10 s of episode time (5 s at 2x) before it starts over */
+let frame = 0, playing = true, speed = 2, before = performance.now();
+const clock = document.getElementById("clock"), play = document.getElementById("play");
+function render() { for (const p of panes) draw(p, frame); clock.textContent = (Math.min(frame, END) / HZ).toFixed(1); play.textContent = playing ? "Pause" : "Play"; }
+function tick(now) {
+  if (!playing) return;
+  frame += Math.min(now - before, 100) / 1000 * HZ * speed; before = now;      /* a tab left in the background does not jump ahead */
+  if (frame >= END + HOLD) frame = 0;
+  render();
+  if (playing) requestAnimationFrame(tick);
+}
+function toggle() {
+  playing = !playing; before = performance.now(); render();
+  if (playing) requestAnimationFrame(tick);
+}
+function restart() { frame = 0; render(); }
+play.addEventListener("click", toggle);
+addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "r" || e.key === "R") restart();
+  else if (e.key === "s" || e.key === "S") { speed = speed === 2 ? 1 : 2; document.getElementById("speed").textContent = speed + "×"; }
+});
+new ResizeObserver(render).observe(document.getElementById("panes"));
+const at = new URLSearchParams(location.search).get("t");        /* ?t=12 opens on that second, for checking a frame */
+if (at) { frame = Math.min(END, at * HZ); playing = false; }
+render();
+if (playing) requestAnimationFrame(tick);
+</script>
+</body>
+</html>
