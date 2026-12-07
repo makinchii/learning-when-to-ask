@@ -82,6 +82,33 @@ Newest first.
   1.3 points wide. Second likeliest: a learner that goes silent and scores level with never asking.
   Smoke run (`NIGHT_SMOKE=1`, 2 updates, 16 episodes, seeds 7,900,400+ and 7,900,500+, bugs only):
   training, the tuning score and the chained test all ran and printed their tables.
+- **Hindsight (Dec 6):** tuning PASSED, 3 of 3 bars; the real test did NOT pass, 1 of 3 (seeds
+  47,000,000+, 1,000 episodes, now used; three runs, 300 updates, 6 h 20 min of training).
+
+  | | 2 units | 4 units | 8 units |
+  |---|---|---|---|
+  | Tuning: over never asking | +0.13 ± 0.07 | +0.06 ± 0.06 | 0.00 |
+  | Tuning: over random at its rate | +0.25 ± 0.07 | +0.15 ± 0.07 | 0.00 |
+  | Test: over never asking | +0.09 ± 0.07 | +0.05 ± 0.07 | 0.00 |
+  | Test: over random at its rate | +0.19 ± 0.07 | +0.16 ± 0.07 | 0.00 |
+  | Test: the cheating rule over never asking | +0.45 | +0.43 | +0.39 |
+  | Test: questions an episode | 6.4 | 3.0 | 0.0 |
+
+  - Bar 1 met both times (test: 3.8% crashes per crossing against never asking's 3.6%). Bars 2
+    and 3 missed on the test for the same reason: never asking was the best simple rule at every
+    price, and at 4 units the lead over it was +0.05 ± 0.07, an interval that reaches below 0.
+  - The tuning pass was by a hair: at 4 units the interval's low end was +0.001. The effect on
+    the test is about the same size (+0.05 against +0.06); 1,000 episodes cannot tell +0.05
+    from 0.
+  - Prediction: right that tuning would pass, wrong on nearly everything else. Predicted +0.15 to
+    +0.25 over never asking with 1 to 3 questions; got +0.05 to +0.13 with 3 to 6.6. Predicted
+    bar 1 as the likeliest miss; it was the one bar met. 8 units was not a coin flip: the policy
+    went silent there (0.0 questions).
+  - What it learned: to ask often when asking is cheap (58% to the truck, the rest spread over
+    the other four), not to time one question. The cheating rule gets +0.45 with 0.7 questions;
+    the learner gets a fifth of that with 6.4. It does beat random asking at its own rate at 2
+    and 4 units on both sets of episodes.
+  - Next try: not started. Decided with An (no negative-result write-up).
 
 ## 2026-12-06: Blind turn A7, risk-line driver: is there room for a good asker at any price? (bar written before the run)
 - **Context:** asking everyone for free is worth +0.31 to the risk-line driver, a quarter of what

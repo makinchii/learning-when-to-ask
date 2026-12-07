@@ -60,7 +60,15 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    risk-line driver over prices on tuning seeds, as `scripts/check_turn.py` does for the hand
    driver, and set prices where a good asker beats never asking. If no price leaves room, say so
    to An before training anything.
-3. **Train and test: STARTED Dec 6 (newest DECISIONS entry has the bars and the prediction).**
+3. **Train and test: DONE Dec 6. Tuning passed (3 of 3 bars); the one real test did NOT pass
+   (1 of 3, seeds 47,000,000+, now used).** On the test the learner beats never asking by
+   +0.09 ± 0.07 / +0.05 ± 0.07 / 0.00 at 2 / 4 / 8 units and random asking at its rate by +0.19 /
+   +0.16 / 0.00, with 6.4 / 3.0 / 0.0 questions an episode; the cheating rule gets +0.45 with 0.7.
+   No more crashes than never asking (3.8% against 3.6% per crossing). It learned to ask often
+   when asking is cheap, not to time one question. Numbers and the prediction check are in the
+   hindsight of the Dec 6 learner entry in `docs/DECISIONS.md`. **The next try is not started: it
+   is decided with An** (no negative-result write-up). The talk page shows the Dec 4 result first
+   and this test second, marked as not met. How it was run:
    `python scripts/risk_learner.py run chain` trains three runs (`runs/ppo/night_A7R_T2_s0,s1,s2`,
    300 updates, logs in `runs/ppo/night_A7R_T2_s*.out`, 5 to 8 hours), scores them on the room
    check's episodes (tuning seeds 7,906,000+, about 1 hour), and on a pass there runs the real

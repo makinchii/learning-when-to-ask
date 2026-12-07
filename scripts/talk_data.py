@@ -65,7 +65,7 @@ def learner(key, verdict, rules, unit, **about) -> dict:
     never = "never" if "risk" in key else "bold"        # the better never-asking driver on that road
     names = (never, "everyone", "truck_lane", "truck_then_lane", "cheat")
     return {"id": key, "unit": unit, "never": never, "rules": lines(rules, names), "passed": v["passed"], "bars": v["bars"],
-            "runs": len(v["runs"]), "crash_l": r4(v["crash_l"]), "crash_n": r4(v["crash_n"]), "share": v["share"],
+            "runs": len(v["runs"]), "crash_l": round(v["crash_l"], 5), "crash_n": round(v["crash_n"], 5), "share": v["share"],
             "prices": [{k: (r4(x[k]) if isinstance(x[k], float) else x[k]) for k in
                         ("price", "learner", "never", "random", "best", "best_rule", "cheat", "q", "ok2", "ok3")}
                        for x in v["prices"]], **about}

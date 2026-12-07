@@ -30,14 +30,15 @@ questions. Every number is from a saved run named at the end.
   | Ask everyone | 28 | +0.27 |
   | Random | 0.8 | +0.03 |
   | Best possible timing (peeks at the future) | 0.7 | +0.44 |
-  | Learned policy | tonight's run | tonight's run |
+  | Learned policy (fresh episodes, lowest price) | 6.4 | +0.09 ± 0.07 |
 
 - Say: how many questions matters less than which one and when. Then the learned policy's row.
-- If tonight's run is not in or did not pass: fill the last row from the Dec 4 run with the
+- The Dec 6 run did not pass its test (1 of 3 checks: it beats random asking at 2 of 3 prices,
+  never asking clearly at 1 of 3). The row above is from that test and sits on other episodes
+  than the three rows over it. The passing result is the Dec 4 run with the
   hand-written driver (2.4 questions, +0.53 +/- 0.14 over never asking, +0.76 over random at the
-  same budget, fresh episodes), and say the two parts trained together is still running. That
-  row is on different prices and a different driver from the three above it, so put it under a
-  line and label it.
+  same budget, fresh episodes). That is on different prices and a different driver from the
+  rows above, so if you show it, put it under a line and label it.
 - Close with one limit: one road, and how much of the best possible the learned policy gets
   (about half on Dec 4; read tonight's share off the table).
 
@@ -114,7 +115,9 @@ out of time (30 s), -0.01 for every step spent waiting, minus what the questions
   not something a real car could do.
 
 ## 7. The learned request policy
-**If tonight's run is in** (`python scripts/risk_learner.py report`): one table at the three
+**The Dec 6 run is in and did not pass its test** (`python scripts/risk_learner.py report`;
+numbers in the hindsight of the Dec 6 learner entry in `docs/DECISIONS.md`). What was planned if
+it had passed: one table at the three
 prices with the four baselines the assignment asks for: no questions, ask everyone, random at
 the learner's own rate, the learned policy. Plus questions an episode, whom it asks, and how
 much of the cheating rule's +0.4 it gets.
@@ -130,8 +133,8 @@ hand-written careful driver, 1,000 fresh episodes, three training runs:
 
 - It asks less as the price goes up, and 70% of its questions go to the truck.
 - At the low price it also beats the best hand-written rule (+0.37 +/- 0.06).
-- Then say: the model-based driver and the request policy each work; trained together is the
-  run that finished last night / is still going.
+- Then say: the model-based driver and the request policy each work; trained together, the
+  policy beat random asking but did not clearly beat never asking at 2 of 3 prices.
 
 ## 8. What I would tell the next person
 - What holds: a learned driver that reads risk from a world model; a request policy that beats
@@ -151,7 +154,6 @@ hand-written careful driver, 1,000 fresh episodes, three training runs:
 ## Still missing for the deck
 - A picture or short clip of the turn for slide 2. The env can draw itself; one clip of a
   never-asking episode next to a one-question episode would also carry slide 6.
-- Slide 7's table from tonight's run.
 
 ## Where each number comes from
 - Slides 4 and 5: `python scripts/risk_turn.py report runs/turn/risk_a7_worst.json` (seeds 46,000,000+).

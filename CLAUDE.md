@@ -57,9 +57,11 @@ state, the next steps, the seeds used and the commands.
 - **Talk page (Dec 7 talk):** `docs/talk/index.html`, a recorded A7 episode replayed three ways and
   the research below it; numbers come from the saved runs (`scripts/talk_data.py`). The wording is
   a draft for An to rewrite. How to regenerate it is in `docs/HANDOFF.md`.
-- **Running since Dec 6:** a request policy trained against the risk-line driver at An's prices
-  (2, 4, 8 units of 0.0068), then scored, then tested once if it passes
-  (`scripts/risk_learner.py`; bars in the newest `docs/DECISIONS.md` entry). No result yet.
+- **Request policy with the risk-line driver: tuning PASS, real test NOT passed** (Dec 6, seeds
+  47,000,000+, 1 of 3 bars; `scripts/risk_learner.py report`). At 2 / 4 / 8 units it beats never
+  asking by +0.09 ± 0.07 / +0.05 ± 0.07 / 0.00 and random asking at its rate by +0.19 / +0.16 /
+  0.00, with 6.4 / 3.0 / 0.0 questions; no extra crashes. The next try is decided with An. The
+  passing learner result on A7 is still the Dec 4 one with the hand-written careful driver.
 
 ## Status of the commute lane (as of Nov 26)
 Results and every failed attempt are in `docs/DECISIONS.md` (newest first). `docs/RESULTS.md`

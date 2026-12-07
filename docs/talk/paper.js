@@ -125,11 +125,11 @@ function entry(e) {
 }
 const L = R.learner, risk = L.filter(e => e.id.startsWith("risk")), final = risk.find(e => e.id === "risk_test"), tune = risk.find(e => e.id === "risk_tune");
 const hand = L.find(e => e.id === "hand_test");
-const show = final && final.passed ? [final] : tune ? [hand, tune] : [hand];
+const show = final ? (final.passed ? [final] : [hand, final]) : tune ? [hand, tune] : [hand];
 const met = e => e.bars.filter(Boolean).length;
 const top = show[0], p0 = top.prices[0];
 const status = final && final.passed ? `Trained against the world-model driver and tested once on ${final.n.toLocaleString("en-US")} fresh episodes, it met all three checks written down beforehand.`
-  : final ? `Trained against the world-model driver, it met its checks on tuning episodes but only ${met(final)} of 3 on the final test, so the result shown first is the earlier one, with the hand-written careful driver.`
+  : final ? `Trained against the world-model driver, it met its checks on tuning episodes but only ${met(final)} of 3 on its one final test on fresh episodes. Those numbers are shown second. The result shown first is the earlier one, with the hand-written careful driver, which passed its final test.`
   : tune ? `Trained against the world-model driver, it has met ${met(tune)} of its 3 checks on tuning episodes${tune.passed ? "; its one final test on fresh episodes is not in yet" : ""}. Those numbers are shown second. The result shown first is the earlier one, with the hand-written careful driver, which passed its final test.`
   : `The version trained against the world-model driver is not on this page yet. The result below is the same method with the hand-written careful driver, which passed its final test.`;
 $("learned-body").innerHTML = `<p class="lede">With the ${top.driver}, at the lowest price tested, the learned policy scores ${num(pm(p0.never))} over never asking and ${num(pm(p0.random))} over random asking at the same rate, with ${num(p0.q.toFixed(1))} questions an episode.</p>
@@ -137,7 +137,7 @@ $("learned-body").innerHTML = `<p class="lede">With the ${top.driver}, at the lo
 for (const e of show) $("learned-body").append(entry(e));
 
 /* ---------- what holds, and what doesn't ---------- */
-const won = k => top.prices.filter(p => p[k][0] - p[k][1] > 0).length;
+const wonIn = (e, k) => e.prices.filter(p => p[k][0] - p[k][1] > 0).length, won = k => wonIn(top, k);
 const share = top.prices.map(p => Math.max(0, p.best[0]) / p.cheat).slice(0, 2);
 $("holds").innerHTML = [
   `A driver that reads its risk from a learned world model beats both hand-written drivers when nobody asks (${num(pm(R.driver.over_bold))} over the better one, fresh episodes).`,
@@ -150,6 +150,7 @@ $("caveats").innerHTML = [
   `When both ask everyone, the careful hand-written driver still scores ${num(Math.abs(R.driver.behind_hand[0]).toFixed(2))} higher than the world-model driver.`,
   `The learned policy gets ${num(pct(share[1]))} to ${num(pct(share[0]))} of the way from the best simple rule to the peeking rule at the two lower prices, and almost none of it at the highest.`,
   top.id === "hand_test" ? `In the test with the hand-written driver, I changed the crash check from crashes per episode to crashes per crossing attempt after a tuning run, before the final test.` : "",
-  final && final.passed ? "" : `The driver and the request policy have each passed with fresh episodes, but not yet together.`,
+  final && final.passed ? "" : final ? `Together they fall short: with the world-model driver, on fresh episodes, the learned policy beats random asking at ${wonIn(final, "random")} of 3 prices but never asking at only ${wonIn(final, "never")} of 3, and the check needed 2.`
+    : `The driver and the request policy have each passed with fresh episodes, but not yet together.`,
 ].filter(Boolean).map(t => `<li>${t}</li>`).join("");
 })();
