@@ -2,6 +2,30 @@
 
 Newest first.
 
+## 2026-12-07: Road A8 after the missed gate: looks on tuning seeds only, both tests held
+- **Context:** the road A8 chain (entry below) stopped at its first bar at 11:41. The new world
+  model's ranking AUC on all sampled steps was 0.783 against a bar of 0.80 (gate seeds
+  61,000,000+, 1,000 episodes, now used). An was at the talk and had said not to ask follow-up
+  questions and to use the machine.
+- **Options:** (a) leave the machine idle until An decides; (b) go on with the stages that run on
+  tuning seeds, as looks, and hold the two tests that spend fresh seeds; (c) run the whole chain
+  on regardless; (d) retrain the world model another way and gate it again on new seeds.
+- **Choice:** (b), `python scripts/road_a8.py look`. The line on tuning seeds 7,910,000+, the room
+  check on 7,911,000+, then the request policy trained and scored on the room check's episodes,
+  each stopping at its own bar as written below. **Not run:** the driver's test (62,000,000+) and
+  the request policy's test (63,000,000+). Whether they run at all after a missed gate is An's
+  call.
+- **Why:** the bar was missed and stays missed; nothing here is a result. A7 went the same way:
+  its gate was missed (3 of 4) and An chose to look at the driver anyway. The looks cost only
+  machine time An had already given, and they tell An whether the two tests are worth their
+  seeds. Not (c): it would spend test seeds on a decision that is An's. Not (d): choosing what to
+  retrain needs a reason for the miss first, and that is a research step to talk through.
+- **Cost:** about 8 hours of the machine. Anything that comes out carries "a look after a missed
+  world-model gate" with it, as the A7 driver does. I am going past a stop I wrote myself, on
+  tuning seeds only; if An reads that as moving the bar, the looks can be thrown away.
+- **Prediction:** unchanged from the entry below for the line and the room check.
+- **Hindsight:** to fill in as the stages finish.
+
 ## 2026-12-07: Road A8, the blind turn with no cross traffic (every bar written before the run)
 - **Context:** on the morning of the talk An saw the van behind the truck drift backwards in the
   replay (measured: about 2 m back and 25 degrees of turn over 30 s, in 200 tuning episodes; my
@@ -63,7 +87,20 @@ Newest first.
   tuning about 1 in 2, on the test about 1 in 3: A7's gain was small (+0.13) and needed 4,000
   episodes to show. The look: the driver carries over, the request policy wastes its
   cross-street questions and gains less than on A7.
-- **Hindsight:** to fill in as the stages finish.
+- **Hindsight (Dec 7, 11:41, stage 1 and the look):**
+  - *Gate: bar MISSED.* Ranking AUC on all sampled steps 0.783 (bar 0.80; A7's model on this
+    road 0.754). Reported only: of the steps it calls safe (risk under 5%, 29% of all) 0.1% truly
+    crash; it calls safe 77% of the careful driver's safe goes; AUC with the lane hidden and no
+    car in view 0.825. The chain stopped there, as written. Prediction (9 in 10) was wrong.
+    Data: `runs/turn/a8_gate.json`.
+  - *The look, A7's driver on A8 as it is (1,000 tuning episodes):* 2 of 3 bars. Never asking,
+    minus the bold driver +0.33 +/- 0.18; asking everyone minus never asking +0.42 +/- 0.09;
+    crashes per crossing when asking 1.2% against the careful driver's 0.0%, which misses bar 3.
+  - *The look, A7's three request policies on A8 as they are (500 tuning episodes, A7's
+    prices):* 1 of 3 bars. Over never asking +0.17 +/- 0.11 / +0.09 +/- 0.11 / 0.00; over random
+    asking +0.16 / +0.19 / -0.02; over the best simple rule -0.06 / +0.03 / -0.02. 6.0 / 3.1 /
+    0.0 questions; 19% of them go to the empty cross street (truck 68%, car 9%).
+  - What followed is in the entry above.
 
 ## 2026-12-07: Every write-up leads with the joint result
 - **Context:** the second test of the request policy with the world-model driver passed at 07:45

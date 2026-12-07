@@ -23,6 +23,10 @@
   missed, and `python scripts/road_a8.py run` picks up where it stopped (after a reboot too).
   Nothing in the talk, the paper or the README depends on it. When it ends: fill the entry's
   Hindsight, and decide with An whether any of it is reported.
+  **Dec 7, 11:41: it stopped at the world-model gate** (AUC 0.783, bar 0.80). Since then
+  `python scripts/road_a8.py look` runs the tuning-seed stages as looks (line, room check,
+  request policy trained and scored on tuning seeds). **Held for An's decision:** the driver's
+  test (seeds 62,000,000+) and the request policy's test (63,000,000+); both unused.
 
 
 ## Goal

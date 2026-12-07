@@ -4,6 +4,8 @@ stops at the first bar that is missed.
 
   python scripts/road_a8.py run      the whole chain; run again, it picks up where it stopped
   python scripts/road_a8.py zero     a look that runs beside it: A7's model, driver and request policy on A8 as they are
+  python scripts/road_a8.py look     after the gate was missed (Dec 7, second entry): the stages on tuning seeds only, as
+                                     looks; the driver's test and the request policy's test are not run
   python scripts/road_a8.py report   what is saved so far
   ROAD_SMOKE=1 ...                   tiny sizes on smoke seeds, own files, goes on whatever the bars say
 
@@ -91,8 +93,10 @@ def zero():
     wait("zero_learner", [start("zero_learner", ["scripts/risk_learner.py", "zero", 4 if SMOKE else 12], LWTA_RUNS="A7R")])
 
 
-def run():
+def run(look=False):
     state = json.load(open(STATE)) if os.path.exists(STATE) else {"done": []}
+    if os.path.exists(f"{OUT}/{'smoke' if SMOKE else 'night'}_Z_A8R_verdict.json") and "zero" not in state["done"]:
+        state["done"].append("zero")            # the zero-shot look finished before the chain stopped
     wm = {"LWTA_WM": f"{WM}/wm_*.pt"}
 
     def stage(name, fn):
@@ -118,7 +122,7 @@ def run():
         say(f"gate: ranking AUC, all sampled steps: new model {state['gate']['new']:.3f}, A7's model on this road "
             f"{state['gate']['a7b']:.3f} (bar: new model at least {AUC})")
     stage("gate", gate)
-    if not state["gate"]["new"] >= AUC and not SMOKE:
+    if not state["gate"]["new"] >= AUC and not SMOKE and not look:
         stop(state, "the world model missed its gate")
 
     if beside is not None:
@@ -149,9 +153,10 @@ def run():
         state["driver"] = quiet(rk.report, path)
         say(f"driver's test at the {state['line']:.0%} line: three bars {'MET' if state['driver']['met'] else 'NOT met'} "
             f"({OUT}/{PRE}_driver.log)")
-    stage("driver", driver)
-    if not state["driver"]["met"] and not SMOKE:
-        stop(state, "the driver missed a bar on fresh seeds")
+    if not look:
+        stage("driver", driver)
+        if not state["driver"]["met"] and not SMOKE:
+            stop(state, "the driver missed a bar on fresh seeds")
 
     def room():
         import room_turn as rt
@@ -167,7 +172,7 @@ def run():
         stop(state, "no room for a good asker on tuning seeds")
 
     def learner():
-        wait("learner", [start("learner", ["scripts/risk_learner.py", "run", "chain", ALL], LWTA_UNIT=repr(state["room"]["unit"]),
+        wait("learner", [start("learner", ["scripts/risk_learner.py", "run", *([] if look else ["chain"]), ALL], LWTA_UNIT=repr(state["room"]["unit"]),
                                LWTA_TEST_N=N["test"], **drv)])
         for tag, title in (("B", "tuning seeds"), ("T", "the real test")):
             path = f"{OUT}/{'smoke' if SMOKE else 'night'}_{tag}_A8R_verdict.json"
@@ -175,7 +180,7 @@ def run():
                 v = json.load(open(path))
                 state[tag] = v["bars"]
                 say(f"request policy, {title}: {'PASS' if v['passed'] else 'NOT passed'}, bars {v['bars']} ({OUT}/{PRE}_learner.log)")
-    stage("request policy", learner)
+    stage("request policy (look, tuning seeds only)" if look else "request policy", learner)
     say("done")
 
 
@@ -192,6 +197,8 @@ if __name__ == "__main__":
             for d in (DATA, WM):
                 shutil.rmtree(d, ignore_errors=True)
         run()
+    elif mode == "look":
+        run(look=True)
     else:
         print(open(LOG, encoding="utf-8").read() if os.path.exists(LOG) else "nothing saved yet")
         if os.path.exists(STATE):
