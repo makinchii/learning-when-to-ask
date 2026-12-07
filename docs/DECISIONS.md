@@ -2,6 +2,38 @@
 
 Newest first.
 
+## 2026-12-07: What goes in the repo, and the three things owed (README, paper, slides PDF)
+- **Context:** the professor's email (Dec 6) sets a booth with a laptop and a 5-minute pitch. An
+  pasted the deliverables again: a README that identifies environment code, agent code, trained
+  models and raw data; a 2-page IEEE LaTeX report with the repo link in its references; slides as
+  a PDF. An asked for the push so the talk page would reach the laptop, then said the talk page is
+  not part of the assignment and should stay out of the repo. `main` had never been pushed before,
+  so that push put the whole history on the public repo.
+- **Options:**
+  - *Talk page and pitch outline:* (a) a commit that removes them and ignores them from now on;
+    (b) rewrite the history and force-push. Chose (a): the grader checks the commit history, and a
+    rewrite changes every commit. They stay visible in commits before the removal.
+  - *Models and raw data* (`runs/` is 5.5 GB and ignored): (a) commit the small blind-turn set;
+    (b) a release zip; (c) commands only. An chose (a): 37 MB of world models, request policies
+    and every test episode the tables are built from. The world model's training data (33 MB) is
+    left to its command.
+  - *README:* it already documented the blocked lane in full (the Dec 1 version). (a) Replace it
+    with the blind turn; (b) add the blind turn and keep the rest. Chose (b), blind turn first
+    because it is the road presented, with a line at the top saying which road has both learned
+    parts passing together. An has not confirmed the order.
+  - *Slides PDF:* An chose the talk page as a PDF. Printing the page splits sections mid-chart, so
+    each section is captured whole and cut just before a small heading (17 pages).
+  - *Paper:* An compiles in Overleaf; no LaTeX was installed here.
+- **Choice:** removal commit pushed (`3375cd7`); README and the 37 MB committed, not pushed;
+  `out/submit/` (ignored by git) holds `paper.tex`, `fig_turn.png` and `slides.pdf`;
+  `out/talk_page.zip` is the page for the laptop.
+- **Why:** the repo is graded on what the assignment lists; the page is An's presentation aid.
+- **Cost:** the talk page and the pitch are no longer under version control. The paper and the
+  slides are drafts outside the repo. The paper was never compiled here, so its length is an
+  estimate (about 1,200 words of main text, one figure, two tables).
+- **Check:** in a fresh clone, the README's three report commands print the saved tables.
+- **Hindsight:** (to fill in once An has read the three drafts)
+
 ## 2026-12-07: The taught policy's real test: size, seeds and bars (written while the teacher is still being recorded)
 - **Context:** An said just after midnight on Dec 7: start the real test whenever the chain
   finishes. An leaves at 10:00 for a talk at 12:00; the chain should end between 04:30 and 05:30.

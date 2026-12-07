@@ -114,7 +114,7 @@ each.
 | Asking rule | Questions an episode | Over never asking |
 |---|---|---|
 | Ask everyone | 28.2 | +0.27 |
-| Ask the truck and the hidden lane | 9.9 | +0.18 |
+| Ask the truck and the first car in the hidden lane | 9.9 | +0.18 |
 | Random, under one question | 0.8 | +0.03 |
 | Rule that peeks at the future: asks only when the answer lets the car go safely | 0.7 | +0.44 ± 0.06 |
 
