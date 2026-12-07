@@ -5,6 +5,8 @@
   python scripts/teach_turn.py record [episodes] [workers]  step 2: the peeking rule's choice at every waiting step
   python scripts/teach_turn.py gate                         step 3: can those choices be learned from the policy's input?
   python scripts/teach_turn.py clone [workers]              the fitted copy run as a policy on the tuning episodes (a reading)
+  python scripts/teach_turn.py train [workers a run]        step 4: three runs from the copy, the rule's pull fading out
+  python scripts/teach_turn.py tune [workers]               step 5: those runs on the tuning episodes, four bars
   python scripts/teach_turn.py report                       prints what is saved
   TEACH_SMOKE=1 ...                                         a few episodes on smoke seeds, own files, bugs only
 
@@ -16,6 +18,7 @@ and would not go now, which is when the request policy decides. Seeds: step 1 on
 import json
 import multiprocessing as mp
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -40,6 +43,8 @@ PRICES = LEVELS[2:5]                                    # 2, 4 and 8 units, as t
 RUNS = [nt.run_name(rl.SCENE, rl.SETUP, s) for s in range(3)]
 SEED_WHEN, SEED_REC = (7_901_500, 7_901_600) if SMOKE else (7_906_000, 4_000_000)
 CLONE = "teach_A7R_clone" + ("_smoke" if SMOKE else "")
+TAUGHT = [("smoke_" if SMOKE else "") + f"teach_A7R_s{s}" for s in range(3)]
+ITERS = 2 if SMOKE else 150            # the Dec 6 runs were level by update 100 to 150 of 300
 pm = "{:+.3f} ± {:.3f}".format
 
 
@@ -243,6 +248,49 @@ def clone(k):
     json.dump({"clone": rows, "never": never}, open(f"{OUT}/clone.json", "w"))
 
 
+# ------------------------------------------------------------------ steps 4 and 5
+def train(per_run):
+    """Three runs of the Dec 6 setup (same steps an update, same bonus), started from the copy, with the rule's
+    pull fading to zero two thirds of the way through."""
+    env = {**os.environ, "PPO_RELATIVE": "1", "PPO_WORKERS": str(per_run),
+           "PPO_STEPS": str(600 if SMOKE else round(5 * 2458 / per_run)), "PPO_ENT": "0.01", "PPO_ENT_FADE": "0",
+           "PPO_SCENE": json.dumps(rl.PLAN["scenes"][rl.SCENE]), "PPO_LEVELS": ",".join(repr(x) for x in LEVELS),
+           "PPO_INIT": f"runs/ppo/{CLONE}.pt", "PPO_TEACH": f"{OUT}/teacher.npz", "PPO_TEACH_UNTIL": str(round(ITERS * 2 / 3))}
+    procs = [subprocess.Popen([sys.executable, "scripts/train_ppo.py", n, str(ITERS), str(s), "connected"], env=env,
+                              stdout=open(f"runs/ppo/{n}.out", "w"), stderr=subprocess.STDOUT,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) for s, n in enumerate(TAUGHT)]
+    failed = [n for n, p in zip(TAUGHT, procs) if p.wait()]
+    nt.stamp("trained", TAUGHT, "FAILED: %s" % failed if failed else "")
+    return not failed
+
+
+def tune(k):
+    """The Dec 6 three bars on the room check's tuning episodes, and a fourth: beats the Dec 6 runs (no teacher)."""
+    n, cfg = (16 if SMOKE else 1000), rt.config()
+    with mp.Pool(k) as pool:
+        rows = lambda names, p=0.0: [r for c in pool.map(rt.run, [(name, s, cfg, p) for name in names  # noqa: E731
+                                                                  for s in spread(SEED_WHEN, n, k)], chunksize=1) for r in c]
+        mine = nt.learner_rows(pool, TAUGHT, [0.0] + PRICES, SEED_WHEN, n, rl.PLAN["scenes"][rl.SCENE], k)
+        base = rows(nt.SIMPLE + ("cheat",)) if SMOKE else [r for r in json.load(open(rl.ROOM)) if r["rule"] != "random"]
+        for p in PRICES:
+            at = [r for r in mine if r["price"] == p]
+            rate = sum(r["requests"] for r in at) / sum(r["steps"] for r in at)
+            base += [dict(r, rule=f"random_{p}", rate=rate) for r in rows(["random"], rate)]
+    out = nt.verdict(mine, base, PRICES, TAUGHT)
+    if not SMOKE:           # bar 4: against the Dec 6 runs on the same episodes, each side the mean of its three runs
+        old = json.load(open(nt.path(f"B_{rl.SCENE}_{rl.SETUP}")))["learner"]
+        def mean(rs, p):
+            d = {}
+            for r in rs:
+                if r["price"] == p:
+                    d.setdefault(r["seed"], []).append(r["return"])
+            return np.array([np.mean(d[s]) for s in sorted(d)])
+        out["old"] = [ct.ci(mean(mine, p) - mean(old, p)) for p in PRICES]
+        out["bars"].append(sum(d[0] - d[1] > 0 for d in out["old"]) >= 2)
+        out["passed"] = bool(all(out["bars"]))
+    json.dump({"verdict": out, "learner": mine}, open(f"{OUT}/tune.json", "w"))
+
+
 def report():
     if os.path.exists(f"{OUT}/when.npz"):
         d, res = np.load(f"{OUT}/when.npz"), json.load(open(f"{OUT}/when.json"))
@@ -294,6 +342,19 @@ def report():
                   f"| {np.mean([r['requests'] for r in rows]):.1f} | {old} |")
 
 
+    if os.path.exists(f"{OUT}/tune.json"):
+        v = json.load(open(f"{OUT}/tune.json"))["verdict"]
+        print(f"\n## Step 5: the taught runs on tuning seeds {SEED_WHEN:,}+: {'PASS' if v['passed'] else 'NOT passed'} "
+              f"(bars {v['bars']}); crashes per crossing {v['crash_l']:.1%} against never asking's {v['crash_n']:.1%}")
+        print("| Price | Over never asking | Over random at its rate | Over the best simple rule | Peeking rule over it "
+              "| Questions | Over the Dec 6 runs |\n|---|---|---|---|---|---|---|")
+        for i, x in enumerate(v["prices"]):
+            old = pm(*v["old"][i]) if "old" in v else ""
+            print(f"| {x['price'] / rl.UNIT:.0f}× | {pm(*x['never'])} | {pm(*x['random'])} | {pm(*x['best'])} ({x['best_rule']}) "
+                  f"| {x['cheat']:+.2f} | {x['q']:.1f} | {old} |")
+        print("Whom it asks: " + ", ".join(f"{k} {s:.0%}" for k, s in v["share"].items()))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     sys.stdout.reconfigure(encoding="utf-8")
@@ -306,6 +367,10 @@ if __name__ == "__main__":
         record(num(2, 24 if SMOKE else 2000), num(3, 16))
     elif cmd == "gate":
         gate()
+    elif cmd == "train":
+        sys.exit(0 if train(num(2, 5)) else 1)
+    elif cmd == "tune":
+        tune(num(2, 16))
     elif cmd == "clone":
         clone(num(2, 16))
     report() if cmd != "verify" else None

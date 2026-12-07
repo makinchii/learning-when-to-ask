@@ -2,6 +2,44 @@
 
 Newest first.
 
+## 2026-12-06: Training from the copy of the peeking rule, its pull fading out (step 4), and the bars for its tuning score
+- **Context:** the entry below sets a gate on whether the peeking rule's choices can be learned
+  from the request policy's input. An said on Dec 6, before the gate was read: if it passes, start
+  the training run by itself that night. This entry is written before step 1 has reported.
+- **Options:**
+  - *How the teacher is used:* (a) fit once, then plain PPO, which can forget the fit in a few
+    updates; (b) start from the fit and keep the rule's pull as a loss term that fades to zero,
+    so the policy can end up different from the rule (Schmitt et al. 2018, "Kickstarting").
+    Chose (b): weight 1.0 at the start, zero from update 100 of 150, 50 updates of PPO alone.
+    The weight and the fade are set here once, not tuned.
+  - *Length:* (a) 300 updates as on Dec 6; (b) 150. Chose (b): the gain over never asking in the
+    three Dec 6 runs was level by update 100 to 150 (run 2 by 50), and a start from the fit should
+    need less.
+  - *Workers a run:* 5 as on Dec 6 (78 to 101 s an update in three timings on Dec 6) or 9 (57 to
+    65 s; above An's usual share of the machine). Same steps an update either way; An's call.
+- **Run:** `python scripts/teach_turn.py train`: three runs `teach_A7R_s0,s1,s2`, the Dec 6 setup
+  (T2's steps an update, bonus 0.01, the six prices, scored against the same road with no
+  questions), started from `runs/ppo/teach_A7R_clone.pt`, the pull from all 2,000 recorded
+  episodes. Then `... tune`: the room check's 1,000 tuning episodes (7,906,000+).
+- **Bars on tuning seeds (written before training):** the Dec 6 three, measured the same way
+  (`nt.verdict`), and a fourth.
+  1. Crashes per crossing attempted not above never asking's by more than the 95% interval.
+  2. At 2 of 3 prices it beats never asking and random asking at its own rate, interval above 0.
+  3. At 2 of 3 prices it beats the best simple rule, interval above 0.
+  4. At 2 of 3 prices it beats the Dec 6 runs (no teacher) on the same episodes, each side the
+     mean of its three runs, interval above 0.
+  - *Pass:* all four, three runs trained. **The real test does not start by itself:** An decides,
+    and its size and bars are written then (1,000 episodes gave ± 0.07, too wide for +0.05).
+  - *No pass:* An sees the table; the next try is decided with An.
+- **Cost:** 2.5 to 4 hours of training and about 40 minutes of scoring. A policy trained with a
+  teacher that sees the future: say so wherever it is reported. One weight, one fade, one length:
+  a miss does not say another setting would miss. The tuning episodes are the ones step 1 looked
+  at; nothing was fitted to them.
+- **Prediction (before step 1 and the gate reported):** less likely than not to meet all four,
+  about one in three. It asks 1 to 3 times an episode at 2 units and gains +0.10 to +0.20 over
+  never asking there, +0.05 to +0.15 at 4 units, and is still silent at 8. Likeliest miss: 4 units
+  again (bars 2 to 4), because the rule's choice leans on things the policy cannot see.
+
 ## 2026-12-06: Teach the request policy when to ask from the peeking rule: measure, record, and a gate before any training
 - **Context:** the Dec 6 learner with the risk-line driver passed on tuning seeds and missed its
   real test (entry two below). Broken down from the saved test episodes: at 2 and 4 units its
