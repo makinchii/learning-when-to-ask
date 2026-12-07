@@ -2,6 +2,59 @@
 
 Newest first.
 
+## 2026-12-06: Teach the request policy when to ask from the peeking rule: measure, record, and a gate before any training
+- **Context:** the Dec 6 learner with the risk-line driver passed on tuning seeds and missed its
+  real test (entry two below). Broken down from the saved test episodes: at 2 and 4 units its
+  questions earn +0.22 / +0.18 before cost and it pays 0.12 of that back (6.4 / 3.0 questions); the
+  peeking rule earns +0.47 with 0.7 questions. My reading, not yet measured: it learned how much to
+  ask, not when. An asked whether forcing exploration would fix it, picked the option below, and
+  said on Dec 6 to start steps 1 to 3.
+- **Options:**
+  - (a) More exploration (a larger bonus for random behaviour, or forced early questions). At a
+    high price a question at a random moment loses money, so more of them push harder to silence.
+  - (b) A cap of one or two questions an episode. Cheap, but a rule the assignment's road lacks.
+  - (c) A better clue in the input (how near the driver's risk is to its 10% line).
+  - (d) Show it the peeking rule first: fit the policy to the rule's choices, then PPO. Standard
+    where a teacher sees more than the student (Chen et al. 2019, "Learning by Cheating"); the
+    known risk is that what the teacher sees and the student does not gets averaged away
+    (Weihs et al. 2021, the "imitation gap").
+- **Choice:** (d), An's pick, in steps, with no training run until a gate is read:
+  1. *Measure* (`python scripts/teach_turn.py when`): replay the three Dec 6 policies at 2 and 4
+     units on 150 tuning episodes each (seeds 7,906,000+) and, at every step where they decide,
+     ask the peeking rule what it would accept there.
+  2. *Record* (`... record`): 2,000 episodes of the peeking rule with the risk-line driver, seeds
+     4,000,000+ (training side, unused), prices drawn as in training. Saved at every waiting step:
+     the policy's input and every question the rule would accept.
+  3. *Gate* (`... gate`): fit the request network to those records (first 70% of episodes, the
+     next 10% pick the stopping point) and score it on the last 20%.
+- **Bar for the gate (written before any of it ran):** on the held-out episodes the fitted copy
+  predicts the rule's choices better than a predictor that knows only how often the rule asks
+  each car: mean gain in log-loss per episode, 95% interval above 0.
+  - An was offered "beats never asking at predicting"; a certain "never" cannot be scored as a
+    prediction, so the bar uses the how-often predictor.
+  - *Fail:* no training. The input lacks the clue; option (c) comes first.
+  - *Pass:* An decides on the training run (step 4); the readings below say what to expect.
+  - This bar is easy on purpose and I expect it to be met: the input shows when a reply is on its
+    way, and the rule never asks then. The readings carry the information.
+- **Readings without a bar:** step 1's table; of the steps the copy ranks highest (as many as the
+  rule asks at), the share that are the rule's; and the copy run as a policy, no PPO, on the
+  1,000 tuning episodes at 2, 4 and 8 units against never asking (`... clone`).
+- **Why:** steps 1 to 3 take about 1.5 hours and need no long training; a training run costs 5 to
+  9. If the rule's timing cannot be read from the input, the long run is wasted.
+- **Cost:** the policy is then trained with a teacher that sees the future, and every write-up has
+  to say so (it is tested without one). The teacher's records come from its own episodes, not
+  from situations the student gets itself into; step 1 keeps the rule's choices on the student's
+  own steps for later. The rule sends one accepted question picked at random, so the fit targets
+  the set of accepted questions, not the one sent.
+- **Check before the run:** `python scripts/teach_turn.py verify` replays 12 saved peeking-rule
+  episodes (same returns, same questions) and 12 saved Dec 6 learner episodes (same returns) from
+  the new loop: 12 of 12 and 12 of 12.
+- **Prediction:** step 1: under 15% of the policies' questions land on a step the rule would ask
+  at, less than twice the share of such steps (so "how much, not when" holds). Gate: met. Of the
+  copy's top-ranked steps, 20 to 40% are the rule's. The copy as a policy: about one question an
+  episode and +0.05 to +0.15 over never asking at 2 units, more likely under the Dec 6 learner's
+  +0.13 than over it.
+
 ## 2026-12-06: Talk page: a recorded episode redrawn in the browser, research below, numbers generated from the runs
 - **Context:** An presents Dec 7: three minutes, one laptop screen, people walk up to read it. An
   wanted organised research material and a demo of how the model behaves, nothing elaborate.
