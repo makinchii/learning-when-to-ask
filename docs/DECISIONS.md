@@ -51,7 +51,18 @@ Newest first.
   near the +0.09 to +0.13 seen twice. 4 units is the risk: the two readings are +0.05 and +0.06,
   which is 3 standard errors at this size if true, but a true +0.03 would miss. Bar 1 gets
   tighter too: 3.8% against 3.6% passed on 1,000 episodes with room to spare.
-- **Hindsight:** to fill in when it ends.
+- **Hindsight (Dec 7, 07:45):** **PASS, 3 of 3 bars** (`python scripts/risk_learner.py report`,
+  files `runs/turn/night_R_A7R_*`). Over never asking +0.13 ± 0.04 at 2 units and +0.07 ± 0.04 at
+  4; over random asking at its rate +0.21 ± 0.04 and +0.18 ± 0.04; over the best simple rule
+  +0.11 ± 0.03 (that rule is "ask the truck only" at 2 units) and +0.07 ± 0.04; at 8 units it
+  does not ask. 6.5 / 3.1 / 0.0 questions. Crashes per crossing 4.7% against 4.9% for never
+  asking. The prediction held, and on the side it called the risk: 4 units cleared by 0.035.
+  The two tests agree on size (+0.09 and +0.13, +0.05 and +0.07); the first could not see an
+  effect this small. What it does not change: the policy still learned how much to ask more than
+  when, and it keeps under half of the +0.31 that free answers are worth. Reported as two tests
+  everywhere, never as "passed" alone. What I would do differently: size the first test from the
+  tuning gain. +0.06 at 4 units with ± 0.07 was never going to clear on 1,000 episodes, and that
+  was knowable before Dec 6's test ran.
 
 ## 2026-12-07: The slides are their own deck, not pictures of the talk page
 - **Context:** the first slides PDF was the talk page cut into 17 screenshots. An's verdict:

@@ -64,6 +64,13 @@ state, the next steps, the seeds used and the commands.
   0.00, with 6.4 / 3.0 / 0.0 questions; no extra crashes. The next try is decided with An. The
   passing learner result on A7 is still the Dec 4 one with the hand-written careful driver.
 
+- **Second test of the Dec 6 request policy (Dec 7 morning): PASS, 3 of 3 bars** on 4,000 unused
+  episodes (seeds 48,000,000+, now used; bars committed before the run; `scripts/risk_learner.py
+  report`). Over never asking +0.13 ± 0.04 / +0.07 ± 0.04 / 0.00 at 2 / 4 / 8 units; over random
+  asking +0.21 / +0.18 / 0.00; over the best simple rule +0.11 ± 0.03 / +0.07 ± 0.04 / 0.00;
+  6.5 / 3.1 / 0.0 questions; crashes 4.7% against 4.9%. **Always report both tests together**
+  (first: 1,000 episodes, 1 of 3 bars), never the pass alone.
+
 - **Taught request policy (Dec 7 night): tuning NOT passed, 1 of 4 bars, no real test run.** Started
   from a copy of the peeking rule, then PPO (`scripts/teach_turn.py`, runs `teach_A7R_s0,s1,s2`):
   +0.08 / +0.05 / -0.01 over never asking, no better than the Dec 6 runs. A third try in another

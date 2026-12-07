@@ -120,7 +120,9 @@ Open questions for An: whether the hand-written approach to the line is acceptab
   - 42,000,000+ and 44,000,000+ planner readings; 45,000,000+ and 46,000,000+ risk-line readings
   - 7,901,000+ smoke; 7,903,000 to 7,905,999 tuning looks; 7,906,000 to 7,906,999 the room check
   - 47,000,000 to 47,000,999 the learner's real test (only runs after a tuning pass)
-  - 30,000,000+ another worktree. Unused: 750,000+ and 48,000,000+.
+  - 48,000,000 to 48,003,999 the second test of the Dec 6 request policy (Dec 7: PASS, 3 of 3;
+    report it together with the first test, never alone)
+  - 30,000,000+ another worktree. Unused: 750,000+ and 49,000,000+.
 - Timing: data with labels 8 min; world model 70 min (3 copies x 5 threads); gate 2 min; a
   1,000-episode reading 10 to 25 min.
 - The Dec 6 tuning looks' scripts and rows are in `runs/turn/dec6_looks/` (not in git).
