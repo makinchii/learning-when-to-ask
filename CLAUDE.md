@@ -3,7 +3,8 @@
 CS272 (graduate RL) final project at SJSU. Owner: An Ngo (GitHub: makinchii). Solo project.
 Decisions and their tradeoffs go in `docs/DECISIONS.md` (newest first).
 Deliverables due **Dec 1**: code + README (environment, agent, trained models, raw data) on GitHub,
-and a 2-page LaTeX paper. In-class presentation Dec 2 or Dec 7.
+and a 2-page LaTeX paper. In-class presentation Dec 7: a booth with a laptop, 5-minute pitch
+(`docs/SLIDES.md`).
 
 ## Working style
 - An likes to stay involved: explain plans before big changes, check in at decision points,

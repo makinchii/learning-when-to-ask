@@ -1,46 +1,83 @@
-# Slide outline, Dec 7 (draft for An to rewrite in their own words)
+# Pitch outline, Dec 7 (draft for An to rewrite in their own words)
 
-The talk is 3 minutes (An, Dec 6): use the three slides right below. The eight numbered slides
-after them are the longer version, kept as the source of the numbers and as backup for
-questions. Every number is from a saved run named at the end.
+The format (professor's email, Dec 6): science-fair style. A booth with your laptop for 25
+minutes, other groups walking around, and a **5-minute pitch for the professor** when he comes
+by, on the main results. There are no slides: the pitch walks down the talk page
+(`docs/talk/index.html`). The eight numbered slides further down are the older, longer version,
+kept as the source of the numbers and as backup for questions.
 
-# The 3-minute version: three slides, about a minute each
+## Setting up the booth
+- Open `docs/talk/index.html` from disk (no internet needed) and go full screen (F11).
+- The replay at the top starts over by itself, so leave it running for people walking up.
+  Space pauses, R restarts, S switches between 1x and 2x. "The research" at the bottom right
+  jumps down to the rest.
+- If it opens paused, the laptop has "reduce motion" switched on: press Space.
+- Plug in the charger and turn off screen sleep.
+- Checked at a laptop-sized window (1440 x 790 and 1646 x 920): the replay fits one screen.
 
-## A. The question and the road (slides 1 and 2 below)
-- Show: the picture of the blind turn, with the title on it.
-- Say: a car has to turn left across a lane a truck is hiding. It can ask a neighbour what they
-  see, but every question costs. Can it learn which neighbour to ask, and when?
-- One breath on the setup: built on HighwayEnv; answers are truthful and arrive about a second
-  later; the road was adjusted until missing information mattered, as the assignment says to.
+## The 5-minute pitch, section by section of the page
 
-## B. Two learned parts (slides 3 and 5 below)
-- Show: the diagram. World model -> "crash risk if I go now" -> driver. Same model's state +
-  the price -> request policy -> ask nobody, or one neighbour.
-- Say: the driver goes when its world model puts the crash risk under 10%. A second policy,
-  trained with PPO, only decides the questions.
-- One number: with no questions, the world-model driver gets across as often as a driver that
-  just goes (79% against 78%) with a seventh of the crashes (3.1% against 21.3%).
+### 1. The replay: the question (about 45 s)
+- Point: the same recorded episode, three ways. Only the questions change.
+- Say: the car has to turn left across a lane a truck hides. It can ask a neighbour what they
+  see, but every question costs. No questions: it waits. Asks everyone: 53 questions, and the
+  bill eats the gain. One well-timed question: across in 10 seconds.
+- The question of the project: can it learn which neighbour to ask, and when?
+- One clause: the third pane is a rule that peeks at the future. It is the ceiling, not
+  something a real car could do.
+
+### 2. Two learned parts (about 45 s)
+- Point: the diagram. The two shaded boxes are the learned parts.
+- Say: the driver goes when its world model puts the crash risk of going now under 10%. A
+  second policy, trained with PPO, only decides the questions. Built on HighwayEnv.
 - One honest clause: only go-or-wait is the model's; the approach to the line is hand-written.
 
-## C. One good question beats 28 (slides 6 and 7 below)
-- Show: one small table, gain over never asking.
+### 3. The driver on its own: main result one (about 1 min)
+- Point: the three-row table.
+- Say: with nobody asking, the world-model driver gets across as often as a driver that just
+  goes (79% against 78%) with a seventh of the crashes (3.1% against 21.3%).
+- On score it beats the better hand-written driver by +0.30 +/- 0.17, on 1,000 fresh episodes.
 
-  | | Questions an episode | Gain |
-  |---|---|---|
-  | Ask everyone | 28 | +0.27 |
-  | Random | 0.8 | +0.03 |
-  | Best possible timing (peeks at the future) | 0.7 | +0.44 |
-  | Learned policy (fresh episodes, lowest price) | 6.4 | +0.09 ± 0.07 |
+### 4. What an answer is worth: main result two (about 1 min)
+- Point: the two-row table, then the chart under it.
+- Say: free answers are worth +0.31 +/- 0.08 and cut crashes from 3.1% to 0.4%, but that takes
+  about 27 questions an episode. At the prices tested, asking everyone scores below never
+  asking.
+- The line that stays on top is the peeking rule: under one question an episode. How many
+  questions matters less than which one, and when.
 
-- Say: how many questions matters less than which one and when. Then the learned policy's row.
-- The Dec 6 run did not pass its test (1 of 3 checks: it beats random asking at 2 of 3 prices,
-  never asking clearly at 1 of 3). The row above is from that test and sits on other episodes
-  than the three rows over it. The passing result is the Dec 4 run with the
-  hand-written driver (2.4 questions, +0.53 +/- 0.14 over never asking, +0.76 over random at the
-  same budget, fresh episodes). That is on different prices and a different driver from the
-  rows above, so if you show it, put it under a line and label it.
-- Close with one limit: one road, and how much of the best possible the learned policy gets
-  (about half on Dec 4; read tonight's share off the table).
+### 5. The learned request policy: where it stands (about 1 min)
+- Point: the first sentence and the "Where this stands" box.
+- Say what passed: with the hand-written careful driver, on fresh episodes, the learned policy
+  beats never asking by +0.53 +/- 0.14 and random asking at the same rate by +0.76 +/- 0.08,
+  with 2.4 questions an episode.
+- Say what did not: trained against the world-model driver it passed on tuning episodes and met
+  1 of 3 checks on its one final test. It beats random asking, but never asking clearly at only
+  one price (+0.09 +/- 0.07 with 6.4 questions).
+- Why, in one line (measured Dec 6): it learned how much to ask, not when. Its questions land
+  on the right moment about as often as chance would put them there.
+- **Tonight's run (fill in from the morning report, or drop this bullet):** a policy first shown
+  when the peeking rule asks, then trained on. If you mention it, say in the same breath that
+  it was trained with a teacher that sees the future and tested without one.
+
+### 6. Limits and what is next (about 30 s)
+- One road, adjusted until missing information mattered, as the assignment says to.
+- Each learned part works; together they have not passed yet.
+- How it was run: pass/fail written down before each run, final tests run once on unused
+  episodes.
+- Next: teaching the policy when to ask. (The professor's email mentions extending projects
+  into CS 297/298; this is the open part.)
+
+## For people walking by (30 seconds)
+- Let one loop of the replay play. "Same road, same traffic. The only thing that changes is
+  what the car asks. One question at the right moment beats 53."
+- If they stay: section 3's table, then section 5's box.
+
+## Questions the professor may ask (answers are in the longer version below)
+- Why this road? Slide 2: the changed road "A7", and why.
+- Is the driver really model-based? Slides 3 and 5: go-or-wait is; the approach is not.
+- Why did the learner miss? Section 5 above, and the Dec 6 hindsight in `docs/DECISIONS.md`.
+- What else was tried? Backup: the full planner as a driver, and the busy right-turn lane.
 
 # The longer version (source and backup)
 

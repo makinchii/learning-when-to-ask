@@ -76,7 +76,8 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    tables with `python scripts/risk_learner.py report`. Run again after a reboot: it skips
    finished runs and saved scores, but a half-trained run starts over.
    **No pass on tuning seeds:** no real test; An sees the table and the next try is decided with An.
-4. Then README, 2-page paper, slides. **An presents Dec 7.**
+4. Then README, 2-page paper, slides. **An presents Dec 7 at 12:00**, science-fair style: a booth with a
+   laptop for 25 minutes and a 5-minute pitch for the professor (outline: `docs/SLIDES.md`).
 
 ## The talk page (`docs/talk/`, built Dec 6 for the Dec 7 talk)
 One static page An presents from: open `docs/talk/index.html` in a browser (works from disk, no
