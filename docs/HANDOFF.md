@@ -70,6 +70,22 @@ reasons for every step are in the nine newest entries of `docs/DECISIONS.md`.
    **No pass on tuning seeds:** no real test; An sees the table and the next try is decided with An.
 4. Then README, 2-page paper, slides. **An presents Dec 7.**
 
+## The talk page (`docs/talk/`, built Dec 6 for the Dec 7 talk)
+One static page An presents from: open `docs/talk/index.html` in a browser (works from disk, no
+server, no network). Top screen: one recorded A7 episode (tuning seed 7906151, the middle price)
+replayed three ways side by side. Below: the research sections. **All the wording is a draft for
+An to rewrite.**
+- `scripts/demo_turn.py 7906151 never,everyone,cheat[,learner] [run]` records the episode and
+  writes `docs/talk/episodes.js`. Adding `learner` gives a fourth pane with a trained request
+  policy (default run `night_A7R_T2_s0`). The `gif` argument is the older GIF output, unused.
+- `scripts/talk_data.py` writes `docs/talk/results.js` from the saved runs: no number in the
+  research sections is typed by hand. Run it again when the learner's scores exist
+  (`runs/turn/night_B_A7R_verdict.json`, `night_T_A7R_verdict.json`) and the page shows them: the
+  tuning score second and marked as tuning, a passed real test first.
+- `stage.js` draws the replay, `paper.js` the tables and charts, `talk.css` the look. Keys on the
+  top screen: Space pause, R restart, S speed. `?t=12` opens it paused at 12 s.
+- `.claude/launch.json` (not in git) serves the folder for the app's preview pane.
+
 Open questions for An: whether the hand-written approach to the line is acceptable as
 "model-based" to the professor; whether to confirm the driver once more on fresh seeds.
 
@@ -100,5 +116,7 @@ python scripts/train_wm.py 0 20 5 runs/turn_a7_data_cf runs/wm_a7b          # on
 python scripts/gate_turn_wm.py report runs/turn/gate_a7b_wm.json            # the world-model gate
 python scripts/risk_turn.py report runs/turn/risk_a7_worst.json             # the passing reading
 python scripts/risk_turn.py run 1000 <unused seed> <out.json> 12            # a new reading
+python scripts/talk_data.py                                                 # the talk page's numbers
+python scripts/demo_turn.py 7906151 never,everyone,cheat                    # the talk page's replay
 PLAN_WM="runs/wm_a7b/wm_*.pt" python scripts/plan_turn.py report runs/turn/plan_a7_nocreep.json   # the full planner
 ```

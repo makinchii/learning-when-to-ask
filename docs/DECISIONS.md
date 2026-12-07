@@ -2,6 +2,30 @@
 
 Newest first.
 
+## 2026-12-06: Talk page: a recorded episode redrawn in the browser, research below, numbers generated from the runs
+- **Context:** An presents Dec 7: three minutes, one laptop screen, people walk up to read it. An
+  wanted organised research material and a demo of how the model behaves, nothing elaborate.
+- **Options:**
+  - *Demo:* (a) run the model live (it can crash in front of the class, and the laptop has no
+    Python set up); (b) annotated GIFs from the pygame renderer (built first: fixed size, small
+    text, three files that drift out of step); (c) record each step's state once and redraw it on
+    a canvas, three panes on one clock.
+  - *Numbers:* typed into the page, or generated from the saved runs.
+  - *Look:* a slide deck, or one scrolling page with the demo as its first screen.
+- **Choice:** (c), on a static page that opens from disk (data loaded as script files: no
+  server, no build). `scripts/talk_data.py` writes every number in the research sections from the
+  saved runs. Type is the portfolio's pair (Newsreader, JetBrains Mono); colours are the road's;
+  the chart colours passed the colour-blind check as a set.
+- **Why:** An picked recorded over live. A canvas stays sharp at any screen size, so labels can
+  be large enough to read standing up. One clock makes the three panes comparable second by
+  second. Generated numbers cannot drift from the runs, and the learner's result goes in by
+  running one script.
+- **Cost:** the replay is one hand-picked episode (tuning seed 7906151) where the story is clear:
+  an illustration, not a result. Its third pane is the rule that peeks at the future, labelled so,
+  until a learned policy's pane is recorded. About 600 lines of page code. The GIF path stays in
+  `scripts/demo_turn.py` behind a flag, unused.
+- **Hindsight:** (fill in after the talk)
+
 ## 2026-12-06: Request learner against the risk-line driver on blind turn A7, and its pass/fail (bars written before training)
 - **Context:** the room check (entry below) found room: with the risk-line driver the cheating rule
   beats never asking by +0.44 with under one question an episode. No request policy has been
