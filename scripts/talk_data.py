@@ -5,7 +5,8 @@
 driver   the risk-line driver's passing run on fresh seeds (runs/turn/risk_a7_worst.json, 46,000,000+)
 room     the room check's rules on tuning seeds (runs/turn/room_a7.json, 7,906,000+)
 learner  every learner result that exists, newest last: the Dec 4 test with the hand-written driver
-         (740,000+), then with the risk-line driver the tuning score and the real test (47,000,000+)
+         (740,000+), then with the risk-line driver the tuning score, the real test (47,000,000+) and the
+         second, larger test of the same runs (48,000,000+), which is always shown with the first
 """
 
 import json
@@ -64,6 +65,8 @@ def learner(key, verdict, rules, unit, **about) -> dict:
     v = json.load(open(verdict))
     never = "never" if "risk" in key else "bold"        # the better never-asking driver on that road
     names = (never, "everyone", "truck_lane", "truck_then_lane", "cheat")
+    for x in v["prices"]:
+        x.setdefault("cheat", None)                     # the second test left the peeking rule out
     return {"id": key, "unit": unit, "never": never, "rules": lines(rules, names), "passed": v["passed"], "bars": v["bars"],
             "runs": len(v["runs"]), "crash_l": round(v["crash_l"], 5), "crash_n": round(v["crash_n"], 5), "share": v["share"],
             "prices": [{k: (r4(x[k]) if isinstance(x[k], float) else x[k]) for k in
@@ -83,6 +86,10 @@ def main():
     if os.path.exists(test):
         out["learner"].append(learner("risk_test", test, json.load(open(nt_path(f"T_{rl.SCENE}_rules"))), rl.UNIT,
                                       driver="world-model driver", seeds="47,000,000+", fresh=True, n=1000))
+    again = nt_path(f"R_{rl.SCENE}_verdict")
+    if os.path.exists(again):
+        out["learner"].append(learner("risk_retest", again, json.load(open(nt_path(f"R_{rl.SCENE}_rules"))), rl.UNIT,
+                                      driver="world-model driver", seeds="48,000,000+", fresh=True, n=rl.N_AGAIN))
     with open("docs/talk/results.js", "w") as f:
         print(f"window.RESULTS = {json.dumps(out, separators=(',', ':'))};", file=f)
     print("docs/talk/results.js:", [x["id"] for x in out["learner"]])

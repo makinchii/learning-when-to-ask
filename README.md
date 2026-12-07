@@ -17,7 +17,8 @@ several prices per question.
 The road is a **blind left turn**, built on
 [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv) 1.12.1. Its model-based driver
 passed its test, and so did a request policy trained with a hand-written driver. Trained
-together they have not passed yet. A second road, a busy right-turn lane with a hand-written
+together, the request policy met 1 of 3 checks on its first test and all 3 on a second, larger
+one; both are reported below. A second road, a busy right-turn lane with a hand-written
 driver, is described after it.
 
 **Where the four things the assignment asks for are:**
@@ -132,7 +133,10 @@ that driver):
 - **PASS.** No more crashes than never asking (2.1% against 1.8% per crossing). It asks 2.4, 1.8
   and 1.5 questions an episode, 70% of them to the truck.
 
-**4. The request policy with the world-model driver** (seeds 47,000,000+):
+**4. The request policy with the world-model driver.** Two tests of the same three trained
+policies, reported together.
+
+First test (1,000 episodes, seeds 47,000,000+):
 
 | Learner minus... | price 0.0136 | 0.0272 | 0.0543 |
 |---|---|---|---|
@@ -142,10 +146,24 @@ that driver):
 
 - **Not passed** (1 of 3 checks; it passed all 3 on tuning seeds first). No more crashes than
   never asking, and it beats random asking, but it beats never asking clearly at one price where
-  the check needed two.
-- Why: it learned how much to ask, not when. Measured afterwards, its questions land on a
-  moment where an answer would let the car go about as often as chance would put them there
-  (`python scripts/teach_turn.py report`).
+  the check needed two. ± 0.07 was too wide to tell a gain of 0.05 from zero.
+
+Second test (4,000 episodes, seeds 48,000,000+). Nothing was retrained; the same three checks
+were committed again before the run:
+
+| Learner minus... | price 0.0136 | 0.0272 | 0.0543 |
+|---|---|---|---|
+| Never asking | +0.13 ± 0.04 | +0.07 ± 0.04 | 0.00 |
+| Random asking at the learner's own rate | +0.21 ± 0.04 | +0.18 ± 0.04 | 0.00 |
+| Best simple rule at that price | +0.11 ± 0.03 | +0.07 ± 0.04 | 0.00 |
+| Questions an episode | 6.5 | 3.1 | 0.0 |
+
+- **PASS** (3 of 3 checks). Crashes per crossing 4.7% against 4.9% for never asking. At the
+  highest price it does not ask.
+- It is a second look after a miss, which is why both tests are shown. The gain is small: under
+  half of the +0.31 that free answers are worth.
+- It learned how much to ask more than when. Measured after the first test, its questions land
+  on a moment where an answer would let the car go about as often as chance would put them there.
 
 **Weak spots:**
 - One road, adjusted until missing information mattered.
@@ -201,7 +219,7 @@ The models and results are in the repo, at the paths the code reads:
 |---|---|
 | Blind turn: world models | `runs/wm_a7b/wm_0.pt`, `wm_1.pt`, `wm_2.pt` (the driver's, and read by the request policy trained with it); `runs/wm/wm_*.pt` (read by the request policy trained with the hand-written driver) |
 | Blind turn: request policies | with the hand-written driver `runs/ppo/night_A7_T2_s0.pt`, `_s1`, `_s2`; with the world-model driver `runs/ppo/night_A7R_T2_s0.pt`, `_s1`, `_s2`; training logs `*_log.json` |
-| Blind turn: every test episode | driver `runs/turn/risk_a7_worst.json`; asking rules `runs/turn/room_a7.json`; request policy with the hand-written driver `runs/turn/night_T_A7_T2.json`, `night_T_A7_rules.json`; with the world-model driver `runs/turn/night_T_A7R_T2.json`, `night_T_A7R_rules.json`, `night_T_A7R_verdict.json` (tuning: `night_B_A7R_*`); world-model check `runs/turn/gate_a7b_wm.json`; scene settings `runs/turn/night_plan.json` |
+| Blind turn: every test episode | driver `runs/turn/risk_a7_worst.json`; asking rules `runs/turn/room_a7.json`; request policy with the hand-written driver `runs/turn/night_T_A7_T2.json`, `night_T_A7_rules.json`; with the world-model driver `runs/turn/night_T_A7R_T2.json`, `night_T_A7R_rules.json`, `night_T_A7R_verdict.json` (tuning: `night_B_A7R_*`; second test: `night_R_A7R_*`); world-model check `runs/turn/gate_a7b_wm.json`; scene settings `runs/turn/night_plan.json` |
 | Commute lane: world model | `runs/lane_busy_wm/model0.pt` |
 | Commute lane: request policies | `runs/lane_ppo/busyw_s0.pt`, `busyw_s1.pt`, `busyw_s2.pt`, with `*_log.json` |
 | Commute lane: every test episode | road check `runs/lane_hw/check_450000.json`; learner test `runs/lane_ppo/busyw_s0_eval_490000_hw.json` |
@@ -224,7 +242,7 @@ pip install -r requirements.txt
 ```bash
 python scripts/risk_turn.py report runs/turn/risk_a7_worst.json     # 1. the driver
 python scripts/room_turn.py report runs/turn/room_a7.json           # 2. the asking rules
-python scripts/risk_learner.py report                               # 4. request policy with the world-model driver
+python scripts/risk_learner.py report                               # 4. request policy with the world-model driver, both tests
 ```
 
 Table 3 is the last table of `docs/RESULTS_turn_night.md`, written by `scripts/night.py`.
