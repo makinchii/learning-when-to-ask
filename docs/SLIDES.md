@@ -1,7 +1,48 @@
 # Slide outline, Dec 7 (draft for An to rewrite in their own words)
 
-Assumes about 8 to 10 minutes, so 8 slides. If you get 5 minutes, drop slides 4 and 6 and say
-their one line on the slide before. Every number below is from a saved run named in the notes.
+The talk is 3 minutes (An, Dec 6): use the three slides right below. The eight numbered slides
+after them are the longer version, kept as the source of the numbers and as backup for
+questions. Every number is from a saved run named at the end.
+
+# The 3-minute version: three slides, about a minute each
+
+## A. The question and the road (slides 1 and 2 below)
+- Show: the picture of the blind turn, with the title on it.
+- Say: a car has to turn left across a lane a truck is hiding. It can ask a neighbour what they
+  see, but every question costs. Can it learn which neighbour to ask, and when?
+- One breath on the setup: built on HighwayEnv; answers are truthful and arrive about a second
+  later; the road was adjusted until missing information mattered, as the assignment says to.
+
+## B. Two learned parts (slides 3 and 5 below)
+- Show: the diagram. World model -> "crash risk if I go now" -> driver. Same model's state +
+  the price -> request policy -> ask nobody, or one neighbour.
+- Say: the driver goes when its world model puts the crash risk under 10%. A second policy,
+  trained with PPO, only decides the questions.
+- One number: with no questions, the world-model driver gets across as often as a driver that
+  just goes (79% against 78%) with a seventh of the crashes (3.1% against 21.3%).
+- One honest clause: only go-or-wait is the model's; the approach to the line is hand-written.
+
+## C. One good question beats 28 (slides 6 and 7 below)
+- Show: one small table, gain over never asking.
+
+  | | Questions an episode | Gain |
+  |---|---|---|
+  | Ask everyone | 28 | +0.27 |
+  | Random | 0.8 | +0.03 |
+  | Best possible timing (peeks at the future) | 0.7 | +0.44 |
+  | Learned policy | tonight's run | tonight's run |
+
+- Say: how many questions matters less than which one and when. Then the learned policy's row.
+- If tonight's run is not in or did not pass: fill the last row from the Dec 4 run with the
+  hand-written driver (2.4 questions, +0.53 +/- 0.14 over never asking, +0.76 over random at the
+  same budget, fresh episodes), and say the two parts trained together is still running. That
+  row is on different prices and a different driver from the three above it, so put it under a
+  line and label it.
+- Close with one limit: one road, and the learned policy gets about half of the best possible.
+
+# The longer version (source and backup)
+
+The eight slides below were written for 8 to 10 minutes.
 "Score" is the average over 1,000 episodes: +1 for getting across, -5 for a crash, -1 for running
 out of time (30 s), -0.01 for every step spent waiting, minus what the questions cost.
 
