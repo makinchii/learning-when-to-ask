@@ -175,7 +175,7 @@ function draw(p, f) {
   }
   g.save(); g.clip(roads); g.imageSmoothingEnabled = true; g.filter = `blur(${Math.max(1, s * .5)}px)`;
   g.drawImage(fogImage(p, A.fog), GX[0], GY[0], GX[1] - GX[0], GY[1] - GY[0]); g.restore();
-  if (A.risk !== null) label(g, "can’t see", -3.6, -35, px * .95, "rgba(255,255,255,.92)", null, s);
+  if (A.risk !== null) label(g, "can’t see", -4, -38.3, px * .95, "rgba(255,255,255,.92)", null, s);
   if (truck) label(g, "truck", truck[0] - 9.5, truck[1], px, C.ink, null, s);
 
   /* the ego, its questions and the answers */
