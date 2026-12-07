@@ -24,7 +24,7 @@ import numpy as np
 sys.path.insert(0, ".")
 from lwta.data import REASONS, record_episode, save_shard  # noqa: E402
 from lwta.policies import GO, LineDriver  # noqa: E402
-from lwta.turn import CONNECTED, TurnEnv  # noqa: E402
+from lwta.turn import CONNECTED, TurnEnv, road  # noqa: E402
 from lwta.turn_policies import Asker, make  # noqa: E402
 
 P_REQ, P_DRIVE, P_FORCE = 0.15, 0.05, 0.02      # P_FORCE: chance per waiting step that a forced go starts
@@ -38,7 +38,7 @@ DENSITIES = ("light", "medium", "heavy")
 
 def scene_config() -> dict:
     plan = json.load(open("runs/turn/night_plan.json"))
-    return {**CONNECTED, **plan["scenes"]["A7"], "cost_levels": plan["levels"]["A7"]}
+    return {**CONNECTED, **plan["scenes"]["A7"], **road(), "cost_levels": plan["levels"]["A7"]}
 
 
 def fork_go(env) -> tuple[int, int]:

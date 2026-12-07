@@ -16,6 +16,13 @@
   value-of-a-question try did not pass tuning and were never tested.
 - **Left:** An rewrites the drafts in their own words; push when An says so; the open question
   is the policy's timing (it learned how much to ask more than when).
+- **Running since Dec 7, about 10:30: road A8** (scene A7 with no cross traffic and the parked
+  truck and van held still), the whole chain A7 went through, unattended, started on An's request.
+  Bars, seeds and the prediction: newest entry of `docs/DECISIONS.md`. Progress:
+  `python scripts/road_a8.py report` (or `runs/turn/a8_chain.log`); it stops at the first bar
+  missed, and `python scripts/road_a8.py run` picks up where it stopped (after a reboot too).
+  Nothing in the talk, the paper or the README depends on it. When it ends: fill the entry's
+  Hindsight, and decide with An whether any of it is reported.
 
 
 ## Goal
@@ -130,7 +137,8 @@ Open questions for An: whether the hand-written approach to the line is acceptab
 - Before a long run, ask An whether to chain the next step after a pass, and write its bar too.
 - Nothing is pushed unless An asks. No "Co-Authored-By" or "Generated with" lines in commits.
 - No negative-result write-up; the deadline is not a reason to stop looking.
-- Use 50 to 60% of the machine (32 threads): 12 to 16 workers.
+- Use 50 to 60% of the machine (32 threads): 12 to 16 workers. (The road A8 chain uses 30: An
+  said to use all the cores for it.)
 - Use `.venv/Scripts/python.exe`. On Windows, run multiprocessing from a script file, never stdin.
 - A reboot kills background runs; the reading scripts save only at the end.
 - Seeds used:
@@ -141,6 +149,10 @@ Open questions for An: whether the hand-written approach to the line is acceptab
   - 48,000,000 to 48,003,999 the second test of the Dec 6 request policy (Dec 7: PASS, 3 of 3;
     report it together with the first test, never alone)
   - 30,000,000+ another worktree. Unused: 750,000+ and 49,000,000+.
+  - 51,000,000 to 53,999,999: `scripts/voi_turn.py` (another session, uncommitted)
+  - Road A8 (Dec 7): 60,000,000+ data, 61,000,000+ gate, 62,000,000+ the driver's test,
+    63,000,000 to 63,003,999 the request policy's test (only runs after a tuning pass);
+    tuning 7,910,000+ the line, 7,911,000+ the room check, 7,912,000+ the zero-shot look
 - Timing: data with labels 8 min; world model 70 min (3 copies x 5 threads); gate 2 min; a
   1,000-episode reading 10 to 25 min.
 - The Dec 6 tuning looks' scripts and rows are in `runs/turn/dec6_looks/` (not in git).
@@ -154,6 +166,9 @@ python scripts/train_wm.py 0 20 5 runs/turn_a7_data_cf runs/wm_a7b          # on
 python scripts/gate_turn_wm.py report runs/turn/gate_a7b_wm.json            # the world-model gate
 python scripts/risk_turn.py report runs/turn/risk_a7_worst.json             # the passing reading
 python scripts/risk_turn.py run 1000 <unused seed> <out.json> 12            # a new reading
+python scripts/road_a8.py report                                            # road A8: where the chain is
+python scripts/road_a8.py run                                               # road A8: start it, or pick up where it stopped
+LWTA_ROAD=A8 python scripts/risk_learner.py report                          # road A8: the request policy's tables
 python scripts/talk_data.py                                                 # the talk page's numbers
 python scripts/demo_turn.py 7906151 never,everyone,cheat                    # the talk page's replay
 PLAN_WM="runs/wm_a7b/wm_*.pt" python scripts/plan_turn.py report runs/turn/plan_a7_nocreep.json   # the full planner

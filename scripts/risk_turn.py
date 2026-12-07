@@ -37,6 +37,8 @@ def ask_everyone(env, asked: dict) -> int:
     """The hand rule's "everyone" without its driver: each neighbour while its answer is missing or older than 2 s."""
     pending = {t for _, t in env.pending}
     for t in TARGETS:
+        if t in env.config["absent"]:
+            continue            # road A8: nobody on the cross street
         m = env.messages["lane" if t == "car" else t]
         if t == "truck" and asked.get(t, 0) >= GIVE_UP and m is None:
             continue            # the truck never answered: it is not connected
@@ -100,6 +102,7 @@ def report(path):
     print(f"  2. asking everyone minus never asking: {pm(*d2)}  {'pass' if ok[1] else 'FAIL'} (interval above 0)")
     print(f"  3. crashes per crossing, asking everyone: risk-line {cp:.1%}, careful driver {ch:.1%}  {'pass' if ok[2] else 'FAIL'}")
     print(f"  reported: asking everyone, risk-line minus careful driver {pm(*ci(ret('risk/ask') - ret('hand/everyone')))}")
+    return {"met": bool(all(ok)), "asking": float(ret("risk/ask").mean()), "never": float(ret("risk/none").mean())}
 
 
 if __name__ == "__main__":

@@ -2,6 +2,69 @@
 
 Newest first.
 
+## 2026-12-07: Road A8, the blind turn with no cross traffic (every bar written before the run)
+- **Context:** on the morning of the talk An saw the van behind the truck drift backwards in the
+  replay (measured: about 2 m back and 25 degrees of turn over 30 s, in 200 tuning episodes; my
+  reading is HighwayEnv's car-following at a target speed of zero, not isolated by a test) and
+  asked whether the method carries over to a more realistic turn with no cross traffic. Leaving
+  at 10:00, An asked for the tests to be set up and run unattended, on all the cores, without
+  follow-up questions.
+- **Options:** (a) only a look: A7's model, driver and request policies on the new road as they
+  are; (b) the whole chain A7 went through, retrained on the new road, with A7's bars; (c) cross
+  traffic present but stopped, which needs new code and changes what an answer from the cross
+  street means.
+- **Choice:** (b), with (a) run beside it as a look. Not (c): of An's two versions ("no cross
+  traffic, or at least none that is going") I took the simpler one. An did not confirm this.
+- **The road (`NO_CROSS` in `lwta/turn.py`, `LWTA_ROAD=A8`):** scene A7 with `cross_rate` 0 at
+  every traffic level; the truck and the van held still while parked (`pin_parked`); and the
+  hand-written asking rules told the cross street is empty (`absent`), so "ask everyone", random
+  asking and the peeking rule only ask the truck, the hidden lane and the car. The request policy
+  keeps all six actions and is not told: a question to the cross street gets no answer and costs
+  its header (100 bits). Hidden-lane traffic, prices per bit, rewards, the driver's hand-written
+  approach and the training setup (T2) are A7's. A7 itself is unchanged: with the new code its
+  saved rows come out identical (60 of 60 driver rows, 48 of 48 room rows).
+- **The chain (`python scripts/road_a8.py run`; it stops at the first bar missed):**
+  1. *Data and world model.* 4,000 episodes with go-now labels (seeds 60,000,000+), three copies,
+     20 epochs, as `runs/wm_a7b` was made; into `runs/wm_a8`. Gate on 1,000 episodes (seeds
+     61,000,000+). **Bar:** ranking AUC of the go-now crash risk on all sampled steps at least
+     0.80 (A7's model: 0.868). The gate's other three readings are reported, not judged: A7's
+     driver passed with that gate at 3 of 4.
+  2. *The risk line, on tuning seeds 7,910,000+ (1,000 episodes).* Lines 6 / 8 / 10 / 12%, most
+     worried copy. Kept: lines that meet the driver's three bars there. Picked: the one with the
+     highest score when asking everyone (how the 10% line was picked on A7). None kept: stop.
+  3. *The driver's test, once, 1,000 episodes, seeds 62,000,000+, asking free.* **Bars (the Dec 6
+     three):** never asking, minus the better hand-written never-asker: low end of the 95%
+     interval above -0.25; asking everyone minus never asking: interval above 0; crashes per
+     crossing when asking everyone not above the careful driver's by more than the interval.
+  4. *Room for a good asker, tuning seeds 7,911,000+ (1,000 episodes).* **Bar (Dec 6):** at 2 of
+     3 prices (25 / 50 / 75% of where the best simple rule stops paying) the peeking rule beats
+     never asking with the low end above +0.10 and the best simple rule with the interval above 0.
+     Unit price: where asking everyone stops paying, or a twentieth of where the peeking rule
+     stops if that is under 0.002 (the Dec 4 rule).
+  5. *Request policy.* Three runs, setup T2, 300 updates, prices 0 / 1 / 2 / 4 / 8 / 16 units.
+     Scored on the room check's episodes at 2 / 4 / 8 units; on a pass there, **one test of 4,000
+     episodes on seeds 63,000,000+** (no free price, no peeking rule, as the Dec 7 second test).
+     **Bars for both (the Dec 4 three, `nt.verdict`):** crashes per crossing not above never
+     asking's by more than the interval; at 2 of 3 prices it beats never asking and random asking
+     at its own rate (random over the three neighbours that exist); at 2 of 3 prices it beats the
+     best simple rule.
+- **The look beside it (not a result):** A7's model at the 10% line on 1,000 A8 episodes, and
+  A7's three request policies on 500, both on tuning seeds 7,912,000+ at A7's prices.
+- **Why:** An's question is whether the method holds on a plainer road, and the honest answer is
+  the same chain with the same bars. Telling the hand-written rules about the empty street keeps
+  the baselines from being weak for a silly reason; not telling the learner keeps its job whole.
+- **Cost:** about 12 hours of the machine at 30 workers. Seed blocks 60 to 63,000,000 and tuning
+  blocks 7,910,000 to 7,912,999 are used by this. Two things changed at once (cross traffic and
+  the pinned van), so a difference from A7 cannot be put on either alone. Scope: this is a new
+  road on the day of the talk; nothing in the talk, the paper or the README depends on it.
+- **Prediction:** gate about 9 in 10 (fewer kinds of crash to learn). Driver's test about 2 in 3,
+  bar 3 the likeliest miss as on A7. Room about 3 in 4: the cross street took about a quarter of
+  A7's learned questions, so less is hidden, but the lane is what matters. Request policy on
+  tuning about 1 in 2, on the test about 1 in 3: A7's gain was small (+0.13) and needed 4,000
+  episodes to show. The look: the driver carries over, the request policy wastes its
+  cross-street questions and gains less than on A7.
+- **Hindsight:** to fill in as the stages finish.
+
 ## 2026-12-07: Every write-up leads with the joint result
 - **Context:** the second test of the request policy with the world-model driver passed at 07:45
   on the day of the talk. Until then the README, paper, talk page, slides and pitch led with the

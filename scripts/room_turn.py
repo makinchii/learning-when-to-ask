@@ -26,6 +26,7 @@ import torch
 sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
 import check_turn as ct  # noqa: E402
+from lwta.turn import road  # noqa: E402
 from lwta.turn_policies import SHORT, TARGETS  # noqa: E402
 
 ASKING = TARGETS + ("everyone",) + SHORT
@@ -35,7 +36,7 @@ MARGIN = 0.10           # bar: the cheating rule's lead over never asking, low e
 
 def config() -> dict:
     scene = json.load(open(f"{ct.OUT}/night_plan.json"))["scenes"]["A7"]
-    return {**ct.CONNECTED, **scene, "risk_driver": True}
+    return {**ct.CONNECTED, **scene, **road(), "risk_driver": True}
 
 
 def run(args):
@@ -72,12 +73,12 @@ def report(path):
               f"{bits(k):5.0f}  {be}")
     print("  the cheating rule asks: " + ", ".join(f"{t} {v:.0%}" for t, v in ct.shares(by["cheat"]).items()))
 
-    breakeven = {k: gain(k) / (bits(k) / 100.0) for k in ASKING}
+    breakeven = {k: gain(k) / (bits(k) / 100.0) for k in ASKING if bits(k)}     # a rule with nobody to ask sends nothing
     top = max(breakeven, key=breakeven.get)
     print(f"\nbest simple asking rule: {top}, stops paying at a price of {breakeven[top]:.4f}")
     if breakeven[top] <= 0:
         print("no simple asking rule beats never asking even when asking is free: bar NOT met")
-        return
+        return {"met": False, "unit": 0.0}
 
     def at(price):
         best = max(SIMPLE, key=lambda k: ct.ret(by[k], price).mean())

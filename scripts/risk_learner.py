@@ -10,6 +10,9 @@ The Dec 4 training setup T2 and its three bars (scripts/night.py), with ``RiskLi
   python scripts/risk_learner.py retest [workers]        Dec 7: the same three runs once more, 4,000 episodes, seeds
                                                          48,000,000+, the same three bars (docs/DECISIONS.md)
   python scripts/risk_learner.py report                  prints what is saved
+  python scripts/risk_learner.py zero [workers]          road A8 only, a look: A7's three runs as they are, 500 tuning episodes
+  LWTA_ROAD=A8 ...                                       the same on road A8 (scripts/road_a8.py sets the model, the line,
+                                                         the unit price and the size of the test)
   NIGHT_SMOKE=1 ...                                      2 updates and 16 episodes on smoke seeds, own files
 """
 
@@ -23,15 +26,23 @@ sys.path.insert(0, "scripts")
 import check_turn as ct  # noqa: E402
 import night as nt  # noqa: E402
 import room_turn as rt  # noqa: E402
+from lwta.turn import road  # noqa: E402
 
-SCENE, SETUP = "A7R", "T2"
-UNIT = 0.0067887            # where asking everyone stops paying with this driver (room check, seeds 7,906,000+)
+ROAD = os.environ.get("LWTA_ROAD", "A7")
+SCENE, SETUP = f"{ROAD}R", "T2"
+# where asking everyone stops paying with this driver: A7's from its room check (seeds 7,906,000+); another road's
+# comes from its own room check through LWTA_UNIT
+UNIT = float(os.environ.get("LWTA_UNIT", 0.0067887))
+RUNS = os.environ.get("LWTA_RUNS", SCENE)       # whose trained runs are scored ("A7R" on road A8: the zero-shot look)
 PLAN = {"chosen": [SCENE],
-        "scenes": {SCENE: {**json.load(open(f"{ct.OUT}/night_plan.json"))["scenes"]["A7"], "risk_driver": True}},
+        "scenes": {SCENE: {**json.load(open(f"{ct.OUT}/night_plan.json"))["scenes"]["A7"], **road(), "risk_driver": True}},
         "levels": {SCENE: [0.0] + [m * UNIT for m in (1, 2, 4, 8, 16)]}}       # tested at 2, 4 and 8 units
-SEED_TUNE, SEED_TEST, N = (nt.SEED_B, nt.SEED_TEST, 16) if nt.SMOKE else (7_906_000, 47_000_000, 1000)
+SEEDS = {"A7": (7_906_000, 47_000_000), "A8": (7_911_000, 63_000_000)}          # tuning (the room check's), the test
+SEED_TUNE, SEED_TEST, N = (nt.SEED_B, nt.SEED_TEST, 16) if nt.SMOKE else (*SEEDS[ROAD], 1000)
+N_TEST = int(os.environ.get("LWTA_TEST_N", 0)) or None      # set: the test has this many episodes, scored as the second test was
 SEED_AGAIN, N_AGAIN = (nt.SEED_TEST + 100, 16) if nt.SMOKE else (48_000_000, 4000)      # the second test (Dec 7)
-ROOM = f"{ct.OUT}/room_a7.json"
+SEED_ZERO, N_ZERO = (nt.SEED_TEST + 200, 16) if nt.SMOKE else (7_912_000, 500)          # the zero-shot look on road A8
+ROOM = f"{ct.OUT}/room_{ROAD.lower()}.json"
 
 
 def rules(pool, names, seed0, cfg, k, p=0.0, n=None):
@@ -47,7 +58,7 @@ def score(tag, seed0, k, base=None, n=None) -> dict:
     first, n = n is None, n or N
     cfg = {**ct.CONNECTED, **PLAN["scenes"][SCENE]}
     prices = PLAN["levels"][SCENE][2:5]
-    runs = [r for r in (nt.run_name(SCENE, SETUP, s) for s in range(3)) if os.path.exists(f"runs/ppo/{r}.pt")]
+    runs = [r for r in (nt.run_name(RUNS, SETUP, s) for s in range(3)) if os.path.exists(f"runs/ppo/{r}.pt")]
     with mp.Pool(k) as pool:
         base = base or nt.saved(f"{tag}_{SCENE}_rules", lambda: rules(pool, nt.SIMPLE + (("cheat",) if first else ()), seed0, cfg, k, n=n))
 
@@ -73,7 +84,9 @@ def tune(k):
 
 def report():
     out = []
-    for tag, title in (("B", f"tuning seeds {SEED_TUNE:,}+"), ("T", f"the real test, seeds {SEED_TEST:,}+"),
+    for tag, title in (("Z", f"a look: A7's runs as they are on road {ROAD}, {N_ZERO:,} episodes, tuning seeds {SEED_ZERO:,}+"),
+                       ("B", f"tuning seeds {SEED_TUNE:,}+"),
+                       ("T", f"the real test, {N_TEST or N:,} episodes, seeds {SEED_TEST:,}+"),
                        ("R", f"the second test, {N_AGAIN:,} episodes, seeds {SEED_AGAIN:,}+")):
         if os.path.exists(nt.path(f"{tag}_{SCENE}_verdict")):
             v = json.load(open(nt.path(f"{tag}_{SCENE}_verdict")))
@@ -92,7 +105,9 @@ if __name__ == "__main__":
         passed = tune(k)["passed"]
         nt.stamp("tuning seeds:", "passed" if passed else "not passed")
     if mode == "test" or (mode == "run" and "chain" in rest and (passed or nt.SMOKE)):
-        nt.stamp("the real test:", "passed" if score("T", SEED_TEST, k)["passed"] else "not passed")
+        nt.stamp("the real test:", "passed" if score("T", SEED_TEST, k, n=N_TEST)["passed"] else "not passed")
+    if mode == "zero":
+        nt.stamp("zero-shot look, bars met:", score("Z", SEED_ZERO, k, n=N_ZERO)["bars"])
     if mode == "retest":
         if os.path.exists(nt.path(f"R_{SCENE}_verdict")) and not nt.SMOKE:
             sys.exit("the second test has been run: it runs once")

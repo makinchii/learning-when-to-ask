@@ -76,6 +76,12 @@ DEFAULT_CONFIG = {
     "far_reports": False,
     "hidden_extra": 0.0,                      # metres added to the far end of the hidden lane (80 m without)
     "relay": False,
+    # Dec 7 road A8, both off by default so earlier runs reproduce exactly. ``pin_parked``: the truck and the van
+    # stand still while they wait (without it the van creeps back about 2 m and turns: HighwayEnv's car-following
+    # at a target speed of zero). ``absent``: neighbours the hand-written asking rules know are not there; the
+    # learner is not told and a question to one is still charged.
+    "pin_parked": False,
+    "absent": (),
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -431,6 +437,10 @@ class BlindTurnEnv(gym.Env):
         for _ in range(n_sub):
             self._apply_behaviors()
             self.road.act()
+            if c["pin_parked"]:
+                for v in (self.truck, self.van):
+                    if v is not None and self.time < v.depart_time:
+                        v.speed, v.action = 0.0, {"steering": 0.0, "acceleration": 0.0}
             self.road.step(dt)
             self.time += dt
             if self.ego.crashed:

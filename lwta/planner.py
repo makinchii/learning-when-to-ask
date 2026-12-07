@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import glob
+import os
 
 import numpy as np
 import torch
@@ -156,8 +157,9 @@ class RiskLineDriver(Policy):
     it. The model is always shown a price of 0, as in the run it passed: the price does not drive.
     """
     name = "risk-line driver"
-    WM = "runs/wm_a7b/wm_*.pt"
-    LINE = 0.10         # picked on tuning seeds 7,904,000+ and 7,905,000+
+    # the A7 model and line; LWTA_WM and LWTA_LINE swap in another road's (scripts/road_a8.py sets them for road A8)
+    WM = os.environ.get("LWTA_WM", "runs/wm_a7b/wm_*.pt")
+    LINE = float(os.environ.get("LWTA_LINE", 0.10))         # 0.10 picked on tuning seeds 7,904,000+ and 7,905,000+
 
     @property
     def models(self):

@@ -12,6 +12,7 @@ Usage: python scripts/gate_turn_wm.py run <episodes> <seed0> <out.json> [workers
 import glob
 import json
 import multiprocessing as mp
+import os
 import sys
 
 import numpy as np
@@ -27,6 +28,8 @@ from lwta.turn_policies import make  # noqa: E402
 
 # a7b: retrained with go-now labels (the one judged once it exists); a7 and nov19 are reported only
 MODELS = {"a7b": "runs/wm_a7b/wm_*.pt", "a7": "runs/wm_a7/wm_*.pt", "nov19": "runs/wm/wm_*.pt"}
+if "LWTA_WM" in os.environ:         # another road's model is the one judged; A7's is reported beside it
+    MODELS = {"new": os.environ["LWTA_WM"], "a7b": MODELS["a7b"]}
 RULES = ("never", "everyone", "truck_then_lane", "random")
 P_SAMPLE = 0.1
 SAFE = 0.05         # "the model calls it safe": predicted crash risk under this
@@ -90,6 +93,7 @@ def report(path):
     print(f"{len(rows)} sampled steps from {len({r['seed'] for r in rows})} episodes; going crashes on {y.mean():.1%} of them")
     print(f"the careful driver goes at {goes.sum()} of them and crashes on {y[goes].mean():.1%}; "
           f"{hidden.sum()} steps have the lane hidden and no car in view (going crashes on {y[hidden].mean():.1%})")
+    aucs = {}
     for k in MODELS:
         if f"risk_{k}" not in rows[0]:
             continue
@@ -97,12 +101,14 @@ def report(path):
         safe = s < SAFE
         good = goes & ~y
         print(f"\nmodel {k}")
-        print(f"  1. ranking, all steps: AUC {auc(s, y):.3f}")
+        aucs[k] = auc(s, y)
+        print(f"  1. ranking, all steps: AUC {aucs[k]:.3f}")
         print(f"  2. steps it calls safe (risk under {SAFE:.0%}): {safe.sum()} ({safe.mean():.1%}); truly crash "
               f"{y[safe].mean() if safe.any() else float('nan'):.1%}; its mean risk there {s[safe].mean() if safe.any() else float('nan'):.1%}")
         print(f"  3. of the {good.sum()} steps where the careful driver goes safely, it calls safe {safe[good].mean():.1%}")
         print(f"  4. ranking, lane hidden and no car in view: AUC {auc(s[hidden], y[hidden]):.3f}")
         print(f"  mean risk where going crashes {s[y].mean():.1%}, where it does not {s[~y].mean():.1%}")
+    return aucs
 
 
 if __name__ == "__main__":

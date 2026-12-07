@@ -76,14 +76,22 @@ class Asker:
     def request(self, env, drive: int) -> int:
         if self.when == "script":
             return self.script.get(env.steps, 0)
+        absent = env.config["absent"]       # neighbours known not to be there (road A8); empty on every earlier road
         if self.when == "random":
-            return int(self.rng.integers(1, len(TARGETS) + 1)) if self.rng.uniform() < self.p else 0
+            if self.rng.uniform() >= self.p:
+                return 0
+            if not absent:
+                return int(self.rng.integers(1, len(TARGETS) + 1))
+            here = [t for t in TARGETS if t not in absent]
+            return 1 + TARGETS.index(here[int(self.rng.integers(len(here)))])
         d = self.driver
         if d.committed or d.safe_with(env, env.messages):
             return 0                    # only ask while the driver is still waiting
         pending = {t for _, t in env.pending}
         if self.when in ("stale", "then"):
             for t in self.targets:
+                if t in absent:
+                    continue
                 if self.when == "then" and t == "lane" and not car_coming(env):
                     continue
                 m = env.messages["lane" if t == "car" else t]
@@ -99,7 +107,7 @@ class Asker:
         if go or (self.when == "cheat" and not right()):
             return 0                    # it will go anyway, or going then would be wrong
         for i in self.rng.permutation(len(TARGETS)):
-            if TARGETS[i] == "car" and car_unknown(env):
+            if TARGETS[i] in absent or (TARGETS[i] == "car" and car_unknown(env)):
                 continue
             go, right = self.would_go(env, drive, 1 + int(i))
             if go and (self.when == "cheat_go" or right()):

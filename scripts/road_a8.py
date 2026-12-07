@@ -1,0 +1,198 @@
+"""Road A8 (docs/DECISIONS.md, Dec 7): blind-turn scene A7 with no cross traffic and the parked truck and van
+held still. The stages A7 went through, one after another, each with its bar written before the run. The chain
+stops at the first bar that is missed.
+
+  python scripts/road_a8.py run      the whole chain; run again, it picks up where it stopped
+  python scripts/road_a8.py zero     a look that runs beside it: A7's model, driver and request policy on A8 as they are
+  python scripts/road_a8.py report   what is saved so far
+  ROAD_SMOKE=1 ...                   tiny sizes on smoke seeds, own files, goes on whatever the bars say
+
+Stages: data with go-now labels (seeds 60,000,000+), three world-model copies, the gate (61,000,000+), the risk
+line picked on tuning seeds 7,910,000+, the driver's test (62,000,000+), room for a good asker on tuning seeds
+7,911,000+, then the request policy: trained, scored on the room check's episodes, and on a pass tested once on
+4,000 episodes (63,000,000+). Log: runs/turn/a8_chain.log; each stage's own output: runs/turn/a8_<stage>.log.
+"""
+
+import contextlib
+import glob
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+SMOKE = os.environ.get("ROAD_SMOKE") == "1"
+PRE = "smoke_a8" if SMOKE else "a8"
+DATA, WM, OUT = f"runs/turn_{PRE}_data_cf", f"runs/wm_{PRE}", "runs/turn"
+LOG, STATE = f"{OUT}/{PRE}_chain.log", f"{OUT}/{PRE}_state.json"
+ALL, BESIDE = (4, 2) if SMOKE else (30, 18)         # workers: alone, and while the zero-shot look runs (it takes 12)
+LINES = (0.06, 0.08, 0.10, 0.12)
+AUC = 0.80                                          # the gate's bar
+# episodes and first seeds; the smoke seeds are for finding bugs only
+N = dict(data=500, epochs=1, gate=16, line=8, driver=8, room=8, zero=8, test=16) if SMOKE else \
+    dict(data=4000, epochs=20, gate=1000, line=1000, driver=1000, room=1000, zero=1000, test=4000)
+SEED = dict(data=7_901_600, gate=7_902_200, line=7_902_300, driver=7_902_400, room=7_902_500, zero=7_902_600) if SMOKE else \
+    dict(data=60_000_000, gate=61_000_000, line=7_910_000, driver=62_000_000, room=7_911_000, zero=7_912_000)
+PY = sys.executable
+
+os.environ["LWTA_ROAD"] = "A8"
+if SMOKE:
+    os.environ["NIGHT_SMOKE"] = "1"
+if len(sys.argv) > 1 and sys.argv[1] != "zero":     # the zero-shot look keeps A7's model
+    os.environ["LWTA_WM"] = f"{WM}/wm_*.pt"
+sys.path.insert(0, ".")
+sys.path.insert(0, "scripts")
+
+
+def env(**extra) -> dict:
+    """The environment a stage runs in: road A8, and only the model, line and unit price it is handed."""
+    base = {k: v for k, v in os.environ.items() if k not in ("LWTA_WM", "LWTA_LINE", "LWTA_UNIT", "LWTA_RUNS", "LWTA_TEST_N")}
+    return {**base, **{k: str(v) for k, v in extra.items()}}
+
+
+def say(*a):
+    line = " ".join(str(x) for x in (time.strftime("%m-%d %H:%M:%S"), *a))
+    print(line, flush=True)
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def start(stage, args, **extra):
+    return subprocess.Popen([PY, *[str(a) for a in args]], env=env(**extra), stdout=open(f"{OUT}/{PRE}_{stage}.log", "w"),
+                            stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def wait(stage, procs):
+    for p in procs:
+        if p.wait():
+            say(f"{stage}: a process FAILED, see {OUT}/{PRE}_{stage}*.log")
+            sys.exit(1)
+
+
+def quiet(fn, *a):
+    """A script's report() for its numbers; its text is already in the stage's own log."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        return fn(*a)
+
+
+def stop(state, why):
+    state["stopped"] = why
+    json.dump(state, open(STATE, "w"), indent=1)
+    say("STOPPED:", why)
+    sys.exit(0)
+
+
+def zero():
+    """A7's world model, 10% line and three request policies on road A8, nothing retrained. Tuning seeds: a look."""
+    wait("zero_driver", [start("zero_driver", ["scripts/risk_turn.py", "run", N["zero"], SEED["zero"],
+                                               f"{OUT}/{PRE}_zero_driver.json", 4 if SMOKE else 12])])
+    wait("zero_learner", [start("zero_learner", ["scripts/risk_learner.py", "zero", 4 if SMOKE else 12], LWTA_RUNS="A7R")])
+
+
+def run():
+    state = json.load(open(STATE)) if os.path.exists(STATE) else {"done": []}
+    wm = {"LWTA_WM": f"{WM}/wm_*.pt"}
+
+    def stage(name, fn):
+        if name in state["done"]:
+            return
+        say("start:", name)
+        fn()
+        state["done"].append(name)
+        json.dump(state, open(STATE, "w"), indent=1)
+
+    beside = None if "zero" in state["done"] else start("zero", ["scripts/road_a8.py", "zero"])
+    k = ALL if beside is None else BESIDE
+
+    stage("data", lambda: wait("data", [start("data", ["scripts/collect_turn.py", N["data"], DATA, SEED["data"], k, "cf"])]))
+    stage("world model", lambda: wait("wm", [start(f"wm_{m}", ["scripts/train_wm.py", m, N["epochs"], max(k // 3, 1), DATA, WM])
+                                             for m in range(3)]))
+
+    def gate():
+        import gate_turn_wm as g
+        path = f"{OUT}/{PRE}_gate.json"
+        wait("gate", [start("gate", ["scripts/gate_turn_wm.py", "run", N["gate"], SEED["gate"], path, k], **wm)])
+        state["gate"] = quiet(g.report, path)
+        say(f"gate: ranking AUC, all sampled steps: new model {state['gate']['new']:.3f}, A7's model on this road "
+            f"{state['gate']['a7b']:.3f} (bar: new model at least {AUC})")
+    stage("gate", gate)
+    if not state["gate"]["new"] >= AUC and not SMOKE:
+        stop(state, "the world model missed its gate")
+
+    if beside is not None:
+        wait("zero", [beside])
+        state["done"].append("zero")
+        say("the zero-shot look is done:", f"{OUT}/{PRE}_zero_driver.log, {OUT}/{PRE}_zero_learner.log")
+
+    import risk_turn as rk
+
+    def pick():
+        paths = {ln: f"{OUT}/{PRE}_line_{round(ln * 100):02d}.json" for ln in LINES}
+        wait("line", [start(f"line_{round(ln * 100):02d}", ["scripts/risk_turn.py", "run", N["line"], SEED["line"], paths[ln],
+                                                           max(ALL // len(LINES), 1)], LWTA_LINE=ln, **wm) for ln in LINES])
+        res = {ln: quiet(rk.report, paths[ln]) for ln in LINES}
+        for ln in LINES:
+            say(f"line {ln:.0%}: three bars {'met' if res[ln]['met'] else 'NOT met'}, never asking {res[ln]['never']:+.3f}, "
+                f"asking everyone {res[ln]['asking']:+.3f}")
+        ok = [ln for ln in LINES if res[ln]["met"]] or ([0.10] if SMOKE else [])
+        state["line"] = max(ok, key=lambda ln: res[ln]["asking"]) if ok else None
+    stage("line", pick)
+    if state["line"] is None:
+        stop(state, "no risk line met the driver's three bars on tuning seeds")
+    drv = {**wm, "LWTA_LINE": state["line"]}
+
+    def driver():
+        path = f"{OUT}/risk_{PRE}.json"
+        wait("driver", [start("driver", ["scripts/risk_turn.py", "run", N["driver"], SEED["driver"], path, ALL], **drv)])
+        state["driver"] = quiet(rk.report, path)
+        say(f"driver's test at the {state['line']:.0%} line: three bars {'MET' if state['driver']['met'] else 'NOT met'} "
+            f"({OUT}/{PRE}_driver.log)")
+    stage("driver", driver)
+    if not state["driver"]["met"] and not SMOKE:
+        stop(state, "the driver missed a bar on fresh seeds")
+
+    def room():
+        import room_turn as rt
+        path = f"{OUT}/{'smoke_' if SMOKE else ''}room_a8.json"
+        wait("room", [start("room", ["scripts/room_turn.py", "run", N["room"], SEED["room"], path, ALL], **drv)])
+        state["room"] = quiet(rt.report, path)
+        if SMOKE and not state["room"]["unit"] > 0:
+            state["room"]["unit"] = 0.0067887
+        say(f"room check: bar {'MET' if state['room']['met'] else 'NOT met'}, unit price {state['room']['unit']:.5f} "
+            f"({OUT}/{PRE}_room.log)")
+    stage("room", room)
+    if not (state["room"]["met"] and state["room"]["unit"] > 0) and not SMOKE:
+        stop(state, "no room for a good asker on tuning seeds")
+
+    def learner():
+        wait("learner", [start("learner", ["scripts/risk_learner.py", "run", "chain", ALL], LWTA_UNIT=repr(state["room"]["unit"]),
+                               LWTA_TEST_N=N["test"], **drv)])
+        for tag, title in (("B", "tuning seeds"), ("T", "the real test")):
+            path = f"{OUT}/{'smoke' if SMOKE else 'night'}_{tag}_A8R_verdict.json"
+            if os.path.exists(path):
+                v = json.load(open(path))
+                state[tag] = v["bars"]
+                say(f"request policy, {title}: {'PASS' if v['passed'] else 'NOT passed'}, bars {v['bars']} ({OUT}/{PRE}_learner.log)")
+    stage("request policy", learner)
+    say("done")
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1]
+    if mode == "zero":
+        zero()
+    elif mode == "run":
+        if SMOKE:           # a smoke run starts clean
+            for p in glob.glob(f"{OUT}/smoke_a8*") + glob.glob(f"{OUT}/smoke_*A8R*") + glob.glob("runs/ppo/smoke_A8R*") \
+                    + [f"{OUT}/risk_smoke_a8.json", f"{OUT}/smoke_room_a8.json"]:
+                if os.path.exists(p):
+                    os.remove(p)
+            for d in (DATA, WM):
+                shutil.rmtree(d, ignore_errors=True)
+        run()
+    else:
+        print(open(LOG, encoding="utf-8").read() if os.path.exists(LOG) else "nothing saved yet")
+        if os.path.exists(STATE):
+            print(json.dumps(json.load(open(STATE)), indent=1))

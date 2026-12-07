@@ -7,12 +7,28 @@ costs its header. ``BlindTurnEnv`` itself is not changed.
 
 from __future__ import annotations
 
+import os
+
 from .env import BlindTurnEnv
 
 # Dec 2 (docs/DECISIONS.md): answers on their own random numbers, only the first car in line answers,
 # the truck never randomly misses a car it sees, and every car and the truck connected
 CONNECTED = {"reply_rng": True, "lane_nearest": True, "truck_misses": False,
              "p_oncoming_connected": 1.0, "p_cross_connected": 1.0, "p_truck_connected": 1.0}
+
+
+# Dec 7 (docs/DECISIONS.md): road A8 is scene A7 with these on top. No cross traffic, the parked truck and van
+# held still, and the asking rules told the cross street is empty. Hidden-lane traffic as on A7.
+NO_CROSS = {"densities": {"light": {"oncoming_rate": 0.15, "cross_rate": 0.0, "weight": 1 / 3},
+                          "medium": {"oncoming_rate": 0.30, "cross_rate": 0.0, "weight": 1 / 3},
+                          "heavy": {"oncoming_rate": 0.45, "cross_rate": 0.0, "weight": 1 / 3}},
+            "pin_parked": True, "absent": ("west", "east")}
+ROADS = {"A7": {}, "A8": NO_CROSS}
+
+
+def road() -> dict:
+    """What the road named by LWTA_ROAD changes on scene A7 (nothing if it is not set)."""
+    return ROADS[os.environ.get("LWTA_ROAD", "A7")]
 
 
 class TurnEnv(BlindTurnEnv):

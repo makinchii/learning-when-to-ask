@@ -84,6 +84,12 @@ state, the next steps, the seeds used and the commands.
   +0.08 / +0.05 / -0.01 over never asking, no better than the Dec 6 runs. A third try in another
   session (`scripts/voi_turn.py`, uncommitted) lands in the same place. Seeds 48,000,000+ unused.
   Hindsight is in the three teaching entries of `docs/DECISIONS.md`.
+- **Road A8 (started Dec 7, about 10:30, on An's request; unattended):** scene A7 with no cross
+  traffic and the parked truck and van held still (`NO_CROSS` in `lwta/turn.py`, `LWTA_ROAD=A8`).
+  The whole chain A7 went through, same bars, written in the newest entry of `docs/DECISIONS.md`
+  before the run: `python scripts/road_a8.py run` (stops at the first bar missed; picks up where
+  it stopped), progress with `python scripts/road_a8.py report`. Seeds 60 to 63,000,000+ and
+  tuning 7,910,000 to 7,912,999. Not in any deliverable. Results go in that entry's Hindsight.
 - **Slides:** `docs/talk/slides.html` (on disk only), PDF at `out/submit/slides.pdf`; paper draft
   `out/submit/paper.tex` (never compiled; An compiles in Overleaf).
 
