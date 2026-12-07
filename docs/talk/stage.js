@@ -4,7 +4,7 @@
 const COPY = {
   never:    ["No questions", "Waits until it can see for itself"],
   everyone: ["Asks everyone", "Every neighbour, again and again"],
-  cheat:    ["One well-timed question", "Best possible: this rule peeks at the future"],
+  cheat:    ["One well-timed question", "The ceiling: this rule peeks at the future"],
   learner:  ["Learned policy", "Trained to decide what to ask, and when"],
 };
 const EP = window.EPISODES, D = window.DEMO, HZ = 5, FOCUS = { x0: -23, x1: 23, y0: -41, y1: 19.5 };
@@ -94,7 +94,6 @@ function draw(p, f) {
   }
   g.save(); g.clip(roads); g.imageSmoothingEnabled = true; g.filter = `blur(${Math.max(1, s * .5)}px)`;
   g.drawImage(fogImage(p, A.fog), GX[0], GY[0], GX[1] - GX[0], GY[1] - GY[0]); g.restore();
-  if (A.risk !== null) label(g, "can’t see", -4, -34.5, px, C.ink, "rgba(242,244,245,.9)", s);
   if (truck) label(g, "truck", truck[0] - 9.5, truck[1], px, C.ink, null, s);
 
   /* the ego, its questions and the answers */
@@ -108,6 +107,7 @@ function draw(p, f) {
     g.lineWidth = .45; g.beginPath(); g.arc(tx, ty, 1.5 + age * 4, 0, 7); g.stroke();
     label(g, "?", tx + 3.4, ty - 3.4, px * 1.1, C.white, C.you, s); g.globalAlpha = 1;       /* beside the car asked, not on it */
   }
+  if (A.risk !== null) label(g, "can’t see", -4, -34.5, px, C.ink, "rgba(242,244,245,.94)", s);
   const where = { truck: truck, west: [left + 7, 6], east: [right - 7, -6] };
   for (const [slot, m] of Object.entries(A.said)) {
     if (!m || m[1] > 9) continue;
@@ -119,7 +119,7 @@ function draw(p, f) {
     g.globalAlpha = 1;
   }
   vehicle(g, ex, ey, turn(A.ego[2], B.ego[2], t), 5, 2, C.you, C.white);
-  label(g, "you", ex + 5.4, ey, px, C.you, null, s);
+  label(g, "you", ex - 5.6, ey, px * 1.1, C.you, null, s);
 
   /* the numbers under the road */
   const done = f >= last;

@@ -31,8 +31,8 @@ $("asks").innerHTML = `<table>
 
 /* ---------- score against price: straight lines for the rules, dots for the learned policy ---------- */
 const NAMES = { never: "Never asks", bold: "Never asks", everyone: "Asks everyone", truck_lane: "Asks the truck and the first car",
-                truck_then_lane: "Truck, then the first car", cheat: "Best possible timing" };
-const SHORT = { never: "never asks", bold: "never asks", everyone: "everyone", truck_lane: "truck + first car", truck_then_lane: "truck, then first car", cheat: "best possible" };
+                truck_then_lane: "Truck, then the first car", cheat: "Peeks at the future (the ceiling)" };
+const SHORT = { never: "never asks", bold: "never asks", everyone: "everyone", truck_lane: "truck + first car", truck_then_lane: "truck, then first car", cheat: "peeks at the future" };
 let charts = 0;
 function chart(host, o) {         /* o: unit, rules {key: {score, bits}}, never, simple, points [{u, score, q}], about */
   const W = 880, H = 400, m = { l: 58, r: 132, t: 16, b: 58 }, U = 10, id = "clip" + charts++;
@@ -99,26 +99,26 @@ function entry(e) {
   const simple = e.rules.truck_then_lane && e.prices.some(p => /then/.test(p.best_rule)) ? "truck_then_lane" : "truck_lane";
   const rows = e.prices.map(p => {
     const ceiling = p.cheat;                    /* the peeking rule's lead over the best simple rule */
-    return `<tr><td>${Math.round(p.price / e.unit)}×</td><td class="r">${signed(p.learner)}</td><td class="r">${pm(p.never)}</td><td class="r">${pm(p.random)}</td>
-      <td class="r">${pm(p.best)}</td><td>${RULE[p.best_rule] || p.best_rule}</td><td class="r">${ceiling > 0 ? pct(Math.max(0, p.best[0]) / ceiling) : ""}</td><td class="r">${p.q.toFixed(1)}</td></tr>`; }).join("");
+    return `<tr><td>${Math.round(p.price / e.unit)}×</td><td class="r">${signed(p.learner)}</td><td class="r">${p.q.toFixed(1)}</td><td class="r">${pm(p.never)}</td><td class="r">${pm(p.random)}</td>
+      <td class="r">${pm(p.best)}</td><td class="r">${ceiling > 0 ? pct(Math.max(0, p.best[0]) / ceiling) : ""}</td><td>${RULE[p.best_rule] || p.best_rule}</td></tr>`; }).join("");
   const who = Object.entries(e.share).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
     `<tr><td class="name">${WHO[k][0].toUpperCase() + WHO[k].slice(1)}</td><td>${meter(v, 1, false, pct(v))}</td></tr>`).join("");
   const top1 = Object.entries(e.share).sort((a, b) => b[1] - a[1])[0];
   const box = document.createElement("div");
   box.innerHTML = `<figure>
       <h3>With the ${e.driver}: ${e.n.toLocaleString("en-US")} ${e.fresh ? "fresh" : "tuning"} episodes, ${e.runs} training runs</h3>
-      <table><thead><tr><th>Price</th><th class="r">Score</th><th class="r">Over never<br>asking</th><th class="r">Over random<br>asking</th><th class="r">Over the best<br>simple rule</th><th>That rule</th>
-        <th class="r">Share of<br>the gap</th><th class="r">Questions<br>an episode</th></tr></thead><tbody>${rows}</tbody></table>
-      <figcaption>Seeds ${e.seeds}. Score is the mean of the ${e.runs} runs; differences are on the same episodes, &plusmn; a 95% interval. ${e.never === "bold" ? "Never asking is the better of the two hand-written drivers with no questions, the bold one. " : ""}Random asking asks as often as the learned policy does. Share of the gap: how far the policy gets from the best simple rule towards the rule that peeks at the future.</figcaption>
+      <table class="spread"><thead><tr><th>Price</th><th class="r">Score</th><th class="r">Questions<br>an episode</th><th class="r">Over never<br>asking</th><th class="r">Over random<br>asking</th><th class="r">Over the best<br>simple rule</th>
+        <th class="r">Share of<br>the gap</th><th>Best simple rule<br>at that price</th></tr></thead><tbody>${rows}</tbody></table>
+      <figcaption>Seeds ${e.seeds}. Score is the mean of the ${e.runs} runs; differences are on the same episodes, &plusmn; a 95% interval. ${e.never === "bold" ? "Never asking means the bold hand-written driver with no questions: it scores better than the careful one, so it is the harder one to beat. " : ""}Random asking asks as often as the learned policy does. Share of the gap: how far the policy gets from the best simple rule towards the rule that peeks at the future.</figcaption>
       <ul class="checks" aria-label="Checks written before the run">
-        <li>${tick(e.bars[0])} Crashes per crossing attempt not above never asking’s by more than the margin of error: ${pct1(e.crash_l)} against ${pct1(e.crash_n)}.</li>
+        <li>${tick(e.bars[0])} Crashes per crossing attempt: ${pct1(e.crash_l)}, against ${pct1(e.crash_n)} for the same driver never asking. The check allows a difference inside the margin of error.</li>
         <li>${tick(e.bars[1])} Beats never asking and random asking at 2 of 3 prices: ${n2} of 3.</li>
         <li>${tick(e.bars[2])} Beats the best simple rule at 2 of 3 prices: ${n3} of 3.</li>
       </ul>
     </figure>
-    <figure><h3>The same result against price</h3><div class="chart"></div>${e.unit !== R.room.unit ? `<figcaption>Answers are worth more to this driver, so its prices are higher: 1× here is ${(e.unit / R.room.unit).toFixed(1)} times the 1× of the chart in the section above.</figcaption>` : ""}</figure>
+    <figure><h3>The same result against price</h3><div class="chart"></div>${e.unit !== R.room.unit ? `<figcaption>Answers are worth more to the ${e.driver}, so it was tested at higher prices: a question at 1× here costs ${(e.unit / R.room.unit).toFixed(1)} times what it costs at 1× in the chart in the section above.</figcaption>` : ""}</figure>
     <div class="split" style="margin-top:48px"><div style="--track:150px"><h3>Whom it asks</h3><table><tbody>${who}</tbody></table></div>
-      <p style="margin-top:2.2em">Most of its questions go to ${WHO[top1[0]]}: ${num(pct(top1[1]))} of them. It asks ${num(e.prices[e.prices.length - 1].q.toFixed(1))} to ${num(e.prices[0].q.toFixed(1))} times an episode, fewer as the price goes up, where asking everyone takes about ${num(Math.round(e.rules.everyone.questions))}.</p></div>`;
+      <p style="margin-top:2.2em">Most of its questions go to ${WHO[top1[0]]}: ${num(pct(top1[1]))} of them. It asks ${num(e.prices[e.prices.length - 1].q.toFixed(1))} to ${num(e.prices[0].q.toFixed(1))} times an episode, fewer as the price goes up, where asking everyone takes about ${num(Math.round(e.rules.everyone.questions))} with this driver.</p></div>`;
   chart(box.querySelector(".chart"), { unit: e.unit, rules: e.rules, never: e.never, simple, about: e.unit !== R.room.unit,
                                        points: e.prices.map(p => ({ u: Math.round(p.price / e.unit), score: p.learner, q: p.q })) });
   return box;
@@ -133,22 +133,23 @@ const status = final && final.passed ? `Trained against the world-model driver a
   : tune ? `Trained against the world-model driver, it has met ${met(tune)} of its 3 checks on tuning episodes${tune.passed ? "; its one final test on fresh episodes is not in yet" : ""}. Those numbers are shown second. The result shown first is the earlier one, with the hand-written careful driver, which passed its final test.`
   : `The version trained against the world-model driver is not on this page yet. The result below is the same method with the hand-written careful driver, which passed its final test.`;
 $("learned-body").innerHTML = `<p class="lede">With the ${top.driver}, at the lowest price tested, the learned policy scores ${num(pm(p0.never))} over never asking and ${num(pm(p0.random))} over random asking at the same rate, with ${num(p0.q.toFixed(1))} questions an episode.</p>
-  <p>${status}</p>`;
+  <p class="status"><b>Where this stands</b>${status}</p>`;
 for (const e of show) $("learned-body").append(entry(e));
 
 /* ---------- what holds, and what doesn't ---------- */
+const won = k => top.prices.filter(p => p[k][0] - p[k][1] > 0).length;
 const share = top.prices.map(p => Math.max(0, p.best[0]) / p.cheat).slice(0, 2);
 $("holds").innerHTML = [
   `A driver that reads its risk from a learned world model beats both hand-written drivers when nobody asks (${num(pm(R.driver.over_bold))} over the better one, fresh episodes).`,
   `Answers are worth ${num(pm(R.driver.from_asking))} to that driver when they are free, and cut its crashes from ${num(pct1(D["risk/none"].crash))} to ${num(pct1(D["risk/ask"].crash))}.`,
-  `A learned request policy beats never asking and beats random asking at the same rate, at ${top.prices.filter(p => p.ok2).length} of 3 prices, on fresh episodes with the ${top.driver}.`,
+  `On fresh episodes with the ${top.driver}, a learned request policy beats random asking at the same rate at ${won("random")} of 3 prices and never asking at ${won("never")} of 3.`,
 ].map(t => `<li>${t}</li>`).join("");
 $("caveats").innerHTML = [
   `One road, and one that was adjusted until missing information mattered.`,
   `Only go-or-wait is model-based. The approach to the line is hand-written.`,
   `When both ask everyone, the careful hand-written driver still scores ${num(Math.abs(R.driver.behind_hand[0]).toFixed(2))} higher than the world-model driver.`,
   `The learned policy gets ${num(pct(share[1]))} to ${num(pct(share[0]))} of the way from the best simple rule to the peeking rule at the two lower prices, and almost none of it at the highest.`,
-  top.id === "hand_test" ? `In the test with the hand-written driver, the crash check was reworded after a tuning run (crashes per attempt, not per episode) and before the final test.` : "",
+  top.id === "hand_test" ? `In the test with the hand-written driver, I changed the crash check from crashes per episode to crashes per crossing attempt after a tuning run, before the final test.` : "",
   final && final.passed ? "" : `The driver and the request policy have each passed with fresh episodes, but not yet together.`,
 ].filter(Boolean).map(t => `<li>${t}</li>`).join("");
 })();

@@ -24,6 +24,14 @@ Newest first.
   an illustration, not a result. Its third pane is the rule that peeks at the future, labelled so,
   until a learned policy's pane is recorded. About 600 lines of page code. The GIF path stays in
   `scripts/demo_turn.py` behind a flag, unused.
+- **Checked:** two review rounds by helper agents on a cheaper model (a first-time reader, a
+  fact-checker against the saved runs, a design critic from screenshots), each claim checked by
+  hand before acting. The fact-checker and the reader both caught a real error: the "share of the
+  gap" column divided by the wrong total (37 / 32 / 6% shown, 59 / 46 / 6% right; the verdict
+  file's `cheat` is already the peeking rule's lead over the best simple rule). Also fixed from
+  the reviews: the two charts use different price units and now say so; the crash check compares
+  with the same driver never asking while the score columns compare with the bold one, now said;
+  the replay says it is a picked episode; the peeking rule is no longer called "best possible".
 - **Hindsight:** (fill in after the talk)
 
 ## 2026-12-06: Request learner against the risk-line driver on blind turn A7, and its pass/fail (bars written before training)

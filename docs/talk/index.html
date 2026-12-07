@@ -101,7 +101,7 @@
       <div>
         <h2>The driver on its own</h2>
         <p class="lede">With nobody asking anything, the world-model driver gets across as often as a driver that just goes, with <span class="n" data-v="x.fewer" data-f="n0"></span> times fewer crashes.</p>
-        <p>That is <span class="n" data-v="driver.rows.risk/none.across" data-f="pct"></span> of episodes across against <span class="n" data-v="driver.rows.hand/bold.across" data-f="pct"></span>, and <span class="n" data-v="driver.rows.risk/none.crash" data-f="pct1"></span> crashes against <span class="n" data-v="driver.rows.hand/bold.crash" data-f="pct1"></span>. The careful hand-written driver almost never crashes, but it waits for a view it rarely gets and runs out of time in <span class="n" data-v="driver.rows.hand/never.timeout" data-f="pct"></span> of episodes. The world-model driver runs out of time in <span class="n" data-v="driver.rows.risk/none.timeout" data-f="pct"></span>: while the risk reads 10% or more, it waits.</p>
+        <p>It gets across in <span class="n" data-v="driver.rows.risk/none.across" data-f="pct"></span> of episodes, against <span class="n" data-v="driver.rows.hand/bold.across" data-f="pct"></span> for the bold driver. It crashes in <span class="n" data-v="driver.rows.risk/none.crash" data-f="pct1"></span>, against <span class="n" data-v="driver.rows.hand/bold.crash" data-f="pct1"></span>. The careful hand-written driver almost never crashes, but it waits for a view it rarely gets and runs out of time in <span class="n" data-v="driver.rows.hand/never.timeout" data-f="pct"></span> of episodes. The world-model driver runs out of time in <span class="n" data-v="driver.rows.risk/none.timeout" data-f="pct"></span>: while the risk reads 10% or more, it waits.</p>
         <p>On score, the world-model driver beats the better of the two by <span class="n" data-v="driver.over_bold" data-f="pm"></span>.</p>
       </div>
       <figure style="margin-top:14px">
@@ -128,10 +128,10 @@
     <figure>
       <h3>Score as questions get more expensive</h3>
       <div id="room-chart" class="chart"></div>
-      <figcaption>Hand-written asking rules with the world-model driver, <span data-v="room.n" data-f="int"></span> episodes (seeds <span data-v="room.seeds" data-f="raw"></span>). These are tuning episodes, used to choose the prices, so this chart is a guide and not a final result. &ldquo;Best possible timing&rdquo; copies the episode to peek at the future. No real car can do that; it marks the ceiling.</figcaption>
+      <figcaption>Hand-written asking rules with the world-model driver, <span data-v="room.n" data-f="int"></span> episodes (seeds <span data-v="room.seeds" data-f="raw"></span>). These are tuning episodes, used to choose the prices, so this chart is a guide and not a final result. These are different episodes from the table above, so the free scores differ a little. The rule that peeks at the future copies the episode and tries its questions out first. No real car can do that; it marks the ceiling.</figcaption>
     </figure>
     <div class="pair">
-      <p>One well-timed question is worth <span class="n" data-v="room.cheat_over_never.0" data-f="s2"></span> over never asking. Asking everyone, about <span class="n" data-v="room.rules.everyone.questions" data-f="n0"></span> questions an episode, is worth <span class="n" data-v="x.everyone_gain" data-f="s2"></span>. A random question at a similar low rate is worth <span class="n" data-v="x.random_gain" data-f="s2"></span>.</p>
+      <p>One well-timed question is worth <span class="n" data-v="room.cheat_over_never.0" data-f="s2"></span> over never asking. Asking everyone is worth <span class="n" data-v="x.everyone_gain" data-f="s2"></span>. A random question at a similar low rate is worth <span class="n" data-v="x.random_gain" data-f="s2"></span>.</p>
       <p>So how many questions matters less than which one, and when. And as the price rises, asking everyone sinks fast while the well-timed asker barely notices. That gap is what a learned policy can go after.</p>
     </div>
   </section>
