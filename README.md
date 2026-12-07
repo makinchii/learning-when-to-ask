@@ -5,17 +5,161 @@ every question costs something?
 
 There are two learned parts:
 
-- **A driver that plans with a world model.** It learns from logged driving how the traffic
-  around it moves, imagines a few plans in that model, and takes the best one. Whatever it is
-  told goes into the model.
-- **A request policy** trained with reinforcement learning. Every half second it decides whom
-  to ask, or nobody.
+- **A driver that uses a learned world model** of the traffic around it. Whatever it is told
+  goes into the model.
+- **A request policy** trained with reinforcement learning (PPO). While the driver is waiting it
+  decides whom to ask, or nobody.
 
 Replies are truthful and don't change how the asked car drives. The policy is compared with
 never asking, asking everyone (full communication), random asking and simple fixed rules, at
 several prices per question.
 
-## The scenario: leaving a blocked lane
+Two roads are reported, both built on [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv)
+1.12.1:
+
+- **The blind left turn** (first below) is the road presented in class. Its model-based driver
+  passed its test, and so did a request policy trained with a hand-written driver. Trained
+  together they have not passed yet.
+- **The blocked lane** (second) is the road where both learned parts passed together.
+
+**Where the four things the assignment asks for are:**
+
+| | Blind left turn | Blocked lane |
+|---|---|---|
+| Environment code | `lwta/turn.py` on `lwta/env.py`, `lwta/road.py` | `lwta/scout_closing.py` |
+| Agent code | driver `lwta/planner.py` (`RiskLineDriver`), world model `lwta/world_model.py`, request policy `lwta/ppo.py` | `lwta/scout_closing_wm.py`, `lwta/scout_closing_plan.py`, `lwta/scout_closing_learn.py` |
+| Trained models | `runs/wm_a7b/`, `runs/wm/`, `runs/ppo/` | `runs/scout_closing/`, `runs/scout_learn/` |
+| Raw data | `runs/turn/` | `runs/scout_closing/`, `runs/scout_learn/` |
+
+File by file: [Trained models and raw data](#trained-models-and-raw-data). Every decision, each
+pass/fail written before its run, and every failed attempt: [`docs/DECISIONS.md`](docs/DECISIONS.md),
+newest first.
+
+## The blind left turn
+
+```
+                north: the hidden lane, cars coming toward us at 12-15 m/s
+                       a TRUCK waiting to turn, and a parked van, block our view of it
+                              |
+   west: our way out  --------+--------  east
+                              |           cross street, traffic both ways
+                south: us, turning left across the hidden lane
+```
+
+- Our car comes from the south and turns left across a lane it cannot see: a truck waiting to
+  turn, and a parked van behind it, block the view for the whole episode.
+- It can ask one neighbor per step (five steps a second): the truck, the first car in the
+  hidden lane, the car it already sees, or the cross street on either side. The answer is truthful
+  and arrives 0.6 to 1.4 s later. The truck sees about 60 m up the lane.
+- A message is charged by its size: the price times its bits / 100. A question to the truck and
+  its answer are 164 bits.
+- **Score:** +1 for getting across, -5 for a crash, -1 for running out of time (30 s), -0.01 per
+  step, minus what the questions cost.
+- **This is scene "A7"**, a harder version of the first blind turn: 1.5 times the traffic in the
+  hidden lane, the view never clears, and drivers don't change their mind about letting us in.
+  The assignment says to adjust the scenario until missing information makes a measurable gap;
+  on the first version an answer was worth too little for a learner to find
+  (`docs/RESULTS_turn_night.md`, stage A).
+
+**HighwayEnv's part and ours.** HighwayEnv provides the road network, the lanes and `IDMVehicle`
+for every other car. Ours: what the car can see around the truck, the questions, the answers and
+their delay, the prices and the score. Code: `lwta/turn.py` (`TurnEnv`) on `lwta/env.py`
+(`BlindTurnEnv`), the road in `lwta/road.py`, the scene's settings in `scene_config()` in
+`scripts/collect_turn.py`.
+
+### The agent
+
+**World model** (`lwta/world_model.py`, trained by `scripts/train_wm.py`). A recurrent network
+that learns from 4,000 logged episodes to predict what the car sees next, and how likely a crash
+is if it goes now. Three copies are trained (`runs/wm_a7b/wm_0.pt`, `wm_1.pt`, `wm_2.pt`).
+
+**The driver** (`RiskLineDriver` in `lwta/planner.py`). At the line it imagines going now, 8 s
+ahead, in each of the three copies, and goes when the most worried copy puts the crash risk
+under 10%. Otherwise it waits. Any answer it has received is part of what the model sees.
+Only go-or-wait is the model's: the approach to the line (drive to 8 m before it, creep to 1 m
+before it, stop) is hand-written.
+
+**The request policy** (`lwta/ppo.py`, trained by `scripts/train_ppo.py`).
+
+- **When:** every step while the driver is waiting (it has not gone, and would not go now).
+- **Choices:** nobody, or one of the five neighbors above.
+- **What it sees:** the world model's state (128 numbers), what the car sees and has been told
+  (38 numbers), and the price.
+- **Reward:** the episode's score minus the same driver's score with no questions on the same
+  road, so asking nothing is worth exactly 0.
+- **Training:** PPO, three runs (seeds 0, 1, 2), 300 updates each, the price drawn per episode.
+
+### Results
+
+Every test ran once on seeds nothing else used, with its pass/fail written and committed before
+the run. ± is the 95% interval of the difference, measured episode by episode. 1,000 episodes
+each.
+
+**1. The driver on its own** (nobody asks; seeds 46,000,000+):
+
+| Driver | Score | Gets across | Crashes | Out of time |
+|---|---|---|---|---|
+| Hand-written, bold (just goes) | -0.71 | 78% | 21.3% | 1% |
+| Hand-written, careful (waits until it can see) | -1.07 | 56% | 0.8% | 43% |
+| **World-model driver** | **-0.41** | 79% | 3.1% | 18% |
+
+- **PASS.** It gets across as often as the bold driver with a seventh of the crashes, and beats
+  the better hand-written driver by +0.30 ± 0.17.
+- Free answers are worth +0.31 ± 0.08 to it (score -0.10 when it asks everyone) and cut its
+  crashes to 0.4%. That takes about 27 questions an episode.
+
+**2. Is there something for a request policy to learn?** (asking free, tuning seeds
+7,906,000+, used to set the prices, so not a test):
+
+| Asking rule | Questions an episode | Over never asking |
+|---|---|---|
+| Ask everyone | 28.2 | +0.27 |
+| Ask the truck and the hidden lane | 9.9 | +0.18 |
+| Random, under one question | 0.8 | +0.03 |
+| Rule that peeks at the future: asks only when the answer lets the car go safely | 0.7 | +0.44 ± 0.06 |
+
+Which question, and when, is worth more than how many. Asking everyone stops paying at a price
+of 0.0068; the prices tested are 2, 4 and 8 times that. The peeking rule is a ceiling, not
+something a real car could do.
+
+**3. The request policy with the hand-written careful driver** (seeds 740,000+, prices set for
+that driver):
+
+| Learner minus... | price 0.065 | 0.13 | 0.26 |
+|---|---|---|---|
+| Never asking | +0.53 ± 0.14 | +0.32 ± 0.14 | +0.03 ± 0.14 |
+| Random asking at the learner's own rate | +0.76 ± 0.08 | +0.82 ± 0.08 | +0.90 ± 0.09 |
+| Best simple rule at that price | +0.37 ± 0.06 | +0.32 ± 0.14 | +0.03 ± 0.14 |
+
+- **PASS.** No more crashes than never asking (2.1% against 1.8% per crossing). It asks 2.4, 1.8
+  and 1.5 questions an episode, 70% of them to the truck.
+
+**4. The request policy with the world-model driver** (seeds 47,000,000+):
+
+| Learner minus... | price 0.0136 | 0.0272 | 0.0543 |
+|---|---|---|---|
+| Never asking | +0.09 ± 0.07 | +0.05 ± 0.07 | 0.00 |
+| Random asking at the learner's own rate | +0.19 ± 0.07 | +0.16 ± 0.07 | 0.00 |
+| Questions an episode | 6.4 | 3.0 | 0.0 |
+
+- **Not passed** (1 of 3 checks; it passed all 3 on tuning seeds first). No more crashes than
+  never asking, and it beats random asking, but it beats never asking clearly at one price where
+  the check needed two.
+- Why: it learned how much to ask, not when. Measured afterwards, its questions land on a
+  moment where an answer would let the car go about as often as chance would put them there
+  (`python scripts/teach_turn.py report`).
+
+**Weak spots:**
+- One road, adjusted until missing information mattered.
+- Only go-or-wait is model-based; the approach to the line is hand-written.
+- When both ask everyone, the careful hand-written driver scores 0.21 higher than the
+  world-model driver.
+- A planner that scores whole wait-then-go plans in the world model was tried as the driver and
+  failed (it crept into the road). `docs/DECISIONS.md`, Dec 5 and 6.
+
+## The blocked lane
+
+The road where both learned parts passed together (test of Dec 1).
 
 ```
 side lane    . . . . . . . . . . . .      some line cars turn off into here
@@ -46,7 +190,7 @@ prices and the score. Code: `lwta/scout_closing.py` (`ClosingLane`).
 The blocked lane's files start with `scout_closing` because it began as a scouted candidate.
 Docstrings in them that say "scout only" are out of date.
 
-## The agent
+### The agent
 
 **World model** (`lwta/scout_closing_wm.py`). Two small networks learned from logged driving:
 
@@ -82,7 +226,7 @@ car stops it from moving over into a space that isn't open.
   episode. DQN was trained the same way and lost the pick on tuning seeds. It averaged +0.052
   over the best simple rule against PPO's +0.077, so only PPO was tested.
 
-## Results
+### Results
 
 The test ran once, on 1,000 seeds nothing else used (7,670,000-7,670,999). Its pass/fail was
 written and committed before training. The learner's score on an episode is the mean of its
@@ -111,10 +255,7 @@ three runs. ± is the 95% interval of the paired difference.
 - The stakes are small. Being told every plan for free is worth +0.33 an episode, and a fixed
   rule gets a good share of what asking gives.
 
-Every decision, every pass/fail written before its run, and every failed attempt are in
-[`docs/DECISIONS.md`](docs/DECISIONS.md), newest first.
-
-## Second scenario: the busy right-turn lane
+## A third road: the busy right-turn lane
 
 This one comes from my commute.
 
@@ -158,6 +299,9 @@ The models and results are in the repo, at the paths the code reads:
 
 | What | Where |
 |---|---|
+| Blind turn: world models | `runs/wm_a7b/wm_0.pt`, `wm_1.pt`, `wm_2.pt` (the driver's, and read by the request policy trained with it); `runs/wm/wm_*.pt` (read by the request policy trained with the hand-written driver) |
+| Blind turn: request policies | with the hand-written driver `runs/ppo/night_A7_T2_s0.pt`, `_s1`, `_s2`; with the world-model driver `runs/ppo/night_A7R_T2_s0.pt`, `_s1`, `_s2`; training logs `*_log.json` |
+| Blind turn: every test episode | driver `runs/turn/risk_a7_worst.json`; asking rules `runs/turn/room_a7.json`; request policy with the hand-written driver `runs/turn/night_T_A7_T2.json`, `night_T_A7_rules.json`; with the world-model driver `runs/turn/night_T_A7R_T2.json`, `night_T_A7R_rules.json`, `night_T_A7R_verdict.json` (tuning: `night_B_A7R_*`); world-model check `runs/turn/gate_a7b_wm.json`; scene settings `runs/turn/night_plan.json` |
 | Blocked lane: world model | `runs/scout_closing/wm_r3.npz` |
 | Blocked lane: request policies | `runs/scout_learn/ppo_s0.npz`, `ppo_s1.npz`, `ppo_s2.npz`; `dqn_s0.npz` (lost the pick); training logs `*_log.json`, `*.txt` |
 | Blocked lane: every test episode | road check `runs/scout_closing/read_7630000_2000_n_cars24.json`, `ask_hand_7630000_2000_road24.json`; planner test `wm_eval_road24_r3_7650000_1000.jsonl`; final test `runs/scout_closing/ask_wm_7670000_1000_test.json` (rules) and `runs/scout_learn/eval_ppo_s0+ppo_s1+ppo_s2_7670000_1000.json` (learner); printed tables `runs/scout_learn/test.txt`, `test_rules.txt` |
@@ -178,6 +322,27 @@ Python 3.13. Commands are for bash. In PowerShell, set the variables first, for 
 
 ```bash
 pip install -r requirements.txt
+```
+
+**Blind turn: print each results table from the saved episodes** (seconds each):
+
+```bash
+python scripts/risk_turn.py report runs/turn/risk_a7_worst.json     # 1. the driver
+python scripts/room_turn.py report runs/turn/room_a7.json           # 2. the asking rules
+python scripts/risk_learner.py report                               # 4. request policy with the world-model driver
+```
+
+Table 3 is the last table of `docs/RESULTS_turn_night.md`, written by `scripts/night.py`.
+
+**Blind turn, from scratch, in order.** Times are from the real runs on a 16-core desktop.
+
+```bash
+python scripts/collect_turn.py 4000 runs/turn_a7_data_cf 40000000 16 cf   # driving data for the world model (8 min, 33 MB)
+python scripts/train_wm.py 0 20 5 runs/turn_a7_data_cf runs/wm_a7b        # one model copy (70 min for all three; also 1, 2)
+python scripts/gate_turn_wm.py report runs/turn/gate_a7b_wm.json          # can the model tell a safe go from an unsafe one?
+python scripts/risk_turn.py run 1000 <unused seed> <out.json> 12          # the driver's test (10 to 25 min)
+python scripts/room_turn.py run 1000 <seed> <out.json> 12                 # the asking rules, same episodes for each
+python scripts/risk_learner.py run chain                                  # train three request policies, tuning score, then the test (about 12 h)
 ```
 
 **Check the shipped models without retraining** (about 1 minute). This reruns the blocked-lane
@@ -235,6 +400,11 @@ up, and training roads 20,000,000 and up.
 ## Layout
 
 ```
+lwta/env.py, turn.py, road.py blind left turn on HighwayEnv (scene A7's settings: scripts/collect_turn.py)
+lwta/world_model.py           blind turn: the learned world model
+lwta/planner.py               blind turn: the world-model driver (RiskLineDriver) and the loop the request policy runs in
+lwta/ppo.py                   blind turn: the request policy
+lwta/turn_policies.py         blind turn: hand-written asking rules, including the one that peeks at the future
 lwta/scout_closing.py         blocked lane on HighwayEnv, hand-written drivers and asking rules
 lwta/scout_closing_plan.py    the planner: imagine each plan, take the best
 lwta/scout_closing_wm.py      the learned world model, and the planner running inside it
@@ -247,6 +417,6 @@ scripts/                      every experiment (commands above)
 docs/DECISIONS.md             every decision, each pass/fail written before its run, failed attempts
 ```
 
-Earlier scenarios are still in the repo and in the decision log, but none is reported: a blind
-left turn (`lwta/env.py`), a city corner and an exit lane. `docs/RESULTS*.md` and the figures in
-`docs/` describe those and are out of date.
+Earlier scenarios are still in the repo and in the decision log, but none is reported: a city
+corner and an exit lane. Apart from `docs/RESULTS_turn_night.md`, the `docs/RESULTS*.md` files and
+the figures in `docs/` describe earlier versions and are out of date.
