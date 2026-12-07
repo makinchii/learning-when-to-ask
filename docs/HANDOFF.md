@@ -10,7 +10,7 @@
 - **Every deliverable leads with that result:** `README.md`; `out/submit/paper.tex` (never
   compiled, An compiles in Overleaf); the talk page `docs/talk/index.html`; the 12 slides
   `docs/talk/slides.html` and `out/submit/slides.pdf`; the phone pitch script
-  `docs/talk/pitch.html` (private artifact on claude.ai, graduate tone, about 860 spoken words).
+  `docs/talk/pitch.html` (private artifact on claude.ai, graduate tone, about 620 spoken words, 4:45 at 150 words a minute).
   After a change to the saved runs: `python scripts/talk_data.py`, then rebuild the PDF (below).
 - **Not reported any more:** the blocked lane (An, Dec 7). The taught policy and the
   value-of-a-question try did not pass tuning and were never tested.
