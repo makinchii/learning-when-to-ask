@@ -2,6 +2,27 @@
 
 Newest first.
 
+## 2026-12-07: The slides are their own deck, not pictures of the talk page
+- **Context:** the first slides PDF was the talk page cut into 17 screenshots. An's verdict:
+  extremely dense, formatting inconsistent. The page is written to be scrolled and read; a slide
+  is looked at for a few seconds from a metre away.
+- **Options:** (a) keep cropping the page and tune the crops; (b) a separate deck that reads the
+  same results file, one finding to a slide; (c) build the deck in PowerPoint or Google Slides by
+  hand.
+- **Choice:** (b). `docs/talk/slides.html` (11 slides): a headline that states the finding, one
+  figure, a source line, the same frame on every slide. The chart and number code moved to
+  `charts.js`, shared with the page, so the two cannot disagree. Printed to PDF by headless Edge.
+  The page itself went down to four text sizes, five-column result tables (the other columns
+  sit behind a toggle) and shorter captions.
+- **Why:** crops inherit the page's density whatever the cut points are, which is what An saw.
+  A hand-built deck would have numbers typed by hand, against the rule that every number on the
+  page comes from a saved run. Checked by rendering all 11 slides and the PDF's own pages: no
+  slide overflows its frame, the PDF has 11 pages at 16:9.
+- **Cost:** a second layout to keep in step with the page; slide headlines are new wording, a
+  draft for An like the rest. The deck drops detail the page keeps (the three checks one by one,
+  the best simple rule's line on the charts, two of the six limits).
+- **Hindsight:** to fill in after the talk.
+
 ## 2026-12-07: What goes in the repo, and the three things owed (README, paper, slides PDF)
 - **Context:** the professor's email (Dec 6) sets a booth with a laptop and a 5-minute pitch. An
   pasted the deliverables again: a README that identifies environment code, agent code, trained

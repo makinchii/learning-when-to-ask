@@ -97,6 +97,12 @@ An to rewrite.**
 - `stage.js` draws the replay, `paper.js` the tables and charts, `talk.css` the look. Keys on the
   top screen: Space pause, R restart, S speed. `?t=12` opens it paused at 12 s.
 - `.claude/launch.json` (not in git) serves the folder for the app's preview pane.
+- **Slides** (Dec 7, replaces the screenshots of the page): `docs/talk/slides.html`, 11 slides
+  from the same `results.js` (`slides.js`, `slides.css`; `charts.js` holds the chart and number
+  code both pages share; `turn.png` is the road picture on slide 2). Arrow keys move a slide at a
+  time. The PDF for Canvas is `out/submit/slides.pdf`; to rebuild it, serve the folder and run
+  `node docs/talk/print.mjs deck "http://localhost:8765/slides.html?t=40" out/deck out/submit/slides.pdf`
+  (it also saves a picture of every slide to check), or open the page in Edge and print to PDF.
 
 Open questions for An: whether the hand-written approach to the line is acceptable as
 "model-based" to the professor; whether to confirm the driver once more on fresh seeds.
