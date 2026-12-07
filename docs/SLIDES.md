@@ -38,7 +38,8 @@ questions. Every number is from a saved run named at the end.
   same budget, fresh episodes), and say the two parts trained together is still running. That
   row is on different prices and a different driver from the three above it, so put it under a
   line and label it.
-- Close with one limit: one road, and the learned policy gets about half of the best possible.
+- Close with one limit: one road, and how much of the best possible the learned policy gets
+  (about half on Dec 4; read tonight's share off the table).
 
 # The longer version (source and backup)
 
