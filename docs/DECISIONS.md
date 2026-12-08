@@ -116,6 +116,18 @@ Newest first.
     for a manoeuvre that needs a little more than 4 s. The world model knows it: its risk at the go was 3.3
     to 4.0% in all 14, just under the 4% line. The 14th crash is the driver's: it went with the
     truck reporting a car at 36 m.
+  - *What never asking's 0.1% is, 12:10 (An: "are we not accounting for attempted crossings?").*
+    The bar does count crashes per crossing attempted, with time-outs left out. But the two
+    sets of crossings are not alike. From the line the ego sees no car further than 30 m up the
+    lane. I replayed 200 never-asking episodes: in 162 of the 175 where it went, the nearest car
+    was a driver slowing to let it through (30% of drivers do), about 21 m out and in view. So
+    never asking crosses almost only when it is waved through, and waits out the rest: 18% of
+    episodes time out. The request policy crosses in 93% of episodes, and the crossings it adds
+    are the ones made on the truck's word. Per episode: never asking 82% arrive, 18% time out,
+    0.1% crash, return -0.23; the policy at 2 units 93% arrive, 6.5% time out, 0.6% crash,
+    return +0.14. The bar was written on A7, where never asking crashed in 4.9% of crossings; on
+    this road, with this driver, it sets the policy against a car that only takes sure things.
+    That is a fact about the bar, not a change to it: it stays missed as written.
   - *A caveat on the interval, not a change to the bar.* The bar's interval counts the 8,412
     crossings as separate, as it has since Dec 4. They are 1,000 episodes seen nine times. With
     the episode as the unit the difference is +0.47 +/- 0.48 points, so by that count it would
