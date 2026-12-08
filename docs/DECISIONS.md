@@ -83,7 +83,42 @@ Newest first.
     not above never asking's) however much it gains. The bar stands as written; a policy that
     passes has to do what "truck, then hidden lane" does, or better. This moves my guess for
     stage 3 from likely to about even.
-  - (stages 3 and 4: to fill)
+  - *Stage 3, the request policy's tuning score (10:57): NOT passed, 2 of 3 bars. The crash bar
+    was missed. Stage 4, the test, was not run; seeds 63,000,000+ are still unused.* Training
+    and scoring took 6 h 07, not the 4 h 40 I gave An.
+    | price | minus never asking | minus random at its rate | minus the best simple rule | questions |
+    |---|---|---|---|---|
+    | 2 units, 0.055 | +0.37 +/- 0.07 | +0.51 +/- 0.07 | +0.10 +/- 0.04 (truck alone) | 1.7 |
+    | 4 units, 0.110 | +0.30 +/- 0.07 | +0.53 +/- 0.07 | +0.23 +/- 0.05 (truck alone) | 1.1 |
+    | 8 units, 0.219 | +0.11 +/- 0.06 | +0.53 +/- 0.07 | +0.11 +/- 0.06 (never asking) | 0.9 |
+    Bars 2 and 3 pass at all three prices. Whom it asks: the truck 93%, the east car 5%, the
+    hidden lane 1%. It arrives in 93% of episodes against never asking's 82%.
+  - *Bar 1:* the policy crashes in 0.59% of crossings (50 of 8,412, three runs and three
+    prices), never asking in 0.12% (1 of 818); the difference is above the interval the bar
+    allows (0.47 against 0.29 points). By run and price (2 / 4 / 8 units): s0 1.4 / 0.6 / 0.5%,
+    s1 0.6 / 0.5 / 0.4%, s2 0.5 / 0.5 / 0.1%. Eight of nine are above never asking's rate.
+  - *Where the crashes are.* The 50 crashes are 14 of the 1,000 episodes, met again and again:
+    five of them crash in 7 or 8 of the nine run-and-price pairs. 38 of the 50 followed a single
+    question, 39 followed questions to the truck only. So it is the worry of 04:55: in about 1
+    episode in 100 the truck says clear when it is not, the 4% driver goes on that, and the
+    policy did not learn to check with the hidden lane first (1% of its questions).
+  - *A caveat on the interval, not a change to the bar.* The bar's interval counts the 8,412
+    crossings as separate, as it has since Dec 4. They are 1,000 episodes seen nine times. With
+    the episode as the unit the difference is +0.47 +/- 0.48 points, so by that count it would
+    sit on the edge. The bar is the one written, and it is missed. The rate itself (five times
+    never asking's) is what a 4,000-episode test would be measuring, and at that size it would
+    miss under either count if the rate holds.
+  - *Predictions:* tuning 2 of 3 or 3 of 3: the count is right and the reading was wrong, I
+    expected a pass. Smaller gains than at 6%: wrong, they are as large or larger (+0.37 /
+    +0.30 / +0.11 against +0.37 / +0.13 / 0.00), because the cautious driver waits out more
+    episodes without an answer, so an answer is worth more. The 04:55 worry: right.
+  - *What it means.* On the plainer road the request policy is worth more than on A7 and it
+    beats every simple rule at every price, but it buys that with about five more crashes in
+    1,000 crossings than a car that never asks. By the bar written first, that is not a pass.
+    The return already charges 5 for a crash, so the policy is doing what the reward asks; the
+    bar is a second, stricter demand, that asking must not make the turn less safe.
+  - *Where it stands:* stopped as written. A8 is in no deliverable. The paper's passed result
+    is still A7's (both tests, reported together). What is done next is An's decision.
 
 ## 2026-12-08: Road A10, the truck's message costs three times as much (An's idea and An's number)
 - **Context:** on road A9 the waiting cars were not worth asking (entry of 03:20 below): the west

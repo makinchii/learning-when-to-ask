@@ -54,13 +54,19 @@
   no test):** 4,000 episodes a line, files `runs/turn/a8_low_line_*.json` and `.log`. The 6%
   line crashes in 0.5% of crossings when asking (so the test's miss was real); the 4% line
   holds all three bars (0.1%) but gains 0.18 less from asking. Not acted on.
-- **RUNNING since about 04:40, Dec 8: road A8, the second try with the 4% line (An: "Yes, run
-  it all").** `LWTA_ROAD=A8b python scripts/road_a8.py run`; log `runs/turn/a8b_chain.log`,
-  state `runs/turn/a8b_state.json`. The driver's test (seeds 68,000,000+), the room check
-  (tuning 7,921,000+), the request policy trained with the 4% driver (about 4 h 40), and on a
-  tuning pass its test (4,000 episodes, seeds 63,000,000+). Bars and what a pass may claim: top
-  entry of `docs/DECISIONS.md`; results go in its Hindsight. An said A7's traffic is not
-  realistic, so if this passes A8 leads the paper and A7 supports; A9 and A10 are set aside.
+- **Road A8, the second try with the 4% line (An: "Yes, run it all"), STOPPED at 10:57 on
+  Dec 8 at the request policy's tuning score: NOT passed, 2 of 3 bars; nothing is running.**
+  `LWTA_ROAD=A8b python scripts/road_a8.py run`; log `runs/turn/a8b_chain.log`, tables with
+  `LWTA_ROAD=A8b python scripts/risk_learner.py report`. The driver's test met its three bars
+  (seeds 68,000,000+, used: no crashes, asking gains +0.46 +/- 0.06). The room check met its
+  bar (tuning 7,921,000+, used; unit price 0.0274). The request policy (runs
+  `night_A8bR_T2_s0,s1,s2`) beats never asking by +0.37 / +0.30 / +0.11 and the best simple
+  rule by +0.10 / +0.23 / +0.11 at 2 / 4 / 8 units, with 1.7 / 1.1 / 0.9 questions, 93% to the
+  truck. **It missed the crash bar: 0.6% of crossings against never asking's 0.1%** (a wrong
+  "clear" from the truck in about 1 episode in 100; it did not learn to check with the hidden
+  lane). **Its test was not run; seeds 63,000,000+ are unused.** A8 is in no deliverable; the
+  passed result is still A7's. Top entry of `docs/DECISIONS.md`. An said A7's traffic is not
+  realistic; A9 and A10 are set aside. What is done next is An's decision.
 - **Road A10 STOPPED at its price check at 04:19, NOT met; nothing was trained.** At no price
   does asking the west car alone clearly beat both asking the truck alone and never asking
   (2 units: +0.07 +/- 0.09 and +0.14 +/- 0.11). The room check's bar was met. Tuning seeds

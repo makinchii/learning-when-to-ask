@@ -110,12 +110,15 @@ state, the next steps, the seeds used and the commands.
   two passed with room. **The request policy's test was not run** (seeds 63,000,000+ unused;
   62,000,000+ used). A8 is in no deliverable. A look at lower risk lines (tuning seeds 7,916,000
   to 7,919,999, used): the 4% line would hold all three bars but gains less; not acted on.
-- **Road A8, second try with the 4% line, running since about 04:40 on Dec 8 (An: "Yes, run it
-  all"; An finds A7's traffic unrealistic and wants A8 without the extras):** `LWTA_ROAD=A8b
-  python scripts/road_a8.py run`, log `runs/turn/a8b_chain.log`. Driver's test (68,000,000+),
-  room check, request policy retrained with the 4% driver, then its test (63,000,000+, 4,000
-  episodes) on a tuning pass. Bars and what a pass may claim: top entry of `docs/DECISIONS.md`.
-  If it passes, A8 leads the paper and A7 supports; it must be reported as a second try.
+- **Road A8, second try with the 4% line (Dec 8, An: "Yes, run it all"; An finds A7's traffic
+  unrealistic and wants A8 without the extras): STOPPED at 10:57 at the request policy's tuning
+  score, NOT passed (2 of 3 bars); nothing is running.** `LWTA_ROAD=A8b python
+  scripts/road_a8.py run`, log `runs/turn/a8b_chain.log`. The driver's test passed (seeds
+  68,000,000+, used) and the room check's bar was met. The request policy beats never asking
+  by +0.37 / +0.30 / +0.11 and the best simple rule at all three prices, 93% of questions to
+  the truck, but **misses the crash bar: 0.6% of crossings against never asking's 0.1%**. Its
+  test was not run (seeds 63,000,000+ unused). Tuning seeds only: not a result, in no
+  deliverable. Top entry of `docs/DECISIONS.md`. What is done next is An's decision.
 - **Road A10 stopped at its price check (Dec 8, 04:19, NOT met), nothing trained:** at no price
   does asking the west car alone clearly beat both the truck alone and never asking. The room
   check's bar was met. Training past the check is An's call; nothing is running.
