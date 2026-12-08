@@ -110,6 +110,9 @@ state, the next steps, the seeds used and the commands.
   two passed with room. **The request policy's test was not run** (seeds 63,000,000+ unused;
   62,000,000+ used). A8 is in no deliverable. A look at lower risk lines (tuning seeds 7,916,000
   to 7,919,999, used): the 4% line would hold all three bars but gains less; not acted on.
+- **Road A10 stopped at its price check (Dec 8, 04:19, NOT met), nothing trained:** at no price
+  does asking the west car alone clearly beat both the truck alone and never asking. The room
+  check's bar was met. Training past the check is An's call; nothing is running.
 - **Road A10 (Dec 8, started 04:03; An's idea, An picked "3 times"):** road A9 with the truck's
   message at three times the bits (`LWTA_ROAD=A10`), A9's model and 12% line, a look on tuning
   seeds 7,920,000+. `LWTA_ROAD=A10 python scripts/road_a8.py look` (log

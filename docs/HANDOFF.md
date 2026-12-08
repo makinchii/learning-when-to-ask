@@ -54,7 +54,12 @@
   no test):** 4,000 episodes a line, files `runs/turn/a8_low_line_*.json` and `.log`. The 6%
   line crashes in 0.5% of crossings when asking (so the test's miss was real); the 4% line
   holds all three bars (0.1%) but gains 0.18 less from asking. Not acted on.
-- **Road A10, running since 04:03 (An's idea, An picked "3 times"):** road A9 with the truck's
+- **Road A10 STOPPED at its price check at 04:19, NOT met; nothing was trained.** At no price
+  does asking the west car alone clearly beat both asking the truck alone and never asking
+  (2 units: +0.07 +/- 0.09 and +0.14 +/- 0.11). The room check's bar was met. Tuning seeds
+  7,920,000+ used. Whether to train past the check is An's decision; to do it, the chain needs
+  the stop lifted by hand (it stops at the same check again). Hindsight of the "Road A10" entry.
+- **Road A10 (started 04:03; An's idea, An picked "3 times"):** road A9 with the truck's
   message at three times the bits (`DEAR_TRUCK` in `lwta/turn.py`, `LWTA_ROAD=A10`). It drives
   with A9's model and 12% line, so it is a look on tuning seeds (7,920,000+).
   `LWTA_ROAD=A10 python scripts/road_a8.py look`; log `runs/turn/a10_chain.log`, state

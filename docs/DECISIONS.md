@@ -45,7 +45,37 @@ Newest first.
 - **Prediction:** stages 1 and 2 are met (the arithmetic says the west car wins at 2 and 4
   units). The Dec 4 bars: met at the lowest price, uncertain at the second. Bar 4 is a coin
   flip: on A7 and A8 the policy learned how much to ask more than whom.
-- **Hindsight:** (to fill)
+- **Hindsight:**
+  - *Dec 8, 04:19: STOPPED at the price check, NOT met. Nothing was trained.* Started 04:03
+    (the smoke run had finished every stage it shares with the real run; its last stage ended
+    clean at 04:18). Tuning seeds 7,920,000+ are used; test seeds 66 and 67,000,000+ are unused.
+  - *Stage 1, room check: bar met, 3 of 3 prices.* Asking everyone stops paying at 0.0232, so
+    the training prices are 0.046 / 0.093 / 0.186. Never asking -0.128; truck alone +0.354
+    (1,045 bits, stops paying at 0.046); west car alone +0.039 (213 bits, stops paying at
+    0.079); peeking rule +0.479 with 0.8 questions (truck 53%, hidden lane 39%, west 4%).
+  - *Stage 2, price check, the 494 episodes with a west car:*
+    | price | west alone minus truck alone | west alone minus never asking | met |
+    |---|---|---|---|
+    | 2 units, 0.046 | +0.07 +/- 0.09 | +0.14 +/- 0.11 | no |
+    | 4 units, 0.093 | +0.32 +/- 0.11 | -0.06 +/- 0.12 | no |
+    | 8 units, 0.186 | +0.81 +/- 0.15 | -0.46 +/- 0.14 | no |
+  - *Is it only the grid of prices? No.* The same rows at prices between the grid's: at 1.5
+    units the two are level (+0.00 +/- 0.08); at 2.5 units the west car beats the truck (+0.13
+    +/- 0.09) but no longer clearly beats never asking (+0.09 +/- 0.11); at 3 units +0.19 and
+    +0.04. There is no price at which both intervals are above zero. Asking free, on these
+    episodes the west car alone gains +0.34 and the truck alone +0.52: the truck is the better
+    source by more than on A9's episodes (-0.18 against -0.08), and by the price that makes the
+    truck too dear, the west car's own gain is nearly spent.
+  - *Predictions:* stage 1 met, right. Stage 2 met, wrong. I took the unit price from A9's rows
+    as about 0.017; it is 0.023, because asking everyone sends the truck more questions than I
+    allowed for, so the grid sits higher than I planned. And the west car's lead on A9's
+    episodes was within their noise.
+  - *What it means.* Three times is not enough to make "ask the west car" a rule that clearly
+    wins anywhere. A larger factor would get there only by pricing the truck out, which leaves
+    "ask the west car or nobody" and is not a choice between neighbours. What the room check
+    still shows is room for a well-timed question (the peeking rule, +0.48 over never asking at
+    2 units, +0.41 over the best simple rule), which is "when", as on A7 and A8.
+  - *Where it stands:* stopped as written. Training past this check is An's decision.
 
 ## 2026-12-08: After A8's driver missed its crash bar, a look at lower risk lines (tuning seeds, no test)
 - **Context:** 03:30. A8's driver's test missed its third bar (entry below): 6 crashes in 966
