@@ -46,7 +46,21 @@ Newest first.
   check is met. Tuning: 2 of 3 or 3 of 3, with smaller gains than at 6% because the cautious
   driver leaves less for a question to add. The test: passes at the lowest price; the middle
   price decides it, and I put that near even.
-- **Hindsight:** (to fill)
+- **Hindsight:**
+  - *Stage 1, the driver's test, Dec 8, 04:34: MET, 3 of 3 bars* (1,000 episodes, seeds
+    68,000,000+, now used; the 4% line; asking free). Started 04:31.
+    | | return | arrives | crashes | timeouts | crashes per crossing |
+    |---|---|---|---|---|---|
+    | bold hand-written driver | -0.949 | 72% | 27.5% | 0% | 27.5% |
+    | careful driver, never asking | -1.400 | 40% | 0.0% | 60% | 0.0% |
+    | careful driver, asking everyone | +0.428 | 98% | 0.0% | 2% | 0.0% |
+    | risk-line driver (4%), never asking | -0.279 | 81% | 0.0% | 19% | 0.0% |
+    | risk-line driver (4%), asking everyone | +0.180 | 92% | 0.0% | 8% | 0.0% |
+    Bar 1, never asking minus the bold driver: +0.67 +/- 0.17. Bar 2, asking everyone minus
+    never asking: +0.46 +/- 0.06. Bar 3, crashes per crossing when asking: 0.0% against 0.0%.
+    Reported: asking everyone, it trails the careful driver by 0.25 +/- 0.05. Prediction (pass,
+    about one crash): right, with none.
+  - (stages 2 to 4: to fill)
 
 ## 2026-12-08: Road A10, the truck's message costs three times as much (An's idea and An's number)
 - **Context:** on road A9 the waiting cars were not worth asking (entry of 03:20 below): the west
