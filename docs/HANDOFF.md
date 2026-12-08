@@ -36,9 +36,19 @@
   in `lwta/turn.py`, `LWTA_ROAD=A9`), built on An's "Go train it" for the paper extension
   (Wednesday night, Dec 9). Its look with hand-written rules (`scripts/look_a9.py`, seeds
   7,915,000+, used) **missed its bar, 1 of 2**, so by the rule committed before the run nothing
-  was trained. Asked An whether to run A8's two held tests or the A9 chain as a look
-  (`LWTA_ROAD=A9 python scripts/road_a8.py run`; seeds 64 to 67,000,000+ and tuning 7,913,000
-  to 7,914,999, all unused). Newest entry of `docs/DECISIONS.md`.
+  was trained. An chose to try it once more with the model-based driver
+  (`LWTA_ROAD=A9 python scripts/road_a8.py look`, 01:45 to 03:20). **It stopped at its
+  waiting-car bar, NOT met, and A9 is dropped:** the rule that knows the answers sends waiting
+  cars 6% of its questions (bar 15%), and the west car alone is not better than the truck alone
+  (-0.08 +/- 0.05). No request policy was trained on A9. Model `runs/wm_a9` (gate AUC 0.786,
+  missed), line 12%, room check met; test seeds 66 and 67,000,000+ unused, tuning 7,913,000 to
+  7,914,999 used. Table and a what-if for a pricier truck message (arithmetic only, An's
+  question): Hindsight of the "Road A9 again" entry of `docs/DECISIONS.md`.
+- **Road A8's two held tests (Dec 8, started 03:21 on An's "Yes, run A8"):**
+  `python scripts/road_a8.py tests`, log `runs/turn/a8_chain.log`. The driver's test (1,000
+  episodes, seeds 62,000,000+, the 6% line), then, only if its three bars are met, the request
+  policy's test (4,000 episodes, seeds 63,000,000+). Each runs once. Bars: the top entry of
+  `docs/DECISIONS.md`; the result goes in its Hindsight.
 
 
 ## Goal

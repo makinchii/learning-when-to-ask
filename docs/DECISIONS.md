@@ -54,7 +54,48 @@ Newest first.
 - **Prediction:** the gate is missed near 0.78. The waiting-car bar: more likely missed than
   met (the truck is always there and already good enough at the 6% line on A8); if it is met,
   it will be through the west car.
-- **Hindsight:** (to fill)
+- **Hindsight:**
+  - *Dec 8, 03:20: STOPPED at the waiting-car bar, NOT met. No request policy was trained and A9
+    is dropped, as written above.* Test seeds 66 and 67,000,000+ are unused; tuning 7,913,000+
+    and 7,914,000+ are used. Started 01:45: data 4 min, world model 67 min, the rest 24 min.
+  - *Gate (65,000,000+, read, not a stop):* AUC 0.786 against the bar of 0.80, missed, as on A8
+    (0.783). A7's model on this road: 0.561.
+  - *Line (tuning 7,913,000+):* all four lines met the driver's three bars; the chain took 12%
+    (never asking +0.071, asking everyone +0.360). On A8 it took 6%.
+  - *Room check (1,000 episodes, tuning 7,914,000+, the 12% line, asking free): bar met, 3 of 3
+    prices.* Asking everyone stops paying at 0.0252.
+    | rule (risk-line driver) | return | arrives | crashes per crossing | questions | stops paying at |
+    |---|---|---|---|---|---|
+    | never asking | -0.006 | 88% | 0.9% | 0 | |
+    | truck alone | +0.399 | 97% | 1.0% | 2.0 | 0.126 |
+    | hidden lane alone | -0.131 | 84% | 0.6% | 6.0 | never pays |
+    | west car alone | +0.173 | 92% | 0.5% | 1.2 | 0.091 |
+    | east car alone | +0.080 | 90% | 1.2% | 1.4 | 0.039 |
+    | truck and hidden lane | +0.344 | 96% | 0.5% | 5.0 | 0.036 |
+    | everyone | +0.369 | 97% | 0.8% | 8.6 | 0.025 |
+    | peeking rule | +0.521 | 99% | 0.3% | 0.8 | 0.365 |
+  - *The waiting-car bar, both halves missed.* The peeking rule sends the waiting cars 6% of its
+    questions (bar 15%; truck 55%, hidden lane 39%). Asking the west car alone minus asking the
+    truck alone, on the 516 episodes with a west car: -0.08 +/- 0.05. Asking everyone minus
+    asking the truck and the hidden lane: +0.03 +/- 0.03.
+  - *What it says.* My reading after the first look was half right. With the driver that reads
+    the reported distance the west car is close to the truck (-0.08, against -0.35 with the
+    careful driver), but it is not better, and the truck is in every episode while the west car
+    is in half. A rule that knows the answers almost never picks a waiting car. At equal prices
+    this road gives no reason to ask anybody but the truck, so a policy trained here would have
+    learned what A8's did.
+  - *Predictions:* the gate near 0.78, right (0.786). The waiting-car bar more likely missed,
+    right.
+  - *A pricier truck (An's question, Dec 8; arithmetic on the room check's rows, not a run and
+    not a bar).* On the episodes with a west car, asking free: truck alone gains +0.43 for 299
+    bits, the west car alone +0.35 for 382 bits. If the truck's message cost twice its bits, the
+    west car alone would be the better of the two from a price of 0.037 to 0.091; three times,
+    from 0.016 to 0.091. The east car only wins from four times (0.028 to 0.039). So a truck
+    that costs two to three times as much would give "which neighbour" something to decide, for
+    hand-written rules. Not built: it changes the road to get a result, so it needs a reason
+    that stands without the result, An's decision on the size, bars written first, and one more
+    request-policy training (about 5 hours) plus fresh tests.
+  - *Next, on An's word ("Yes, run A8"):* A8's two held tests started at 03:21 (entry above).
 
 ## 2026-12-08: Road A9, cars waiting at the cross street (every bar written before the run)
 - **Context:** An has an extension on the paper to Wednesday night (Dec 9) and wants the scenario

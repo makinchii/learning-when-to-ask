@@ -99,8 +99,19 @@ state, the next steps, the seeds used and the commands.
   gate: not a result, in no deliverable.
 - **Road A9 (Dec 8): A8 plus cars waiting at the cross street's stop lines that can be asked**
   (`LWTA_ROAD=A9`), for An's paper extension (Wednesday night, Dec 9). Its look with hand-written
-  rules missed its bar (1 of 2; `scripts/look_a9.py`), so nothing was trained; An was asked what
-  runs next. On A7 and A8 every car and the truck are connected (the truck always answers).
+  rules missed its bar (1 of 2; `scripts/look_a9.py`). On An's call it ran once more with the
+  model-based driver and **stopped at its waiting-car bar (03:20, NOT met): A9 is dropped**, no
+  request policy was trained on it, its test seeds (66 and 67,000,000+) are unused. With that
+  driver the west car is nearly as good as the truck (-0.08 +/- 0.05) but never better, so
+  there is no reason to ask anybody but the truck. On A7 and A8 every car and the truck are
+  connected (the truck always answers).
+- **Road A8's two held tests (Dec 8, started 03:21, An: "Yes, run A8"):** `python
+  scripts/road_a8.py tests`; the driver's on seeds 62,000,000+, then the request policy's on
+  63,000,000+ (4,000 episodes) only if the driver's three bars are met. Result: Hindsight of the
+  top entry of `docs/DECISIONS.md`.
+- **Open idea from An (Dec 8), not built:** a truck whose message costs more. From saved A9
+  episodes, at two to three times the bits the west car alone beats the truck alone over a
+  range of prices; it needs a stand-alone reason, An's decision and bars first.
 - **Slides:** `docs/talk/slides.html` (on disk only), PDF at `out/submit/slides.pdf`; paper draft
   `out/submit/paper.tex` (never compiled; An compiles in Overleaf).
 
