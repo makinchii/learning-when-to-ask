@@ -180,6 +180,25 @@ def run(look=False):
     if not (state["room"]["met"] and state["room"]["unit"] > 0) and not SMOKE:
         stop(state, "no room for a good asker on tuning seeds")
 
+    def waiting():
+        """Road A9 (Dec 8, second entry): with this driver, are the waiting cars worth asking? The room check's rows."""
+        import check_turn as ct
+        by = ct.group(json.load(open(f"{OUT}/{'smoke_' if SMOKE else ''}room_{ROAD.lower()}.json")))
+        share = ct.shares(by["cheat"])
+        to_waiting = share.get("west", 0.0) + share.get("east", 0.0)
+        west = [i for i, r in enumerate(by["never"]) if "west" in r["waiting"]]
+        d_west = ct.ci((ct.ret(by["west"]) - ct.ret(by["truck"]))[west])
+        d_all = ct.ci(ct.ret(by["everyone"]) - ct.ret(by["truck_lane"]))
+        met = bool(to_waiting >= 0.15 and (d_west[0] - d_west[1] > 0 or d_all[0] - d_all[1] > 0))
+        state["waiting"] = {"met": met, "share": to_waiting, "west_minus_truck": d_west, "everyone_minus_truck_lane": d_all}
+        say(f"waiting cars: bar {'MET' if met else 'NOT met'}; the peeking rule sends them {to_waiting:.0%} of its questions "
+            f"(bar 15%); west car alone minus truck alone, the {len(west)} episodes with a west car, {d_west[0]:+.2f} +/- {d_west[1]:.2f}; "
+            f"everyone minus truck and hidden lane {d_all[0]:+.2f} +/- {d_all[1]:.2f} (bar: one of the two above zero)")
+    if ROAD == "A9":
+        stage("waiting cars", waiting)
+        if not state["waiting"]["met"] and not SMOKE:
+            stop(state, "the waiting cars are not worth asking with this driver")
+
     def learner():
         wait("learner", [start("learner", ["scripts/risk_learner.py", "run", *([] if look else ["chain"]), ALL], LWTA_UNIT=repr(state["room"]["unit"]),
                                LWTA_TEST_N=N["test"], **drv)])

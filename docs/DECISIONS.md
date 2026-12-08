@@ -2,6 +2,37 @@
 
 Newest first.
 
+## 2026-12-08: Road A9 again, with the model-based driver (An's call after the missed look)
+- **Context:** the A9 look (entry below) missed its second bar with the careful hand-written
+  driver, and by its rule nothing was trained. My reading was that the look measured that
+  driver's way of reading an answer ("no car" or not) more than the road, and that the
+  world-model driver, which reads the reported distance, might get more from a waiting car's
+  exact report. I stopped and asked An. An, 01:40: "Why don't we experiment with this?"
+- **Options:** (a) A8's two held tests and no A9; (b) the A9 chain as a look on tuning seeds,
+  with a stop after the room check if the waiting cars are still not worth asking; (c) the whole
+  A9 chain as first written, fresh-seed tests included.
+- **Choice:** (b), `LWTA_ROAD=A9 python scripts/road_a8.py look`. Going past the look's stop is
+  An's decision, made knowing the bar was missed; the bar stays missed. Not (c): after a missed
+  bar the fresh seeds (66 and 67,000,000+) are not mine to spend.
+- **Stages and bars (A8's, entry of Dec 7, plus one):** data (64,000,000+) and three world-model
+  copies; the gate (65,000,000+), read and reported, not a stop in a look; the risk line on
+  tuning 7,913,000+ (none meeting the driver's three bars: stop); the room check on tuning
+  7,914,000+ with its Dec 6 bar (missed: stop). **New, on the room check's rows, asking free,
+  the picked line:** the peeking rule sends at least 15% of its questions to waiting cars,
+  **and** one of these has its 95% interval above zero: asking the west car alone minus asking
+  the truck alone on the episodes with a west car, or asking everyone minus asking the truck
+  and the hidden lane. Missed: stop, and A9 is dropped for good. Met: the request policy trains
+  (three runs, T2) and is scored on the room check's episodes with the Dec 4 three bars.
+  Nothing here spends a test seed; the driver's test and the request policy's test are held.
+- **Why:** the first two hours answer the question An asked, with the driver that matters, and
+  the 4 h 40 of training only starts if the answer is yes.
+- **Cost:** up to 8 hours of the machine. Whatever comes out is a look on tuning seeds after a
+  missed look, and would need both fresh-seed tests on Tuesday before it could be reported.
+- **Prediction:** the gate is missed near 0.78. The waiting-car bar: more likely missed than
+  met (the truck is always there and already good enough at the 6% line on A8); if it is met,
+  it will be through the west car.
+- **Hindsight:** (to fill)
+
 ## 2026-12-08: Road A9, cars waiting at the cross street (every bar written before the run)
 - **Context:** An has an extension on the paper to Wednesday night (Dec 9) and wants the scenario
   cleaned up and more realistic "without straying too far". Road A8 (entry below) is the cleaner
