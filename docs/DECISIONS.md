@@ -124,8 +124,8 @@ Newest first.
     never asking crosses almost only when it is waved through, and waits out the rest: 18% of
     episodes time out. The request policy crosses in 93% of episodes, and the crossings it adds
     are the ones made on the truck's word. Per episode: never asking 82% arrive, 18% time out,
-    0.1% crash, return -0.23; the policy at 2 units 93% arrive, 6.5% time out, 0.6% crash,
-    return +0.14. The bar was written on A7, where never asking crashed in 4.9% of crossings; on
+    0.1% crash, return -0.23; the policy over the three prices 93% arrive, 6.5% time out, 0.6%
+    crash (return +0.14 at 2 units). The bar was written on A7, where never asking crashed in 4.9% of crossings; on
     this road, with this driver, it sets the policy against a car that only takes sure things.
     That is a fact about the bar, not a change to it: it stays missed as written.
   - *A caveat on the interval, not a change to the bar.* The bar's interval counts the 8,412
