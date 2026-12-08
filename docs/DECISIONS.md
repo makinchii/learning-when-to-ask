@@ -60,7 +60,30 @@ Newest first.
     never asking: +0.46 +/- 0.06. Bar 3, crashes per crossing when asking: 0.0% against 0.0%.
     Reported: asking everyone, it trails the careful driver by 0.25 +/- 0.05. Prediction (pass,
     about one crash): right, with none.
-  - (stages 2 to 4: to fill)
+  - *Stage 2, the room check, 04:50: bar MET, 3 of 3 prices* (1,000 episodes, tuning seeds
+    7,921,000+, now used). Asking everyone stops paying at 0.0274, so the prices are 0.055 /
+    0.110 / 0.219.
+    | rule (risk-line driver, 4%) | return | arrives | crashes per crossing | questions | stops paying at |
+    |---|---|---|---|---|---|
+    | never asking | -0.231 | 82% | 0.1% | 0 | |
+    | truck alone | +0.253 | 94% | 1.9% | 2.3 | 0.128 |
+    | hidden lane alone | -0.136 | 84% | 0.0% | 6.0 | 0.007 |
+    | truck and hidden lane | +0.195 | 91% | 0.0% | 6.5 | 0.034 |
+    | truck, then hidden lane | +0.304 | 94% | 0.5% | 4.4 | 0.063 |
+    | everyone | +0.193 | 91% | 0.0% | 8.9 | 0.027 |
+    | peeking rule | +0.286 | 93% | 0.0% | 0.8 | 0.333 |
+    The peeking rule asks the hidden lane in 59% of its questions and the truck in 41%. At
+    2 / 4 / 8 units it beats never asking by +0.43 / +0.35 / +0.18 and the best simple rule by
+    +0.16 / +0.28 / +0.18.
+  - *A worry, written 04:55 while the policy trains.* With this driver never asking crashes in
+    0.1% of crossings, and asking the truck alone crashes in 1.9%: the truck's report is noisy
+    and stops at 60 m, and a line this strict only goes when told the lane is clear, so a wrong
+    "clear" from the truck is now where the crashes come from. The 6% policy sent every
+    question to the truck. If this one does the same, it can miss the first Dec 4 bar (crashes
+    not above never asking's) however much it gains. The bar stands as written; a policy that
+    passes has to do what "truck, then hidden lane" does, or better. This moves my guess for
+    stage 3 from likely to about even.
+  - (stages 3 and 4: to fill)
 
 ## 2026-12-08: Road A10, the truck's message costs three times as much (An's idea and An's number)
 - **Context:** on road A9 the waiting cars were not worth asking (entry of 03:20 below): the west
