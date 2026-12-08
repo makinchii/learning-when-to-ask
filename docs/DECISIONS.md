@@ -2,6 +2,170 @@
 
 Newest first.
 
+## 2026-12-08: Investigation — why roads A8, A8b, A9 and A10 fell short
+- **Context:** An asked for a clean investigation (`docs/INVESTIGATE_A8_A10.md`) of why roads A8,
+  A8b, A9 and A10 each missed a bar, whether they share one cause, and what options exist next.
+  No models were trained, no roads or bars were changed, no deliverables were touched, and **no
+  new seed blocks were spent** (all replays used already-spent tuning blocks 7,906,000+,
+  7,914,000+, 7,916,000+, 7,921,000+ and spent gate/test blocks 47,000,000+, 61,000,000+,
+  62,000,000+; held test blocks 63, 66 and 67,000,000+ remain untouched).
+- **Is there one shared cause? (Checked.)** Two environment defects work together under all
+  four roads, plus a third defect that specifically hit the world-model gate:
+  1. **The truck's blind spot vs handicapped longer-range sources.** The van parked 3 m behind
+     the truck hides oncoming cars 38 to 59 m from the truck, cutting its effective "no car"
+     view from 60 m to ~45 m. After a 0.6 to 1.4 s reply delay, a 3 to 4 s turn needs ~60 to
+     70 m of clear lane, so going 0.8 s after a truck "no car" truly crashes in **6.0%** of
+     waiting moments on A8b and **6.2%** on A9 (against 0.6% / 0.0% if going instantaneously;
+     200 episodes each, `fork_go` truth). Meanwhile, every source that *does* see past 45 m is
+     handicapped by two settings in `lwta/env.py`:
+     - **`far_reports` is `False` by default**, which clips every reported distance above 60 m
+       to `dist = 1.0` (60 m). When the west car or hidden-lane broadcast sees a safe car 65 to
+       80 m out, it reports it as a 60 m car, which the world model treats as unsafe (0.0%
+       chance of going).
+     - **A hidden-lane broadcast returns no reply at all (`None`) when no car is within 90 m**,
+       leaving the lane slot empty or holding a stale prior car (43.5% of unanswered broadcasts
+       on A8b, 58.6% on A9). The driver goes **0.0%** of the time when a broadcast goes
+       unanswered (0 of 524 on A8b, 0 of 350 on A9).
+     Together these make the truck the only source that regularly says "clear", so every road
+     leans on the truck — causing blind-spot crashes on A8/A8b and starving the west car and
+     hidden lane of value on A9/A10.
+  2. **Only the first car in line is ever reported (`oncoming()[0]`), exposed once cross traffic
+     was removed.** Whenever a visible oncoming car is within 20 m of the stop line, almost
+     every crash on a go-now step comes from a *second* hidden car behind the truck/van that no
+     neighbor can report.
+- **Failure-by-failure findings (all checked on saved rows and replays; nothing left as a guess):**
+  1. **A8 and A9 world-model gates missed (AUC 0.783 and 0.786 vs bar 0.80; A7 had 0.868) —
+     CHECKED.**
+     - *Not weaker models:* on the hidden-lane slice (`~threat & ~sees_lane`), A8 (**0.825**;
+       **0.912** with fresh answers) and A9 (**0.826**; **0.928** with fresh answers) *beat* A7
+       (**0.791**; **0.897** with fresh answers).
+     - *Cause:* composition shift plus the unobservable second car. On A7 (`gate_a7b_wm.json`,
+       300 episodes replayed), **53.5%** of sampled steps have a visible cross-traffic car
+       (`threat & vis_cross`, AUC **0.885**), pulling total AUC to 0.868. On A8 and A9 moving
+       cross traffic is gone, so the remaining `threat=True` slice (**33.4%** of A8 steps,
+       **31.9%** of A9 steps) consists of visible oncoming cars only — where AUC is **0.668** on
+       A8 and **0.674** on A9 (nearly identical to A7's **0.698** on that same slice, which was
+       only 4.7% of A7's steps). Replaying 80 A8 gate episodes shows **176 of 182 (96.7%)**
+       crashes on `threat=True` steps are caused by a hidden second/third car (`car[1]` or
+       `car[2]`) behind the visible first car (`car[0]`). Because every neighbor only reports
+       `car[0]`, those crashes cannot be observed even when asking everyone.
+  2. **A8 driver test at the 6% line missed the crash bar (6 crashes in 966 crossings vs careful
+     driver's 0 in 981; `runs/turn/risk_a8.json`) — CHECKED.**
+     - Replaying all 6 crashes (and all 18 in `a8_low_line_06.json` plus 3 in
+       `a8_low_line_04.json`):
+       - **4 of 6 crashes** (`62000003`, `62000280`, `62000904`, `62000942`; 10/18 at 6% and
+         2/3 at 4% in the 4,000-episode look): the truck reported "no car" while `car[0]` was
+         58.5 to 68.1 m from the stop line (49.3 to 63.0 m from the truck: 3 hidden by the van
+         within 60 m, 1 just past 60 m). Even though `ask_everyone` also queried the hidden
+         lane, the driver went (risk 5.3 to 6.0%) **0.2 to 0.4 s before the pending lane reply
+         arrived**.
+       - **2 of 6 crashes** (`62000276`, `62000588`; 8/18 at 6% and 1/3 at 4% in the look): the
+         driver went early on a **visible non-yielding car 22.5 to 26.2 m away going 13.3 to
+         13.4 m/s** (risk 5.5 to 5.9%) **0.2 to 1.0 s before the pending lane reply arrived**
+         with `yields=0`.
+       - Because the careful driver never crashes on A8 (0.0% vs 2.4% on A7), the bar allows at
+         most ~3 crashes in 1,000 crossings.
+  3. **A8b request policy tuning score missed the crash bar (0.59% vs never asking's 0.12%;
+     `room_a8b.json`, `night_B_A8bR_T2.json`) — CHECKED.**
+     - *Crash replay (re-verified):* `look_a8b_truck_view.py` (63 of 148 cars within 60 m hidden
+       by the van, 63/63 visible without it), `look_a8b_crashes.py` (50 crashes = 14 unique
+       episodes; 13/14 after truck "no car" with `car[0]` 54 to 63 m from stop line hidden by
+       the van, risk 3.3 to 4.0%; 14th on a 36 m truck report), and `look_a8b_never.py` (162 of
+       175 never-asking goes had a yielding car waving it through, 18% timeouts).
+     - *Reward economics (checked on saved rows):* not a training failure. Under the reward
+       (-5 crash, bit cost), asking the truck only is nearly optimal. At 2 / 4 / 8 units
+       (0.055 / 0.110 / 0.219), the trained policy beats `truck` alone by `+0.10 / +0.23 /
+       +0.46`, beats `truck_then_lane` by `+0.31 / +0.70 / +1.44`, beats `truck_lane` by
+       `+0.64 / +1.26 / +2.46`, and sits within **0.05 to 0.07** of the omniscient peeking rule
+       (`cheat`) at every price. Even at price 0, `truck_lane` (+0.195, 0.0% crashes) earns less
+       than `truck` (+0.253) because lane answers raise timeouts from 4.6% to 8.7%, and
+       `truck_then_lane` (+0.304) still crashes **0.53%** because it only queries the lane when
+       the truck *reports* a car. Removing 0.5% crashes saves ~0.03 return, while a single lane
+       broadcast costs 0.13 / 0.25 / 0.51.
+     - *Why asking the hidden lane alone is worth so little (-0.136 on A8b, -0.131 on A9, worse
+       than never asking's -0.006 on A9) — CHECKED:* unanswered broadcasts never tell the driver
+       the lane is clear (`p(risk < line) = 0.0%` on 524 A8b / 350 A9 instances; stale message
+       left in slot 43.5% / 58.6% of the time), while non-yielding cars at 60 to 90 m clip to
+       60 m (`mean_risk` 54.3% on A8b, 72.3% on A9; `p(go) = 0.0%`). On A9 this pushes timeouts
+       from 9.9% (`never`) to 17.7% (`lane`), making `lane` alone worse than not asking.
+     - *What the crash bar compares (checked):* lowering the line from 6% to 4% pushed `never`
+       down to 0.12% crashes/crossing (1/818, only taking sure wave-throughs) while leaving
+       `truck` at 1.89%, `truck_then_lane` at 0.53%, `policy` at 0.59% (cutting `truck` crashes
+       by two-thirds while arriving 93% vs 82%), and `truck_lane`/`everyone`/`cheat` at 0.00%.
+       For comparison, on A7 (10% line, 2nd test): `never` 4.90%, `truck` 5.18%, `policy`
+       4.66%, `everyone` 1.14%. On A8 (6% line, tuning): `never` 2.05%, `truck` 1.64%, `policy`
+       1.55%, `everyone` 1.14%.
+  4. **A9 waiting-car bar missed (west alone minus truck alone: -0.08 +/- 0.05 on A9, -0.18 on
+     A10; peeking rule 6% to waiting cars) — CHECKED.**
+     - Three compounded reasons, all checked (300 tuning episodes, 141 with a west car; plus 98
+       identical-state counterfactuals and `runs/turn_a9_data_cf`):
+       1. *Longer view + 60 m clip (`far_reports=False`):* because `west` sees the full 80 m
+          lane, it says "no car" far less often than the truck (**10.9%** vs **17.9%** of
+          waiting moments; 0.0% crash even after 0.8 s delay). When a safe car is 60 to 80 m
+          out (10.5% of fresh west steps in replay), `far_reports=False` clips it to 60 m, where
+          the model gives **43.3% risk (0.0% chance of going)** (counterfactual on identical
+          states: 31.1% risk vs 31.4% with no message).
+       2. *Less training exposure & higher model risk on `west=empty`:* in `runs/turn_a9_data_cf`
+          (first 4 shards), `west` is fresh in **15.9%** of steps vs `truck`'s **39.5%** (only
+          present in half of episodes, and omitted from `truck_then_lane`). On 98 identical
+          states, A9's model rates `west=empty` riskier than `truck=empty` (**19.2%** vs
+          **17.2%**); in replay, fresh `west=empty` triggers `risk < 12%` less than half as
+          often (**10.9%** vs **24.7%**), raising median go time from **3.2 s** to **4.8 s**,
+          timeouts from 1.4% to 3.5%, and questions from 1.9 to 2.5.
+       3. *Half-time availability:* the truck is always present and connected, while `west` is
+          present in 50% of episodes. (Meanwhile `east` looks past the truck/van, clipping 10.1%
+          and missing cars close behind the truck, crashing 1.2 to 2.0%.)
+  5. **A10 price check missed (west alone never beats both truck alone and never asking at any
+     price) — CHECKED.**
+     - Direct consequence of (4): on A10's 494 west-present episodes, `west` alone earns less
+       than `truck` alone even for free (+0.34 vs +0.52 over `never`) and spends more questions
+       (2.6 vs 2.0; 432 vs 968 bits at 3x). By the price where 3x-cost `truck` drops below
+       `west`, `west`'s 432 bits consume almost all of its +0.34 lead over `never`.
+  6. **Does the van blind spot exist on A7, and does it touch A7's result? — CHECKED.**
+     - Yes: on 200 A7 tuning episodes (7,906,000+), at t=0 s the van hides **56 of 161** cars
+       within 60 m of the truck (38 to 60 m; 56/56 visible without it); at t=15 s (even after
+       the van drifts ~2 m) it hides **105 of 455** (16 to 60 m; 104/105 visible without it).
+     - Replaying all 79 unique crash episodes from A7's first test (`night_T_A7R_T2.json`): 71
+       hit an oncoming car (7 cross traffic, 1 truck), 10 followed a fresh truck "no car", and
+       **7 of 79** (~9% of unique crash episodes) involved a car within 60 m hidden behind the
+       van.
+     - It does **not** overturn A7's passed tests: both baselines and the learner share the same
+       scene, and because A7's never-asking baseline crashes in 4.90% of crossings (2nd test),
+       the learner's crash rate (4.66%) still stays below it.
+- **Options for An (nothing built or started; An decides):**
+  - **(a) Keep the paper on A7 (recommended before tomorrow night's Dec 9 deadline).**
+    - *Reason:* A7 is the only road with a passed fresh-seed test (both tests reported together),
+      and none of the A8–A10 defects invalidate A7's result.
+    - *Cost:* 0 machine hours, 0 seeds spent; leaves full time to write and compile the 2-page
+      paper in Overleaf.
+  - **(b) Fix the geometry and message-protocol defects on a new road (A11) — only if An wants
+    to spend another ~10 to 12 hours and fresh seeds (better suited after the paper deadline,
+    unless An wants an overnight run tonight).**
+    - *Changes, each justified purely on realism (standing without the result):*
+      1. **Remove the second parked van (`p_second_occluder: 0.0`)** so the parked truck is the
+         sole occluder (matching a real blind left turn without the truck's own sensor being
+         blocked by a van behind it).
+      2. **Turn on `far_reports: True`** (do not clip distances past 60 m to 60 m) and **let an
+         empty hidden-lane broadcast reply "no car"** (instead of dropping the reply and leaving
+         a stale car in the slot).
+      3. *(Optional, to restore a genuine "which neighbor" choice without artificial 3x pricing):*
+         set **`p_truck_connected: 0.5`** (matching `TurnEnv`'s own design: not every truck is
+         connected) alongside waiting cross-street cars (`p_waiting: 0.5` or `1.0`) with
+         `far_reports: True`, so the car genuinely has to pick between truck, waiting car, and
+         hidden lane depending on who is present/connected.
+      4. *(Gate note):* if gating on a no-cross-traffic road, gate the world model on
+         hidden-lane steps (`~threat & ~sees_lane`, where A8/A9 already hit 0.825/0.826) rather
+         than mixing in the unobservable-second-car `threat=True` steps, OR report both with the
+         bar written first.
+    - *Cost:* ~10 to 12 hours compute (data, 3 world models, driver test, room check, 3 PPO
+      runs, 4,000-episode test) and fresh seed blocks; tight against a Dec 9 night deadline.
+  - **(c) Run A8b's existing 4% policy on held test seeds (63,000,000+), or change the crash
+    bar.**
+    - *Not recommended:* on 4,000 episodes, a ~0.6% vs ~0.1% crash rate will fail the written
+      bar clearly, wasting the seed block; loosening the bar post-hoc would have to be disclosed
+      as such.
+- **Choice:** pending An's decision.
+
 ## 2026-12-08: Road A8, a second try with the 4% line, end to end (An: "Yes, run it all")
 - **Context:** 04:35. A9 and A10 both stopped at their checks (entries below). I proposed ending
   on A7; An: "I think A7 is not a realistic road though. We might not need all of the extras,
