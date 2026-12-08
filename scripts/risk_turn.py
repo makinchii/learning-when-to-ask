@@ -37,7 +37,7 @@ def ask_everyone(env, asked: dict) -> int:
     """The hand rule's "everyone" without its driver: each neighbour while its answer is missing or older than 2 s."""
     pending = {t for _, t in env.pending}
     for t in TARGETS:
-        if t in env.config["absent"]:
+        if t in env.absent():
             continue            # road A8: nobody on the cross street
         m = env.messages["lane" if t == "car" else t]
         if t == "truck" and asked.get(t, 0) >= GIVE_UP and m is None:

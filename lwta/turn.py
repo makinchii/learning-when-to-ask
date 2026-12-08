@@ -23,7 +23,10 @@ NO_CROSS = {"densities": {"light": {"oncoming_rate": 0.15, "cross_rate": 0.0, "w
                           "medium": {"oncoming_rate": 0.30, "cross_rate": 0.0, "weight": 1 / 3},
                           "heavy": {"oncoming_rate": 0.45, "cross_rate": 0.0, "weight": 1 / 3}},
             "pin_parked": True, "absent": ("west", "east")}
-ROADS = {"A7": {}, "A8": NO_CROSS}
+# Dec 8 (docs/DECISIONS.md): road A9 is road A8 with, at each of the west and east stop lines, a car standing there
+# in half the episodes. The asking rules are told which stop lines are empty in the episode.
+WAITING = {**NO_CROSS, "absent": (), "p_waiting": 0.5}
+ROADS = {"A7": {}, "A8": NO_CROSS, "A9": WAITING}
 
 
 def road() -> dict:

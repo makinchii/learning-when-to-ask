@@ -76,7 +76,7 @@ class Asker:
     def request(self, env, drive: int) -> int:
         if self.when == "script":
             return self.script.get(env.steps, 0)
-        absent = env.config["absent"]       # neighbours known not to be there (road A8); empty on every earlier road
+        absent = env.absent()       # neighbours known not to be there (roads A8, A9); empty on every earlier road
         if self.when == "random":
             if self.rng.uniform() >= self.p:
                 return 0
@@ -168,7 +168,7 @@ def run_episode(env, rule, seed: int) -> dict:
     return {"seed": seed, "return": ret, "reason": info["reason"], "time": info["time"], "steps": steps,
             "requests": info["requests"], "bits": info["bits"], "by_target": info["by_target"],
             "density": info["density"], "delay": info["delay"],
-            "truck_connected": bool(env.truck.connected), "asked": asked}
+            "truck_connected": bool(env.truck.connected), "asked": asked, "waiting": sorted(env.waiting)}
 
 
 def run_rule(env, name: str, seed: int, p: float = 0.0, driver=InformedDriver) -> dict:

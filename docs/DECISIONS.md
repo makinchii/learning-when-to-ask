@@ -2,6 +2,67 @@
 
 Newest first.
 
+## 2026-12-08: Road A9, cars waiting at the cross street (every bar written before the run)
+- **Context:** An has an extension on the paper to Wednesday night (Dec 9) and wants the scenario
+  cleaned up and more realistic "without straying too far". Road A8 (entry below) is the cleaner
+  road, but in its look the request policy sends every question to the truck: with the cross
+  street empty there is nobody else worth asking, so "which neighbor" is gone and only "when" is
+  left. An asked whether to try cars waiting at the cross street (An's second version of A8 on
+  Dec 7: "no cross traffic, or at least none that is going"). I proposed a short look first and
+  then the chain once; An: "Okay. Go train it."
+- **Options:** (a) A8 as it is, run its two held tests; (b) A8 plus cars that stand at the cross
+  street's stop lines and can be asked, the answers themselves unchanged; (c) the same, and also
+  change what a waiting car's answer costs or how good it is so the sources differ more; (d)
+  cross traffic that sometimes waits and sometimes goes.
+- **Choice:** (b), as road A9 (`WAITING` in `lwta/turn.py`, `LWTA_ROAD=A9`). Not (c): tuning the
+  answers until the result looks good is the thing the paper already has to admit about A7. Not
+  (d): moving cross traffic is what A8 took out.
+- **The road:** road A8, and at each of the west and the east stop line a car stands in half the
+  episodes (drawn separately, so a quarter have neither), for the whole episode, held still like
+  the truck. It answers the existing "west" / "east" question as a cross-street car did on A7:
+  the nearest oncoming car it can see, exact distance and speed, 164 bits, nothing on whether
+  that car will yield. The west car looks straight up the hidden lane; the east car looks past
+  the truck and the van, so a car close behind them is hidden from it. Every car is connected, as
+  since Dec 2. The hand-written asking rules are told which stop lines are empty in the episode
+  (`env.absent()`), as A8's rules are told the street is empty; the request policy is not told,
+  but the cars are in its picture of the road. Checked before the run: a waiting car moves
+  0.0000 m in 60 episodes, the road's right-of-way rules never see a conflict with one (0 of
+  18,738 pairs), 794 replies to 822 questions sent to an occupied stop line and none from an
+  empty one, and A7's and A8's episodes come out identical with the new code (64 rows).
+- **Bars.**
+  - *The look (`scripts/look_a9.py`, 1,000 episodes, tuning seeds 7,915,000+, the careful
+    hand-written driver, asking free).* Both: (1) the peeking rule sends at least 15% of its
+    questions to waiting cars; (2) asking the west car alone, or the east car alone, beats asking
+    the truck alone on the episodes where that car stands, 95% interval above zero. Missed: A9 is
+    dropped and nothing is trained.
+  - *The chain (`LWTA_ROAD=A9 python scripts/road_a8.py run`):* the five stages and the bars of
+    the A8 entry below, word for word, on A9's seeds: data 64,000,000+, gate 65,000,000+, the
+    line on tuning 7,913,000+, the driver's test 66,000,000+, the room check on tuning
+    7,914,000+, the request policy's test 67,000,000+ (4,000 episodes). No zero-shot look.
+  - *One rule that differs from A8, written now and not after the fact:* if the world model
+    misses its gate (AUC under 0.80, as on A8), the chain goes on with the tuning-seed stages as
+    looks and both fresh-seed tests (66 and 67,000,000+) are held for An. A8's model missed at
+    0.783 and I expect the same here; stopping the machine for the night at a bar An has twice
+    chosen to look past would cost the one night there is.
+  - *Reported, not a bar:* the share of the policy's questions that go to a waiting car in
+    episodes where one stands, against episodes where none does. That number is the "which
+    neighbor" evidence.
+- **Why:** it is the smallest change that gives the car a second kind of neighbour without
+  bringing back moving cross traffic, and it uses a question and an answer that already exist.
+- **Cost:** one night of the machine and the one cleanup round there is time for; if a bar is
+  missed there is no second try before Wednesday, and the fallback is A8, whose two tests are
+  still unrun. A waiting car that sits for 30 s with a clear view is a little odd; the story is
+  that it is waiting to cross the same stream. **A correction to what I told An on Dec 7:** I
+  said twice that the truck is connected in half the episodes. It is not: the scene sets every
+  car and the truck connected (`CONNECTED`, Dec 2), on A7 and A8. So a waiting car does not fill
+  a gap the truck leaves; what it adds is an exact report where the truck's is noisy and stops
+  at 60 m.
+- **Prediction:** the look's bar 1 is met (the peeking rule will like the exact report); bar 2
+  is a coin flip, because the truck's noisy report may already be enough for the careful driver.
+  If the chain runs: the gate is missed near 0.78, the tuning stages pass as on A8, and the
+  policy splits its questions between the truck and the west car.
+- **Hindsight:** (to fill)
+
 ## 2026-12-07: Road A8 after the missed gate: looks on tuning seeds only, both tests held
 - **Context:** the road A8 chain (entry below) stopped at its first bar at 11:41. The new world
   model's ranking AUC on all sampled steps was 0.783 against a bar of 0.80 (gate seeds

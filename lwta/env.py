@@ -82,6 +82,9 @@ DEFAULT_CONFIG = {
     # learner is not told and a question to one is still charged.
     "pin_parked": False,
     "absent": (),
+    # Dec 8 road A9, off by default: the chance, for the west and for the east stop line each, that a car stands
+    # there for the whole episode. It answers the "west" / "east" question like any cross-street car.
+    "p_waiting": 0.0,
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -246,6 +249,12 @@ class BlindTurnEnv(gym.Env):
         self._populate(ONCOMING_LANES[0], self.ctx["oncoming_rate"], self._spawn_oncoming, c["hidden_extra"])
         self._populate("o1R", self.ctx["cross_rate"], lambda long: self._spawn_cross(1, long))
         self._populate("o3R", self.ctx["cross_rate"], lambda long: self._spawn_cross(3, long))
+        self.waiting = {}
+        if c["p_waiting"] > 0:
+            for target, corner in (("west", 1), ("east", 3)):
+                if rng.uniform() < c["p_waiting"]:
+                    self.waiting[target] = self._npc((f"o{corner}R", f"i{corner}R", 0), ACCESS - 3.0, 0.0, f"x{(corner + 2) % 4}O",
+                                                     "cross", connected=bool(rng.uniform() < c["p_cross_connected"]), base_speed=0.0)
         self.reply_random = np.random.default_rng(rng.integers(2**63)) if c["reply_rng"] else rng
         self.done_reason = None
         return self._observe(), self._info()
@@ -441,6 +450,8 @@ class BlindTurnEnv(gym.Env):
                 for v in (self.truck, self.van):
                     if v is not None and self.time < v.depart_time:
                         v.speed, v.action = 0.0, {"steering": 0.0, "acceleration": 0.0}
+            for v in self.waiting.values():
+                v.speed, v.action = 0.0, {"steering": 0.0, "acceleration": 0.0}
             self.road.step(dt)
             self.time += dt
             if self.ego.crashed:
@@ -488,6 +499,13 @@ class BlindTurnEnv(gym.Env):
         self.road.vehicles = keep
 
     # ---------------------------------------------------------- communication
+    def absent(self) -> tuple:
+        """Neighbours the hand-written asking rules know are not there: the road's list, and on a road with
+        waiting cars a stop line nobody stands at. The learner is not told."""
+        if not self.config["p_waiting"] > 0:
+            return tuple(self.config["absent"])
+        return tuple(self.config["absent"]) + tuple(t for t in ("west", "east") if t not in self.waiting)
+
     def _send_request(self, target: str) -> float:
         self.last_requests = []
         if target == "none":
