@@ -2,6 +2,31 @@
 
 Newest first.
 
+## 2026-12-08: After A8's driver missed its crash bar, a look at lower risk lines (tuning seeds, no test)
+- **Context:** 03:30. A8's driver's test missed its third bar (entry below): 6 crashes in 966
+  crossings with the 6% line when asking everyone, against none for the careful driver. Bars 1
+  and 2 passed with room. An is away and the machine is idle.
+- **Options:** (a) nothing until An answers; (b) a look on unused tuning seeds at lower lines,
+  to see whether a line exists that would hold all three bars; (c) a second driver's test at a
+  lower line on a fresh seed block; (d) the request policy's test anyway.
+- **Choice:** (b). It spends no test seed and decides nothing. (c) is a second try after a miss
+  and (d) goes past a stop written before the run: both are An's.
+- **What runs:** `scripts/risk_turn.py` on road A8 with `runs/wm_a8`, lines 2%, 3%, 4% and 6%,
+  4,000 episodes each, tuning seeds 7,916,000 to 7,919,999, asking free.
+- **What I will read (a look cannot pass):** per line, the three bars' numbers. With 4,000
+  episodes the crash rates are known four times better than in the test. The question is
+  whether some line under 6% has a crash rate, asking everyone, inside the interval of the
+  careful driver's, while never asking still beats the bold driver and asking still helps. If
+  none does, the line is not the cause and the crashes come from answers that are late or
+  wrong, which a lower line cannot fix.
+- **Cost:** about 30 minutes and 4,000 tuning seeds. Picking a line after seeing a test fail is
+  fitting to the miss: whatever this suggests needs a fresh seed block, bars written first and
+  An's word, and a new line means the request policy trains again (about 5 hours), because it
+  was trained with the 6% driver.
+- **Prediction:** 4% roughly halves the crashes when asking and costs under 0.1 of return; 2%
+  makes the car wait out the clock when it cannot ask and bar 1 gets close.
+- **Hindsight:** (to fill)
+
 ## 2026-12-08: Road A8's two held tests run if the A9 experiment stops (An: "Yes, run A8")
 - **Context:** A8's looks all passed on tuning seeds (Dec 7 entries) after its world model
   missed the gate (0.783 against 0.80); its two fresh-seed tests were held for An. With the A9
@@ -23,7 +48,32 @@ Newest first.
   road whose world model missed its gate, and is reported that way, as A7's driver is.
 - **Prediction:** the driver's test passes (its tuning margins were wide). The request policy's
   test passes at the lowest price and is close at the middle one (+0.13 +/- 0.07 on tuning).
-- **Hindsight:** (to fill)
+- **Hindsight:**
+  - *Dec 8, 03:23. The driver's test: NOT met, 2 of 3 bars. The request policy's test was not
+    run.* Started 03:21 when the A9 run stopped. Seeds 62,000,000+ are used; 63,000,000+ are
+    unused.
+    | 1,000 episodes, asking free | return | arrives | crashes | timeouts | crashes per crossing |
+    |---|---|---|---|---|---|
+    | bold hand-written driver | -1.046 | 71% | 292 | 0 | 29.2% |
+    | careful driver, never asking | -1.473 | 38% | 0 | 624 | 0.0% |
+    | careful driver, asking everyone | +0.426 | 98% | 0 | 19 | 0.0% |
+    | risk-line driver (6%), never asking | -0.310 | 81% | 19 | 170 | 2.3% |
+    | risk-line driver (6%), asking everyone | +0.321 | 96% | 6 | 34 | 0.6% |
+    Bar 1, never asking minus the bold driver: +0.74 +/- 0.18, pass. Bar 2, asking everyone minus
+    never asking: +0.63 +/- 0.08, pass. **Bar 3, crashes per crossing when asking everyone:
+    0.6% (6 of 966) against the careful driver's 0.0% (0 of 981), FAIL**: the interval is 0.5
+    points, so it is over by 0.1. Reported: asking everyone, it trails the careful driver by
+    0.11 +/- 0.04.
+  - *How close.* With the careful driver at zero crashes the bar allows three crashes in about
+    970 crossings. The tuning look had exactly three (0.3%); the test had six. That is within
+    what chance does to a rate near 0.4%, which also means the tuning pass was luck as much as
+    the test miss was: a driver whose true rate is near 0.4% misses this bar more often than not.
+  - *Predictions:* the driver's test passes, wrong. I read "wide margins" off bars 1 and 2 and
+    did not look at how little room bar 3 had (three crashes allowed, three seen).
+  - *What it means for A8:* on this road the careful hand-written driver never crashes, so any
+    crash by the model-based driver shows. On A7 the same bar was easy because the careful
+    driver itself crashed in 2.4% of crossings. A8's request policy stays a tuning-seed look.
+    What runs next is An's decision; a look at lower lines is the entry above.
 
 ## 2026-12-08: Road A9 again, with the model-based driver (An's call after the missed look)
 - **Context:** the A9 look (entry below) missed its second bar with the careful hand-written

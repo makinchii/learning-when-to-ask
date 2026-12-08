@@ -44,11 +44,16 @@
   missed), line 12%, room check met; test seeds 66 and 67,000,000+ unused, tuning 7,913,000 to
   7,914,999 used. Table and a what-if for a pricier truck message (arithmetic only, An's
   question): Hindsight of the "Road A9 again" entry of `docs/DECISIONS.md`.
-- **Road A8's two held tests (Dec 8, started 03:21 on An's "Yes, run A8"):**
-  `python scripts/road_a8.py tests`, log `runs/turn/a8_chain.log`. The driver's test (1,000
-  episodes, seeds 62,000,000+, the 6% line), then, only if its three bars are met, the request
-  policy's test (4,000 episodes, seeds 63,000,000+). Each runs once. Bars: the top entry of
-  `docs/DECISIONS.md`; the result goes in its Hindsight.
+- **Road A8's driver's test (Dec 8, 03:23, on An's "Yes, run A8"): NOT met, 2 of 3 bars**
+  (`python scripts/road_a8.py tests`, log `runs/turn/a8_chain.log`, seeds 62,000,000+, used).
+  Never asking beats the bold driver by +0.74 +/- 0.18 and asking gains +0.63 +/- 0.08, but
+  the crash bar failed: 6 crashes in 966 crossings (0.6%) against the careful driver's 0 in
+  981. **The request policy's test was not run** (seeds 63,000,000+ unused); A8's request
+  policy stays a tuning-seed look. Hindsight of the "A8's two held tests" entry.
+- **A look at lower risk lines on A8 (Dec 8, about 03:30, tuning seeds 7,916,000 to
+  7,919,999, no test):** lines 2 / 3 / 4 / 6%, 4,000 episodes each, files
+  `runs/turn/a8_low_line_*.json` and `.log`. Top entry of `docs/DECISIONS.md`. What runs after
+  it is An's decision.
 
 
 ## Goal

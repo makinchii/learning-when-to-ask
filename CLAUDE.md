@@ -105,10 +105,11 @@ state, the next steps, the seeds used and the commands.
   driver the west car is nearly as good as the truck (-0.08 +/- 0.05) but never better, so
   there is no reason to ask anybody but the truck. On A7 and A8 every car and the truck are
   connected (the truck always answers).
-- **Road A8's two held tests (Dec 8, started 03:21, An: "Yes, run A8"):** `python
-  scripts/road_a8.py tests`; the driver's on seeds 62,000,000+, then the request policy's on
-  63,000,000+ (4,000 episodes) only if the driver's three bars are met. Result: Hindsight of the
-  top entry of `docs/DECISIONS.md`.
+- **Road A8's driver's test (Dec 8, 03:23, An: "Yes, run A8"): NOT met, 2 of 3 bars.** The
+  crash bar failed (6 crashes in 966 crossings against the careful driver's 0 in 981); the other
+  two passed with room. **The request policy's test was not run** (seeds 63,000,000+ unused;
+  62,000,000+ used). A8 is in no deliverable. A look at lower risk lines on tuning seeds
+  7,916,000 to 7,919,999 followed (top entry of `docs/DECISIONS.md`); what runs next is An's call.
 - **Open idea from An (Dec 8), not built:** a truck whose message costs more. From saved A9
   episodes, at two to three times the bits the west car alone beats the truck alone over a
   range of prices; it needs a stand-alone reason, An's decision and bars first.
