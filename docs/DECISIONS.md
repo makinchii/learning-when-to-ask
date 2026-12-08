@@ -102,6 +102,20 @@ Newest first.
     question, 39 followed questions to the truck only. So it is the worry of 04:55: in about 1
     episode in 100 the truck says clear when it is not, the 4% driver goes on that, and the
     policy did not learn to check with the hidden lane first (1% of its questions).
+  - *Correction, 11:40 (An asked why the truck says clear when it is not).* My reason above and
+    in the 04:55 worry, a noisy report, was a guess and it is wrong: on these roads the truck
+    never randomly misses a car (`truck_misses` is off). I replayed the 14 crash episodes
+    (`runs/turn/a8b_crash_replay.json`). In 13 the truck answered "no car" while a car was 54 to
+    63 m from the stop line, and in all 13 it was inside the truck's 60 m range (49 to 58 m from
+    the truck) but hidden from it: the van parked 3 m behind the truck blocks the truck's view up the lane. At the
+    start of 200 episodes, of 148 cars within 60 m of the truck it sees 85 (23 to 48 m away) and
+    not 63 (38 to 59 m away), and it would see all 63 with the van gone. So the truck sees about
+    45 m, not 60. Cars come at 14 to 16 m/s, the answer is 0.2 to 1.2 s old when the driver
+    goes, and the turn takes 3 to 4 s from there, so a car 55 m out when the truck answered
+    arrives while the ego is across its lane. Even a full 60 m would be about 4 s of traffic
+    for a manoeuvre that needs a little more than 4 s. The world model knows it: its risk at the go was 3.3
+    to 4.0% in all 14, just under the 4% line. The 14th crash is the driver's: it went with the
+    truck reporting a car at 36 m.
   - *A caveat on the interval, not a change to the bar.* The bar's interval counts the 8,412
     crossings as separate, as it has since Dec 4. They are 1,000 episodes seen nine times. With
     the episode as the unit the difference is +0.47 +/- 0.48 points, so by that count it would
