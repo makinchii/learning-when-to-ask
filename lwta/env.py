@@ -85,6 +85,9 @@ DEFAULT_CONFIG = {
     # Dec 8 road A9, off by default: the chance, for the west and for the east stop line each, that a car stands
     # there for the whole episode. It answers the "west" / "east" question like any cross-street car.
     "p_waiting": 0.0,
+    # Dec 8 road A10, 1 by default: how many times the bits of any other direct message the truck's question and
+    # its answer cost.
+    "truck_bits_x": 1,
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -511,7 +514,7 @@ class BlindTurnEnv(gym.Env):
         if target == "none":
             return 0.0
         c = self.config
-        bits = c["header_bits"]["broadcast" if target == "lane" else "direct"]
+        bits = c["header_bits"]["broadcast" if target == "lane" else "direct"] * (c["truck_bits_x"] if target == "truck" else 1)
         self.log["requests"] += 1
         self.log["by_target"][target] += 1
         self.log["request_times"].append((self.time, target, self.ego_progress()))
@@ -535,7 +538,7 @@ class BlindTurnEnv(gym.Env):
             if reply is not None and self.config["share_views"] and self.viewer is not None:
                 self.views[SLOT_OF[target]] = self._view(self.viewer, target == "truck")
             if reply is not None:
-                bits = self.config["payload_bits"][SLOT_OF[target]]
+                bits = self.config["payload_bits"][SLOT_OF[target]] * (self.config["truck_bits_x"] if target == "truck" else 1)
                 self.log["bits"] += bits
                 cost += self.cost * bits / 100.0
                 self.log["paid"] += self.cost * bits / 100.0

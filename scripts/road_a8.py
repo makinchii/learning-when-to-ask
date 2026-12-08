@@ -12,6 +12,9 @@ stops at the first bar that is missed.
   ROAD_SMOKE=1 ...                   tiny sizes on smoke seeds, own files, goes on whatever the bars say
   LWTA_ROAD=A9 ...                   the same chain on road A9 (Dec 8: A8 plus cars waiting at the cross street), its own
                                      seeds and files (a9_*); no zero-shot look; if the gate is missed it goes on as a look
+  LWTA_ROAD=A10 ... look             road A10 (Dec 8: A9 with the truck's message at three times the bits): A9's model and
+                                     line as they are, then the room check, a price check, and the request policy with a
+                                     fourth bar on whom it asks; A9's two unused test blocks are its tests, held
 
 Stages: data with go-now labels (seeds 60,000,000+), three world-model copies, the gate (61,000,000+), the risk
 line picked on tuning seeds 7,910,000+, the driver's test (62,000,000+), room for a good asker on tuning seeds
@@ -30,9 +33,9 @@ import sys
 import time
 
 SMOKE = os.environ.get("ROAD_SMOKE") == "1"
-ROAD = "A9" if os.environ.get("LWTA_ROAD") == "A9" else "A8"
+ROAD = os.environ.get("LWTA_ROAD") if os.environ.get("LWTA_ROAD") in ("A9", "A10") else "A8"
 PRE = f"smoke_{ROAD.lower()}" if SMOKE else ROAD.lower()
-DATA, WM, OUT = f"runs/turn_{PRE}_data_cf", f"runs/wm_{PRE}", "runs/turn"
+DATA, WM, OUT = f"runs/turn_{PRE}_data_cf", f"runs/wm_{PRE.replace('a10', 'a9')}", "runs/turn"     # A10 drives with A9's model
 LOG, STATE = f"{OUT}/{PRE}_chain.log", f"{OUT}/{PRE}_state.json"
 ALL, BESIDE = (4, 2) if SMOKE else (30, 18)         # workers: alone, and while the zero-shot look runs (it takes 12)
 LINES = (0.06, 0.08, 0.10, 0.12)
@@ -42,7 +45,8 @@ N = dict(data=500, epochs=1, gate=16, line=8, driver=8, room=8, zero=8, test=16)
     dict(data=4000, epochs=20, gate=1000, line=1000, driver=1000, room=1000, zero=1000, test=4000)
 SEED = dict(data=7_901_600, gate=7_902_200, line=7_902_300, driver=7_902_400, room=7_902_500, zero=7_902_600) if SMOKE else \
     dict(data=60_000_000, gate=61_000_000, line=7_910_000, driver=62_000_000, room=7_911_000, zero=7_912_000) if ROAD == "A8" else \
-    dict(data=64_000_000, gate=65_000_000, line=7_913_000, driver=66_000_000, room=7_914_000)
+    dict(data=64_000_000, gate=65_000_000, line=7_913_000, driver=66_000_000, room=7_914_000) if ROAD == "A9" else \
+    dict(driver=66_000_000, room=7_920_000)
 PY = sys.executable
 
 os.environ["LWTA_ROAD"] = ROAD
@@ -101,6 +105,9 @@ def zero():
 
 def run(look=False):
     state = json.load(open(STATE)) if os.path.exists(STATE) else {"done": []}
+    if ROAD == "A10" and not state["done"]:     # A9's model, gate and line as they are; its gate was missed, so a look
+        a9 = json.load(open(STATE.replace("a10", "a9")))
+        state = {"done": ["zero", "data", "world model", "gate", "line"], "gate": a9["gate"], "line": a9["line"], "look": True}
     if (ROAD != "A8" or os.path.exists(f"{OUT}/{'smoke' if SMOKE else 'night'}_Z_A8R_verdict.json")) and "zero" not in state["done"]:
         state["done"].append("zero")            # the zero-shot look finished before the chain stopped (road A8 only)
     look = look or state.get("look", False)
@@ -201,6 +208,28 @@ def run(look=False):
         if not state["waiting"]["met"] and not SMOKE:
             stop(state, "the waiting cars are not worth asking with this driver")
 
+    def dearer():
+        """Road A10: with the truck's message at three times the bits, is the west car the one to ask at some price?"""
+        import check_turn as ct
+        by = ct.group(json.load(open(f"{OUT}/{'smoke_' if SMOKE else ''}room_{ROAD.lower()}.json")))
+        west = [i for i, r in enumerate(by["never"]) if "west" in r["waiting"]]
+        rows = []
+        for m in (2, 4, 8):
+            p = m * state["room"]["unit"]
+            d_truck = ct.ci((ct.ret(by["west"], p) - ct.ret(by["truck"], p))[west])
+            d_never = ct.ci((ct.ret(by["west"], p) - ct.ret(by["never"], p))[west])
+            rows.append({"units": m, "price": p, "west_minus_truck": d_truck, "west_minus_never": d_never,
+                         "ok": bool(d_truck[0] - d_truck[1] > 0 and d_never[0] - d_never[1] > 0)})
+        state["dearer"] = {"met": any(r["ok"] for r in rows), "episodes": len(west), "prices": rows}
+        say(f"price check: bar {'MET' if state['dearer']['met'] else 'NOT met'}; the {len(west)} episodes with a west car, west car "
+            "alone minus truck alone / minus never asking: " + "; ".join(
+                f"{r['units']} units {r['west_minus_truck'][0]:+.2f} +/- {r['west_minus_truck'][1]:.2f} / "
+                f"{r['west_minus_never'][0]:+.2f} +/- {r['west_minus_never'][1]:.2f}" for r in rows) + " (bar: both above zero at one price)")
+    if ROAD == "A10":
+        stage("price check", dearer)
+        if not state["dearer"]["met"] and not SMOKE:
+            stop(state, "the west car is not the one to ask at any of the three prices")
+
     def learner():
         wait("learner", [start("learner", ["scripts/risk_learner.py", "run", *([] if look else ["chain"]), ALL], LWTA_UNIT=repr(state["room"]["unit"]),
                                LWTA_TEST_N=N["test"], **drv)])
@@ -210,8 +239,27 @@ def run(look=False):
                 v = json.load(open(path))
                 state[tag] = v["bars"]
                 say(f"request policy, {title}: {'PASS' if v['passed'] else 'NOT passed'}, bars {v['bars']} ({OUT}/{PRE}_learner.log)")
+                if ROAD == "A10":
+                    which(state, tag)
     stage("request policy (look, tuning seeds only)" if look else "request policy", learner)
     say("done")
+
+
+def which(state, tag):
+    """Road A10's fourth bar: the request policy asks the west car when there is one, and not when there is none."""
+    name = f"{OUT}/{'smoke' if SMOKE else 'night'}_{tag}_{ROAD}R"
+    rows, v = json.load(open(f"{name}_T2.json"))["learner"], json.load(open(f"{name}_verdict.json"))
+    price = next((x["price"] for x in v["prices"] if x["q"] >= 0.3), None)      # the lowest price at which it asks at all
+
+    def share(present):
+        at = [r for r in rows if r["price"] == price and ("west" in r["waiting"]) == present]
+        asked = sum(r["requests"] for r in at)
+        return sum(r["by_target"]["west"] for r in at) / asked if asked else 0.0
+    here, away = share(True), share(False)
+    met = bool(price is not None and here >= 0.30 and here - away >= 0.20)
+    state[f"which_{tag}"] = {"met": met, "price": price, "west_share_with": here, "west_share_without": away}
+    say(f"whom it asks: bar {'MET' if met else 'NOT met'}; at a price of {price}, the west car gets {here:.0%} of its questions in "
+        f"episodes with a west car and {away:.0%} in episodes without (bar: at least 30%, and 20 points apart)")
 
 
 def tests():
@@ -237,6 +285,8 @@ def tests():
                                 LWTA_TEST_N=N["test"], **drv)])
     v = json.load(open(verdict))
     state["T"] = v["bars"]
+    if ROAD == "A10":
+        which(state, "T")
     json.dump(state, open(STATE, "w"), indent=1)
     say(f"request policy, the real test: {'PASS' if v['passed'] else 'NOT passed'}, bars {v['bars']} ({OUT}/{PRE}_learner_test.log)")
     say("done")

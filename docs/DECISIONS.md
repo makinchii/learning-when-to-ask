@@ -2,6 +2,51 @@
 
 Newest first.
 
+## 2026-12-08: Road A10, the truck's message costs three times as much (An's idea and An's number)
+- **Context:** on road A9 the waiting cars were not worth asking (entry of 03:20 below): the west
+  car is nearly as good as the truck, never better, and the truck is always there. An had asked
+  "What if costs were different? If the truck was more expensive?"; I answered with arithmetic
+  on saved episodes and built nothing, which An pointed out at 03:35 ("I thought we were going
+  to experiment with different costs?"). Asked how much more, An picked 3 times.
+- **Options:** (a) the truck at 2 times: easier to defend, but from the saved A9 episodes the
+  west car only wins between prices of 0.037 and 0.091; (b) 3 times: it wins from 0.016 to
+  0.091; (c) stay on A7 and run nothing.
+- **Choice:** (b), An's. Road A10 = road A9 with `truck_bits_x: 3` (`DEAR_TRUCK` in
+  `lwta/turn.py`, `LWTA_ROAD=A10`): a question to the truck costs 300 bits and its answer 192,
+  against 100 and 64 for a car. Nothing else changes: the answers, the driver, the world model.
+- **Why a look and what it reuses:** the driver never sees a price, so A10 drives with A9's
+  model (`runs/wm_a9`, gate AUC 0.786, missed) and A9's 12% line. Because that gate was missed
+  this is a look on tuning seeds, as A9 was. A9 is dropped, so its two unused test blocks pass
+  to A10: the driver's test 66,000,000+ and the request policy's test 67,000,000+, both held for
+  An. With asking free an A10 episode is an A9 episode, so that driver's test serves both.
+- **Stages and bars** (`LWTA_ROAD=A10 python scripts/road_a8.py look`), written before the run:
+  1. *Room check*, 1,000 episodes, new tuning seeds 7,920,000+, asking free: its Dec 6 bar.
+     Missed: stop.
+  2. *Price check, new, on those rows.* On the episodes with a west car, at one or more of the
+     three training prices (2, 4, 8 units): asking the west car alone beats asking the truck
+     alone **and** beats never asking, both 95% intervals above zero. Missed: stop; three times
+     was not enough to make the west car the one to ask, and five hours of training would teach
+     the policy what it learned on A8.
+  3. *Request policy:* three runs, setup T2, trained on A10, scored on the room check's
+     episodes. The Dec 4 three bars, unchanged: crashes per crossing not above never asking's by
+     more than the interval; at 2 of 3 prices it beats never asking and random asking at its own
+     rate; at 2 of 3 prices it beats the best simple rule (which can now be "ask the west car").
+  4. *Whom it asks, new:* at the lowest of the three prices at which it asks 0.3 questions an
+     episode or more, the west car gets at least 30% of its questions in episodes with a west
+     car, and that share is at least 20 points above the share in episodes with none. The
+     thresholds are mine, picked before any A10 policy exists. A pass of the look is 1 to 4
+     together.
+- **Cost:** about 5 hours of the machine. It shapes the result: the price was chosen after
+  seeing that equal prices give the policy no reason to choose. The paper needs a reason for
+  the price that stands without the result (my suggestion, An to decide: the truck sends a full
+  sensor report where a car sends one tracked vehicle) and has to say the factor was picked this
+  way. The policy is not told the truck costs more; it sees one price and has to learn the rest
+  from what it is charged.
+- **Prediction:** stages 1 and 2 are met (the arithmetic says the west car wins at 2 and 4
+  units). The Dec 4 bars: met at the lowest price, uncertain at the second. Bar 4 is a coin
+  flip: on A7 and A8 the policy learned how much to ask more than whom.
+- **Hindsight:** (to fill)
+
 ## 2026-12-08: After A8's driver missed its crash bar, a look at lower risk lines (tuning seeds, no test)
 - **Context:** 03:30. A8's driver's test missed its third bar (entry below): 6 crashes in 966
   crossings with the 6% line when asking everyone, against none for the careful driver. Bars 1

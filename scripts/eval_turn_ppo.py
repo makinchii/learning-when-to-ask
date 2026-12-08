@@ -52,7 +52,7 @@ def learner(args):
             ret, steps, done = ret + r, steps + 1, term or trunc
         rows.append({"rule": run or "loop_never", "price": price, "seed": s, "return": ret, "reason": info["reason"],
                      "steps": steps, "requests": info["requests"], "bits": info["bits"],
-                     "by_target": info["by_target"], "density": info["density"]})
+                     "by_target": info["by_target"], "density": info["density"], "waiting": sorted(env.waiting)})
     return rows
 
 
