@@ -27,6 +27,11 @@
   `python scripts/road_a8.py look` runs the tuning-seed stages as looks (line, room check,
   request policy trained and scored on tuning seeds). **Held for An's decision:** the driver's
   test (seeds 62,000,000+) and the request policy's test (63,000,000+); both unused.
+  **Dec 7, 16:43: the looks are done, nothing is running.** The 6% line met the driver's three
+  bars, the room check's bar was met (unit price 0.0481), and the request policy met its three
+  tuning bars: +0.37 +/- 0.08 / +0.13 +/- 0.07 / 0.00 over never asking at 0.096 / 0.192 / 0.385,
+  with 1.6 / 1.3 / 0.0 questions, all to the truck. Looks on tuning seeds after a missed gate,
+  not results. Tables: Hindsight of the newest entry of `docs/DECISIONS.md`.
 
 
 ## Goal

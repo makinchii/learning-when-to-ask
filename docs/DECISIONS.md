@@ -49,6 +49,26 @@ Newest first.
   - A bug of mine stopped the run for 4 minutes here: `room_turn.report()` did not return its
     verdict on the path where the bar is met (an edit lost in a shell heredoc; the smoke run only
     took the other path). Fixed; the saved room rows were read again, not re-run.
+  - *The request policy, 16:43 (three runs, 300 updates each, 4 h 40 min; scored on the room
+    check's 1,000 episodes, seeds 7,911,000+):* tuning bars MET, 3 of 3.
+    | price | minus never asking | minus random at its rate | minus best simple rule | peeking rule minus it | questions |
+    |---|---|---|---|---|---|
+    | 0.096 | +0.37 +/- 0.08 | +0.58 +/- 0.08 | +0.09 +/- 0.04 (truck alone) | +0.28 | 1.6 |
+    | 0.192 | +0.13 +/- 0.07 | +0.63 +/- 0.08 | +0.13 +/- 0.07 (never asking) | +0.40 | 1.3 |
+    | 0.385 | 0.00 | 0.00 | 0.00 | +0.10 | 0.0 |
+    Crashes per crossing 1.5% against 2.0% never asking. Every question goes to the truck: none
+    to the hidden lane (the peeking rule sends 41% there) and none to the empty cross street,
+    which it was never told is empty. It beats the truck kept fresh (2.2 questions) with 1.6, so
+    some of the gain is timing. For scale, A7's tuning score at its lowest price was +0.13 +/-
+    0.07 with 6.6 questions; each road is priced in its own unit, so the two are not one
+    measurement.
+  - **What this is and is not.** A look on tuning seeds after a missed gate: the line, the unit
+    price and this score all come from the same tuning blocks, and on A7 a tuning pass was
+    followed by 1 of 3 bars on the first real test. It is not a result and goes in no
+    deliverable. It does say the two held tests are worth their seeds if An wants A8 reported:
+    the driver's test (62,000,000+, 1,000 episodes, about 10 minutes) and, on a pass, the request
+    policy's test (63,000,000+, 4,000 episodes). Both still unused; the chain's own rule (stop at
+    the gate) says not to run them, so it is An's call.
 
 ## 2026-12-07: Road A8, the blind turn with no cross traffic (every bar written before the run)
 - **Context:** on the morning of the talk An saw the van behind the truck drift backwards in the

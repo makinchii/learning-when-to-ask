@@ -93,6 +93,10 @@ state, the next steps, the seeds used and the commands.
   **It stopped at the world-model gate at 11:41 (AUC 0.783, bar 0.80).** `python
   scripts/road_a8.py look` then ran the tuning-seed stages as looks; the driver's test and the
   request policy's test are held for An's decision (seeds 62 and 63,000,000+ unused).
+  **The looks ended at 16:43, nothing is running:** the 6% line met the driver's bars, the room
+  check's bar was met, and the request policy met its three tuning bars (+0.37 / +0.13 / 0.00
+  over never asking, 1.6 / 1.3 / 0.0 questions, all to the truck). Tuning seeds after a missed
+  gate: not a result, in no deliverable.
 - **Slides:** `docs/talk/slides.html` (on disk only), PDF at `out/submit/slides.pdf`; paper draft
   `out/submit/paper.tex` (never compiled; An compiles in Overleaf).
 
