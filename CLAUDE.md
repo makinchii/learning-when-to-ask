@@ -108,11 +108,15 @@ state, the next steps, the seeds used and the commands.
 - **Road A8's driver's test (Dec 8, 03:23, An: "Yes, run A8"): NOT met, 2 of 3 bars.** The
   crash bar failed (6 crashes in 966 crossings against the careful driver's 0 in 981); the other
   two passed with room. **The request policy's test was not run** (seeds 63,000,000+ unused;
-  62,000,000+ used). A8 is in no deliverable. A look at lower risk lines on tuning seeds
-  7,916,000 to 7,919,999 followed (top entry of `docs/DECISIONS.md`); what runs next is An's call.
-- **Open idea from An (Dec 8), not built:** a truck whose message costs more. From saved A9
-  episodes, at two to three times the bits the west car alone beats the truck alone over a
-  range of prices; it needs a stand-alone reason, An's decision and bars first.
+  62,000,000+ used). A8 is in no deliverable. A look at lower risk lines (tuning seeds 7,916,000
+  to 7,919,999, used): the 4% line would hold all three bars but gains less; not acted on.
+- **Road A10 (Dec 8, started 04:03; An's idea, An picked "3 times"):** road A9 with the truck's
+  message at three times the bits (`LWTA_ROAD=A10`), A9's model and 12% line, a look on tuning
+  seeds 7,920,000+. `LWTA_ROAD=A10 python scripts/road_a8.py look` (log
+  `runs/turn/a10_chain.log`): room check, a price check, then the request policy with a fourth
+  bar on whom it asks. Bars in the "Road A10" entry of `docs/DECISIONS.md`. Both fresh-seed
+  tests (66 and 67,000,000+) are held for An. The paper would need a reason for the price that
+  stands without the result.
 - **Slides:** `docs/talk/slides.html` (on disk only), PDF at `out/submit/slides.pdf`; paper draft
   `out/submit/paper.tex` (never compiled; An compiles in Overleaf).
 

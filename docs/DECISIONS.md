@@ -70,7 +70,26 @@ Newest first.
   was trained with the 6% driver.
 - **Prediction:** 4% roughly halves the crashes when asking and costs under 0.1 of return; 2%
   makes the car wait out the clock when it cannot ask and bar 1 gets close.
-- **Hindsight:** (to fill)
+- **Hindsight:**
+  - *Dec 8, 04:03 (4,000 episodes a line, tuning seeds 7,916,000+, now used; a look, no test).*
+    The careful driver, asking everyone: +0.447, no crashes.
+    | line | never asking | asking everyone | crashes per crossing, asking | asking minus never | behind the careful driver | three bars |
+    |---|---|---|---|---|---|---|
+    | 2% | -0.301 | -0.235 | 0.0% | +0.07 +/- 0.01 | 0.68 | met |
+    | 3% | -0.294 | -0.046 | 0.0% | +0.25 +/- 0.02 | 0.49 | met |
+    | 4% | -0.293 | +0.169 | 0.1% | +0.46 +/- 0.03 | 0.28 | met |
+    | 6% | -0.260 | +0.344 | 0.5% | +0.60 +/- 0.04 | 0.10 | crash bar missed |
+  - *What it says.* The 6% line's crash rate when asking is about 0.5% on 4,000 episodes, so
+    the test's miss was the driver and not bad luck. The line is the cause: at 4% the crashes
+    all but go (0.1%) and all three bars hold. It costs return: at 4% asking everyone gains 0.18
+    less than at 6% and the driver trails the careful one by 0.28 instead of 0.10, because a
+    stricter line waits out more episodes (9% time out against 3%).
+  - *Predictions:* 4% halves the crashes: it cut them to a fifth. Cost under 0.1: right when
+    never asking (0.03), wrong when asking (0.18). 2% close on bar 1: wrong, bar 1 holds at every
+    line; what 2% loses is nearly all the gain from asking.
+  - *Not acted on.* A second try at A8 would be the 4% line with a new driver's test on a fresh
+    seed block and the request policy trained again. An chose the pricier-truck experiment
+    instead (entry above), so this stays a look.
 
 ## 2026-12-08: Road A8's two held tests run if the A9 experiment stops (An: "Yes, run A8")
 - **Context:** A8's looks all passed on tuning seeds (Dec 7 entries) after its world model

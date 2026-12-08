@@ -50,10 +50,19 @@
   the crash bar failed: 6 crashes in 966 crossings (0.6%) against the careful driver's 0 in
   981. **The request policy's test was not run** (seeds 63,000,000+ unused); A8's request
   policy stays a tuning-seed look. Hindsight of the "A8's two held tests" entry.
-- **A look at lower risk lines on A8 (Dec 8, about 03:30, tuning seeds 7,916,000 to
-  7,919,999, no test):** lines 2 / 3 / 4 / 6%, 4,000 episodes each, files
-  `runs/turn/a8_low_line_*.json` and `.log`. Top entry of `docs/DECISIONS.md`. What runs after
-  it is An's decision.
+- **A look at lower risk lines on A8 (Dec 8, 04:03, tuning seeds 7,916,000 to 7,919,999, used;
+  no test):** 4,000 episodes a line, files `runs/turn/a8_low_line_*.json` and `.log`. The 6%
+  line crashes in 0.5% of crossings when asking (so the test's miss was real); the 4% line
+  holds all three bars (0.1%) but gains 0.18 less from asking. Not acted on.
+- **Road A10, running since 04:03 (An's idea, An picked "3 times"):** road A9 with the truck's
+  message at three times the bits (`DEAR_TRUCK` in `lwta/turn.py`, `LWTA_ROAD=A10`). It drives
+  with A9's model and 12% line, so it is a look on tuning seeds (7,920,000+).
+  `LWTA_ROAD=A10 python scripts/road_a8.py look`; log `runs/turn/a10_chain.log`, state
+  `runs/turn/a10_state.json`. Stages: room check, a price check (missed: stop), the request
+  policy (three runs, about 4 h 40), scored with the Dec 4 three bars and a fourth on whom it
+  asks. Bars and their reasons: the "Road A10" entry of `docs/DECISIONS.md`; the result goes in
+  its Hindsight. The driver's test (66,000,000+) and the request policy's test (67,000,000+)
+  are held for An: `LWTA_ROAD=A10 python scripts/road_a8.py tests`.
 
 
 ## Goal
