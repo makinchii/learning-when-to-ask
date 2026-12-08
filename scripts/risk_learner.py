@@ -37,7 +37,7 @@ RUNS = os.environ.get("LWTA_RUNS", SCENE)       # whose trained runs are scored 
 PLAN = {"chosen": [SCENE],
         "scenes": {SCENE: {**json.load(open(f"{ct.OUT}/night_plan.json"))["scenes"]["A7"], **road(), "risk_driver": True}},
         "levels": {SCENE: [0.0] + [m * UNIT for m in (1, 2, 4, 8, 16)]}}       # tested at 2, 4 and 8 units
-SEEDS = {"A7": (7_906_000, 47_000_000), "A8": (7_911_000, 63_000_000), "A9": (7_914_000, 67_000_000),
+SEEDS = {"A7": (7_906_000, 47_000_000), "A8": (7_911_000, 63_000_000), "A8b": (7_921_000, 63_000_000), "A9": (7_914_000, 67_000_000),
          "A10": (7_920_000, 67_000_000)}          # tuning (the room check's), the test
 SEED_TUNE, SEED_TEST, N = (nt.SEED_B, nt.SEED_TEST, 16) if nt.SMOKE else (*SEEDS[ROAD], 1000)
 N_TEST = int(os.environ.get("LWTA_TEST_N", 0)) or None      # set: the test has this many episodes, scored as the second test was

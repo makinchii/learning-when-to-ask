@@ -28,7 +28,8 @@ NO_CROSS = {"densities": {"light": {"oncoming_rate": 0.15, "cross_rate": 0.0, "w
 WAITING = {**NO_CROSS, "absent": (), "p_waiting": 0.5}
 # Dec 8 (docs/DECISIONS.md): road A10 is road A9 with the truck's message, question and answer, at three times the bits.
 DEAR_TRUCK = {**WAITING, "truck_bits_x": 3}
-ROADS = {"A7": {}, "A8": NO_CROSS, "A9": WAITING, "A10": DEAR_TRUCK}
+# "A8b" is road A8 itself: the name keeps the second try's files (the 4% line, Dec 8) apart from the first try's.
+ROADS = {"A7": {}, "A8": NO_CROSS, "A8b": NO_CROSS, "A9": WAITING, "A10": DEAR_TRUCK}
 
 
 def road() -> dict:

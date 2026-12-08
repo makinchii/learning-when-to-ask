@@ -12,6 +12,9 @@ stops at the first bar that is missed.
   ROAD_SMOKE=1 ...                   tiny sizes on smoke seeds, own files, goes on whatever the bars say
   LWTA_ROAD=A9 ...                   the same chain on road A9 (Dec 8: A8 plus cars waiting at the cross street), its own
                                      seeds and files (a9_*); no zero-shot look; if the gate is missed it goes on as a look
+  LWTA_ROAD=A8b ... run              road A8, the second try (Dec 8): A8's model, the 4% line, its own files (a8b_*); the
+                                     driver's test on a new seed block, the room check, the request policy trained with
+                                     this driver, and on a tuning pass its test on A8's unused block
   LWTA_ROAD=A10 ... look             road A10 (Dec 8: A9 with the truck's message at three times the bits): A9's model and
                                      line as they are, then the room check, a price check, and the request policy with a
                                      fourth bar on whom it asks; A9's two unused test blocks are its tests, held
@@ -33,9 +36,9 @@ import sys
 import time
 
 SMOKE = os.environ.get("ROAD_SMOKE") == "1"
-ROAD = os.environ.get("LWTA_ROAD") if os.environ.get("LWTA_ROAD") in ("A9", "A10") else "A8"
+ROAD = os.environ.get("LWTA_ROAD") if os.environ.get("LWTA_ROAD") in ("A8b", "A9", "A10") else "A8"
 PRE = f"smoke_{ROAD.lower()}" if SMOKE else ROAD.lower()
-DATA, WM, OUT = f"runs/turn_{PRE}_data_cf", f"runs/wm_{PRE.replace('a10', 'a9')}", "runs/turn"     # A10 drives with A9's model
+DATA, WM, OUT = f"runs/turn_{PRE}_data_cf", f"runs/wm_{PRE.replace('a10', 'a9').replace('a8b', 'a8')}", "runs/turn"     # A10: A9's model; A8b: A8's
 LOG, STATE = f"{OUT}/{PRE}_chain.log", f"{OUT}/{PRE}_state.json"
 ALL, BESIDE = (4, 2) if SMOKE else (30, 18)         # workers: alone, and while the zero-shot look runs (it takes 12)
 LINES = (0.06, 0.08, 0.10, 0.12)
@@ -46,7 +49,7 @@ N = dict(data=500, epochs=1, gate=16, line=8, driver=8, room=8, zero=8, test=16)
 SEED = dict(data=7_901_600, gate=7_902_200, line=7_902_300, driver=7_902_400, room=7_902_500, zero=7_902_600) if SMOKE else \
     dict(data=60_000_000, gate=61_000_000, line=7_910_000, driver=62_000_000, room=7_911_000, zero=7_912_000) if ROAD == "A8" else \
     dict(data=64_000_000, gate=65_000_000, line=7_913_000, driver=66_000_000, room=7_914_000) if ROAD == "A9" else \
-    dict(driver=66_000_000, room=7_920_000)
+    dict(driver=66_000_000, room=7_920_000) if ROAD == "A10" else dict(driver=68_000_000, room=7_921_000)
 PY = sys.executable
 
 os.environ["LWTA_ROAD"] = ROAD
@@ -108,6 +111,9 @@ def run(look=False):
     if ROAD == "A10" and not state["done"]:     # A9's model, gate and line as they are; its gate was missed, so a look
         a9 = json.load(open(STATE.replace("a10", "a9")))
         state = {"done": ["zero", "data", "world model", "gate", "line"], "gate": a9["gate"], "line": a9["line"], "look": True}
+    if ROAD == "A8b" and not state["done"]:     # A8's model and gate as they are; the 4% line from the look of Dec 8
+        a8 = json.load(open(STATE.replace("a8b", "a8")))
+        state = {"done": ["zero", "data", "world model", "gate", "line"], "gate": a8["gate"], "line": 0.04}
     if (ROAD != "A8" or os.path.exists(f"{OUT}/{'smoke' if SMOKE else 'night'}_Z_A8R_verdict.json")) and "zero" not in state["done"]:
         state["done"].append("zero")            # the zero-shot look finished before the chain stopped (road A8 only)
     look = look or state.get("look", False)
@@ -136,7 +142,7 @@ def run(look=False):
         say(f"gate: ranking AUC, all sampled steps: new model {state['gate']['new']:.3f}, A7's model on this road "
             f"{state['gate']['a7b']:.3f} (bar: new model at least {AUC})")
     stage("gate", gate)
-    if not state["gate"]["new"] >= AUC and not SMOKE and not look:
+    if not state["gate"]["new"] >= AUC and not SMOKE and not look and ROAD != "A8b":   # A8b: An's call, past the missed gate
         if ROAD == "A8":
             stop(state, "the world model missed its gate")
         look = state["look"] = True     # road A9, written before the run: on as a look, the two fresh-seed tests held
@@ -302,7 +308,7 @@ if __name__ == "__main__":
                     + [f"{OUT}/risk_{PRE}.json", f"{OUT}/smoke_room_{ROAD.lower()}.json"]:
                 if os.path.exists(p):
                     os.remove(p)
-            for d in (DATA, WM):
+            for d in (DATA, WM) if ROAD in ("A8", "A9") else ():      # the other two borrow a model: it is not theirs to delete
                 shutil.rmtree(d, ignore_errors=True)
         run()
     elif mode == "look":

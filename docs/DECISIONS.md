@@ -2,6 +2,52 @@
 
 Newest first.
 
+## 2026-12-08: Road A8, a second try with the 4% line, end to end (An: "Yes, run it all")
+- **Context:** 04:35. A9 and A10 both stopped at their checks (entries below). I proposed ending
+  on A7; An: "I think A7 is not a realistic road though. We might not need all of the extras,
+  but the fact still remains that the traffic doesn't make much sense here." So the road to
+  report is A8, A7 without cross traffic and with the parked truck and van held still. On A8
+  the 6% driver missed its crash bar on fresh seeds (6 crashes in 966 crossings against none),
+  and the look that followed (4,000 tuning episodes a line) found the 4% line holding all three
+  bars. I laid out the second try and what the paper must say about it; An: "Yes, run it all",
+  the request policy's test included.
+- **Options:** (a) the paper on A7 with a sentence on why A8 is the more realistic road; (b) A8
+  with the 6% driver and the missed bar reported as missed; (c) a second try at 4%: a new
+  driver's test, and the request policy trained again because it was trained with the 6%
+  driver; (d) the request policy's test with the policies trained at 6% and the driver swapped.
+- **Choice:** (c), An's. Not (d): a policy scored with a driver it was not trained with is a
+  different experiment. `LWTA_ROAD=A8b python scripts/road_a8.py run` ("A8b" is road A8; the
+  name keeps this try's files apart). A8's world model as it is (`runs/wm_a8`, gate AUC 0.783
+  against 0.80, missed: An goes past it knowingly, as on A7).
+- **Stages and bars, none loosened, each stage once:**
+  1. *The driver's test:* 1,000 episodes, new seeds 68,000,000+, the 4% line, asking free. The
+     Dec 6 three: never asking minus the better hand-written never-asker, low end of the 95%
+     interval above -0.25; asking everyone minus never asking, interval above 0; crashes per
+     crossing when asking everyone not above the careful driver's by more than the interval.
+     Missed: stop, nothing is trained, the paper stays on A7.
+  2. *Room check:* 1,000 episodes, new tuning seeds 7,921,000+, its Dec 6 bar. Missed: stop.
+  3. *Request policy, tuning:* three runs, setup T2, trained with the 4% driver, scored on the
+     room check's episodes at 2 / 4 / 8 units of the new unit price. The Dec 4 three: crashes
+     per crossing not above never asking's by more than the interval; at 2 of 3 prices it beats
+     never asking and random asking at its own rate; at 2 of 3 prices it beats the best simple
+     rule. Missed: stop, the test is not run.
+  4. *The request policy's test:* 4,000 episodes, seeds 63,000,000+ (A8's block, unused), the
+     same three bars, once.
+- **What a pass is and is not:** a pass of these bars on a second try. The paper has to say the
+  6% driver failed its crash bar on a first test and the 4% line was picked afterwards on
+  tuning episodes; that the world model missed its accuracy gate; that the cautious driver gains
+  less from asking than the 6% one did (+0.46 against +0.60 on tuning episodes) and trails the
+  careful hand-written driver; and, if the policy asks only the truck as it did at 6%, that the
+  finding on this road is when to ask, not whom. If it passes, A8 leads and A7 supports.
+- **Cost:** about 6 to 7 hours of the machine; seeds 68,000,000+ and 63,000,000+ are spent
+  whatever comes out. This is the last experiment before the paper (my recommendation; the
+  paper is due Wednesday night).
+- **Prediction:** the driver's test passes (about one crash expected, three allowed). The room
+  check is met. Tuning: 2 of 3 or 3 of 3, with smaller gains than at 6% because the cautious
+  driver leaves less for a question to add. The test: passes at the lowest price; the middle
+  price decides it, and I put that near even.
+- **Hindsight:** (to fill)
+
 ## 2026-12-08: Road A10, the truck's message costs three times as much (An's idea and An's number)
 - **Context:** on road A9 the waiting cars were not worth asking (entry of 03:20 below): the west
   car is nearly as good as the truck, never better, and the truck is always there. An had asked
