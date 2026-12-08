@@ -97,6 +97,10 @@ state, the next steps, the seeds used and the commands.
   check's bar was met, and the request policy met its three tuning bars (+0.37 / +0.13 / 0.00
   over never asking, 1.6 / 1.3 / 0.0 questions, all to the truck). Tuning seeds after a missed
   gate: not a result, in no deliverable.
+- **Road A9 (Dec 8): A8 plus cars waiting at the cross street's stop lines that can be asked**
+  (`LWTA_ROAD=A9`), for An's paper extension (Wednesday night, Dec 9). Its look with hand-written
+  rules missed its bar (1 of 2; `scripts/look_a9.py`), so nothing was trained; An was asked what
+  runs next. On A7 and A8 every car and the truck are connected (the truck always answers).
 - **Slides:** `docs/talk/slides.html` (on disk only), PDF at `out/submit/slides.pdf`; paper draft
   `out/submit/paper.tex` (never compiled; An compiles in Overleaf).
 

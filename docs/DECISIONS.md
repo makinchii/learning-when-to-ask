@@ -61,7 +61,35 @@ Newest first.
   is a coin flip, because the truck's noisy report may already be enough for the careful driver.
   If the chain runs: the gate is missed near 0.78, the tuning stages pass as on A8, and the
   policy splits its questions between the truck and the west car.
-- **Hindsight:** (to fill)
+- **Hindsight:**
+  - *The look, Dec 8, 01:04 (1,000 episodes, seeds 7,915,000+, now used): NOT met, 1 of 2 bars.
+    Nothing was trained.* Bar 1 met: the peeking rule sends 20% of its questions to waiting cars
+    (west 8%, east 12%; truck 30%, hidden lane 49%). Bar 2 missed on both sides: asking the west
+    car alone minus asking the truck alone, -0.35 +/- 0.08 on the 491 episodes with a west car;
+    the east car, -0.20 +/- 0.12 on 519.
+    | rule (careful driver, asking free) | minus never asking | arrives | crashes per crossing | questions |
+    |---|---|---|---|---|
+    | truck alone | +1.17 +/- 0.09 | 76% | 0.0% | 3.8 |
+    | hidden lane alone | +1.14 +/- 0.08 | 81% | 0.0% | 6.4 |
+    | west car alone | +0.39 +/- 0.06 | 53% | 0.0% | 2.4 |
+    | east car alone | +0.48 +/- 0.07 | 57% | 1.9% | 2.1 |
+    | truck and hidden lane | +1.83 +/- 0.08 | 99% | 0.0% | 4.3 |
+    | everyone | +1.79 +/- 0.09 | 98% | 0.9% | 7.4 |
+    | peeking rule | +1.76 +/- 0.08 | 98% | 0.0% | 0.9 |
+    Adding the waiting cars to the truck and the hidden lane adds nothing for this driver (+1.79
+    against +1.83), and the east car's answers bring crashes: it cannot see a car close behind
+    the truck and says the lane is empty.
+  - *My reading, partly checked.* The careful driver goes on an answer only when it says "no
+    car"; it does not use the reported distance. Measured on 200 smoke-seed episodes, while the
+    car waits: the truck would say "no car" at 20% of moments, the west car at 13%, the east car
+    at 24%. The west car sees the whole lane, so the lane is less often empty for it, and for a
+    driver that only reads "empty or not" a longer view is a worse answer. A driver that reads
+    the distance (the world-model driver) might get more from the exact report; this look cannot
+    say. That is the look's weakness and I knew the two drivers differ when I wrote bar 2: with no
+    A9 world model, the hand-written driver was the only one available without training.
+  - *Where it stands.* By the rule written above A9 is dropped. I did not go past it: the bar is
+    missed, and whether a look with the real driver is worth a night is An's call. Asked An.
+    The chain script runs on A9 at smoke sizes; no A9 data, model or policy exists.
 
 ## 2026-12-07: Road A8 after the missed gate: looks on tuning seeds only, both tests held
 - **Context:** the road A8 chain (entry below) stopped at its first bar at 11:41. The new world

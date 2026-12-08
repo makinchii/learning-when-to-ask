@@ -32,6 +32,13 @@
   tuning bars: +0.37 +/- 0.08 / +0.13 +/- 0.07 / 0.00 over never asking at 0.096 / 0.192 / 0.385,
   with 1.6 / 1.3 / 0.0 questions, all to the truck. Looks on tuning seeds after a missed gate,
   not results. Tables: Hindsight of the newest entry of `docs/DECISIONS.md`.
+- **Road A9 (Dec 8, 01:00): A8 plus cars waiting at the cross street's stop lines** (`WAITING`
+  in `lwta/turn.py`, `LWTA_ROAD=A9`), built on An's "Go train it" for the paper extension
+  (Wednesday night, Dec 9). Its look with hand-written rules (`scripts/look_a9.py`, seeds
+  7,915,000+, used) **missed its bar, 1 of 2**, so by the rule committed before the run nothing
+  was trained. Asked An whether to run A8's two held tests or the A9 chain as a look
+  (`LWTA_ROAD=A9 python scripts/road_a8.py run`; seeds 64 to 67,000,000+ and tuning 7,913,000
+  to 7,914,999, all unused). Newest entry of `docs/DECISIONS.md`.
 
 
 ## Goal
