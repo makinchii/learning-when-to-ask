@@ -2,6 +2,29 @@
 
 Newest first.
 
+## 2026-12-08: Road A8's two held tests run if the A9 experiment stops (An: "Yes, run A8")
+- **Context:** A8's looks all passed on tuning seeds (Dec 7 entries) after its world model
+  missed the gate (0.783 against 0.80); its two fresh-seed tests were held for An. With the A9
+  experiment running (entry below), I asked whether A8's tests should run in its place if A9
+  stops at the waiting-car check. An, Dec 8 about 01:50: "Yes, run A8."
+- **Choice:** `python scripts/road_a8.py tests`, started only if the A9 run stops. If A9 goes on
+  to train, the machine is busy until about 08:00 and A8's tests wait for An.
+- **Bars, unchanged from the A8 entry of Dec 7 (stages 3 and 5), each test once:**
+  - *The driver's test:* 1,000 episodes, seeds 62,000,000+, the 6% line (picked on tuning
+    seeds), asking free. The Dec 6 three: never asking minus the better hand-written
+    never-asker, low end of the 95% interval above -0.25; asking everyone minus never asking,
+    interval above 0; crashes per crossing when asking everyone not above the careful driver's
+    by more than the interval. A bar missed: stop, the request policy's test is not run.
+  - *The request policy's test:* 4,000 episodes, seeds 63,000,000+, prices 0.096 / 0.192 /
+    0.385, the three runs `night_A8R_T2_s0,s1,s2` as trained. The Dec 4 three: crashes per
+    crossing not above never asking's by more than the interval; at 2 of 3 prices it beats never
+    asking and random asking at its own rate; at 2 of 3 prices it beats the best simple rule.
+- **Cost:** both seed blocks are spent whatever comes out. A pass is a pass of these bars on a
+  road whose world model missed its gate, and is reported that way, as A7's driver is.
+- **Prediction:** the driver's test passes (its tuning margins were wide). The request policy's
+  test passes at the lowest price and is close at the middle one (+0.13 +/- 0.07 on tuning).
+- **Hindsight:** (to fill)
+
 ## 2026-12-08: Road A9 again, with the model-based driver (An's call after the missed look)
 - **Context:** the A9 look (entry below) missed its second bar with the careful hand-written
   driver, and by its rule nothing was trained. My reading was that the look measured that

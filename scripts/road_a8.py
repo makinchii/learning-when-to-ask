@@ -6,6 +6,8 @@ stops at the first bar that is missed.
   python scripts/road_a8.py zero     a look that runs beside it: A7's model, driver and request policy on A8 as they are
   python scripts/road_a8.py look     after the gate was missed (Dec 7, second entry): the stages on tuning seeds only, as
                                      looks; the driver's test and the request policy's test are not run
+  python scripts/road_a8.py tests    after the looks, on An's word (Dec 8): the two held fresh-seed tests, once each; the
+                                     request policy's only if the driver's three bars are met
   python scripts/road_a8.py report   what is saved so far
   ROAD_SMOKE=1 ...                   tiny sizes on smoke seeds, own files, goes on whatever the bars say
   LWTA_ROAD=A9 ...                   the same chain on road A9 (Dec 8: A8 plus cars waiting at the cross street), its own
@@ -212,6 +214,34 @@ def run(look=False):
     say("done")
 
 
+def tests():
+    """The two held tests, each once: the driver's (1,000 episodes), and if its three bars are met the request
+    policy's (4,000). The line and the unit price are the ones the looks picked on tuning seeds."""
+    import risk_turn as rk
+    state = json.load(open(STATE))
+    drv = {"LWTA_WM": f"{WM}/wm_*.pt", "LWTA_LINE": state["line"]}
+    path, verdict = f"{OUT}/risk_{PRE}.json", f"{OUT}/{'smoke' if SMOKE else 'night'}_T_{ROAD}R_verdict.json"
+    if not os.path.exists(path):
+        say("start: the driver's test")
+        wait("driver", [start("driver", ["scripts/risk_turn.py", "run", N["driver"], SEED["driver"], path, ALL], **drv)])
+    state["driver"] = quiet(rk.report, path)
+    json.dump(state, open(STATE, "w"), indent=1)
+    say(f"driver's test at the {state['line']:.0%} line: three bars {'MET' if state['driver']['met'] else 'NOT met'} "
+        f"({OUT}/{PRE}_driver.log)")
+    if not state["driver"]["met"] and not SMOKE:
+        stop(state, "the driver missed a bar on fresh seeds")
+    if os.path.exists(verdict) and not SMOKE:
+        sys.exit("the request policy's test has been run: it runs once")
+    say("start: the request policy's test")
+    wait("learner_test", [start("learner_test", ["scripts/risk_learner.py", "test", ALL], LWTA_UNIT=repr(state["room"]["unit"]),
+                                LWTA_TEST_N=N["test"], **drv)])
+    v = json.load(open(verdict))
+    state["T"] = v["bars"]
+    json.dump(state, open(STATE, "w"), indent=1)
+    say(f"request policy, the real test: {'PASS' if v['passed'] else 'NOT passed'}, bars {v['bars']} ({OUT}/{PRE}_learner_test.log)")
+    say("done")
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "zero":
@@ -227,6 +257,8 @@ if __name__ == "__main__":
         run()
     elif mode == "look":
         run(look=True)
+    elif mode == "tests":
+        tests()
     else:
         print(open(LOG, encoding="utf-8").read() if os.path.exists(LOG) else "nothing saved yet")
         if os.path.exists(STATE):
