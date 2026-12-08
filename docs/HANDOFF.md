@@ -54,6 +54,10 @@
   no test):** 4,000 episodes a line, files `runs/turn/a8_low_line_*.json` and `.log`. The 6%
   line crashes in 0.5% of crossings when asking (so the test's miss was real); the 4% line
   holds all three bars (0.1%) but gains 0.18 less from asking. Not acted on.
+- **Investigating why roads A8 to A10 fell short (An asked for it on Dec 8):** the brief for a
+  fresh session is `docs/INVESTIGATE_A8_A10.md`: what failed, what is checked, what is still a
+  guess, the open questions and the rules. Three small replay scripts back its checked claims
+  (`scripts/look_a8b_crashes.py`, `look_a8b_truck_view.py`, `look_a8b_never.py`). Not started.
 - **Road A8, the second try with the 4% line (An: "Yes, run it all"), STOPPED at 10:57 on
   Dec 8 at the request policy's tuning score: NOT passed, 2 of 3 bars; nothing is running.**
   `LWTA_ROAD=A8b python scripts/road_a8.py run`; log `runs/turn/a8b_chain.log`, tables with

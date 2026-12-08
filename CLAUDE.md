@@ -110,6 +110,10 @@ state, the next steps, the seeds used and the commands.
   two passed with room. **The request policy's test was not run** (seeds 63,000,000+ unused;
   62,000,000+ used). A8 is in no deliverable. A look at lower risk lines (tuning seeds 7,916,000
   to 7,919,999, used): the 4% line would hold all three bars but gains less; not acted on.
+- **Why A8 to A10 fell short is an open investigation (Dec 8, An's request): read
+  `docs/INVESTIGATE_A8_A10.md`.** Checked so far: the van hides cars 38 to 59 m away from the
+  truck, so the truck's "no car" covers about 45 m; never asking crosses almost only when an
+  oncoming driver slows for it. Not started beyond that.
 - **Road A8, second try with the 4% line (Dec 8, An: "Yes, run it all"; An finds A7's traffic
   unrealistic and wants A8 without the extras): STOPPED at 10:57 at the request policy's tuning
   score, NOT passed (2 of 3 bars); nothing is running.** `LWTA_ROAD=A8b python
