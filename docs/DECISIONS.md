@@ -95,9 +95,13 @@ Newest first.
        difference either way. The bar says not worse, and that is what was shown.
     2. At 4 and 8 units no simple asking rule pays, so the best simple rule there is never
        asking and bar 3 repeats bar 2. Only the 2-unit price sets it against a real asking rule.
-    3. It gets about 43% of the peeking rule's gain on tuning seeds (+0.50 of +1.17 at 2 units),
-       and the peeking rule asks the hidden lane 57% of the time where the policy asks it 4%.
-       About 10% of its questions go to the two stop lines, where nobody is on this road.
+    3. It gets about two thirds of the peeking rule's gain on tuning seeds (+0.50 of +0.74 at
+       2 units; +0.37 of +0.57; +0.12 of +0.22), and the peeking rule asks the hidden lane 57%
+       of the time where the policy asks it 4%. About 10% of its questions go to the two stop
+       lines, where nobody is on this road. *Correction, Dec 9:* this item first said 43%
+       (+0.50 of +1.17). That added the report's "cheating rule minus it" column to the
+       policy's gain, but the column is the peeking rule minus the best simple rule
+       (`night.py` line 201), not minus the policy. The room log gives +0.74 directly.
     4. A11b is the sixth road tried after A7 (A8, A8b, A9, A10, A11, A11b). The test is clean
        (fresh seeds, once, bars first), but the road was picked after seeing why the others
        failed, and whatever is written about it says so.
