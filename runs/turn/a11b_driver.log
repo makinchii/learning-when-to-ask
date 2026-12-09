@@ -1,0 +1,13 @@
+1000 episodes, asking free, risk line 8%
+  hand/bold      return -0.538  arrive  81%  crash 19.1%  timeout   0%  crashes per crossing 19.1%  questions 0.0
+  hand/never     return -1.347  arrive  41%  crash  0.0%  timeout  59%  crashes per crossing  0.0%  questions 0.0
+  hand/everyone  return +0.326  arrive  97%  crash  0.0%  timeout   3%  crashes per crossing  0.0%  questions 7.4
+  risk/none      return -0.473  arrive  72%  crash  0.3%  timeout  28%  crashes per crossing  0.4%  questions 0.0
+  risk/ask       return +0.256  arrive  94%  crash  0.0%  timeout   6%  crashes per crossing  0.0%  questions 7.8
+
+the careful driver gains +1.67 +/- 0.09 from asking everyone
+risk-line driver: bar met
+  1. never asking, minus hand/bold: +0.07 +/- 0.15  pass (low end above -0.25)
+  2. asking everyone minus never asking: +0.73 +/- 0.08  pass (interval above 0)
+  3. crashes per crossing, asking everyone: risk-line 0.0%, careful driver 0.0%  pass
+  reported: asking everyone, risk-line minus careful driver -0.07 +/- 0.03

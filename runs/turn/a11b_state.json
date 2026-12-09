@@ -1,0 +1,38 @@
+{
+ "done": [
+  "zero",
+  "data",
+  "world model",
+  "gate",
+  "line",
+  "driver",
+  "room",
+  "request policy"
+ ],
+ "gate": {
+  "new": 0.7884069990711721,
+  "new_hidden": 0.8878398139502105,
+  "a7b": 0.740972614514701,
+  "a7b_hidden": 0.8282457407635794
+ },
+ "line": 0.08,
+ "driver": {
+  "met": true,
+  "asking": 0.2557999999999997,
+  "never": -0.4730200000000006
+ },
+ "room": {
+  "met": true,
+  "unit": 0.061168771898831104
+ },
+ "B": [
+  true,
+  true,
+  true
+ ],
+ "T": [
+  true,
+  true,
+  true
+ ]
+}

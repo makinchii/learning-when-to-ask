@@ -1,0 +1,20 @@
+12-08 17:49:23 start: data
+12-08 17:52:38 start: world model
+12-08 19:07:40 start: gate
+12-08 19:09:00 gate: ranking AUC, hidden-lane steps: new model 0.888, A7's model 0.828 (bar: at least 0.8); all sampled steps: 0.788
+12-08 19:09:00 start: line
+12-08 19:21:10 line 4%: three bars met, never asking -0.625, asking everyone -0.084
+12-08 19:21:10 line 6%: three bars met, never asking -0.616, asking everyone +0.173
+12-08 19:21:10 line 8%: three bars met, never asking -0.474, asking everyone +0.276
+12-08 19:21:10 line 10%: three bars NOT met, never asking -0.167, asking everyone +0.284
+12-08 19:21:10 line 12%: three bars NOT met, never asking +0.109, asking everyone +0.321
+12-08 19:21:10 line 16%: three bars NOT met, never asking -0.087, asking everyone +0.249
+12-08 19:21:10 start: driver
+12-08 19:23:19 driver's test at the 8% line: three bars MET (runs/turn/a11b_driver.log)
+12-08 19:23:19 start: room
+12-08 19:39:04 room check: bar MET, unit price 0.06117 (runs/turn/a11b_room.log)
+12-08 19:39:04 start: request policy
+12-08 20:15:30 start: request policy
+12-08 23:15:41 request policy, tuning seeds: PASS, bars [True, True, True] (runs/turn/a11b_learner.log)
+12-08 23:15:41 request policy, the real test: PASS, bars [True, True, True] (runs/turn/a11b_learner.log)
+12-08 23:15:41 done

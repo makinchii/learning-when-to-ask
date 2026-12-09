@@ -1,0 +1,16 @@
+6322 sampled steps from 1000 episodes; going crashes on 18.0% of them
+the careful driver goes at 849 of them and crashes on 0.0%; 2901 steps have the lane hidden and no car in view (going crashes on 7.3%)
+
+model new
+  1. ranking, all steps: AUC 0.788
+  2. steps it calls safe (risk under 5%): 1501 (23.7%); truly crash 0.0%; its mean risk there 0.7%
+  3. of the 849 steps where the careful driver goes safely, it calls safe 61.8%
+  4. ranking, lane hidden and no car in view: AUC 0.888
+  mean risk where going crashes 29.6%, where it does not 15.0%
+
+model a7b
+  1. ranking, all steps: AUC 0.741
+  2. steps it calls safe (risk under 5%): 255 (4.0%); truly crash 0.0%; its mean risk there 4.2%
+  3. of the 849 steps where the careful driver goes safely, it calls safe 17.7%
+  4. ranking, lane hidden and no car in view: AUC 0.828
+  mean risk where going crashes 23.8%, where it does not 15.2%

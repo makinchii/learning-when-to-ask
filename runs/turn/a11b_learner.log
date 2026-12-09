@@ -1,0 +1,19 @@
+20:15:32 training ['night_A11bR_T2_s0', 'night_A11bR_T2_s1', 'night_A11bR_T2_s2']
+22:47:31 tuning seeds: passed
+23:15:41 the real test: passed
+## tuning seeds 7,923,000+: PASS (3 of 3 bars, 3 runs)
+
+| Scene | Setup | Bar 1 crashes per crossing (learner / never) | Bar 2 | Bar 3 | Price | Minus never asking | Minus random at its rate | Minus best simple rule | Cheating rule minus it | Questions | Whom it asks |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A11bR | T2 | pass (0.5% / 0.4%) | pass | pass | 0.1223 | +0.50 ± 0.07 | +0.43 ± 0.06 | +0.43 ± 0.06 vs random at its rate | +0.67 | 1.0 | truck 86%, west 6% |
+| | | | | | 0.2447 | +0.37 ± 0.06 | +0.46 ± 0.06 | +0.37 ± 0.06 vs never ask (cautious) | +0.57 | 0.6 |  |
+| | | | | | 0.4894 | +0.12 ± 0.03 | +0.23 ± 0.04 | +0.12 ± 0.03 vs never ask (cautious) | +0.22 | 0.2 |  |
+
+## the real test, 2,000 episodes, seeds 73,000,000+: PASS (3 of 3 bars, 3 runs)
+
+| Scene | Setup | Bar 1 crashes per crossing (learner / never) | Bar 2 | Bar 3 | Price | Minus never asking | Minus random at its rate | Minus best simple rule | Cheating rule minus it | Questions | Whom it asks |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A11bR | T2 | pass (0.8% / 1.1%) | pass | pass | 0.1223 | +0.45 ± 0.05 | +0.40 ± 0.04 | +0.37 ± 0.05 vs ask the truck only |  | 1.0 | truck 84%, west 6% |
+| | | | | | 0.2447 | +0.34 ± 0.04 | +0.42 ± 0.04 | +0.34 ± 0.04 vs never ask (cautious) |  | 0.6 |  |
+| | | | | | 0.4894 | +0.12 ± 0.02 | +0.22 ± 0.03 | +0.12 ± 0.02 vs never ask (cautious) |  | 0.2 |  |
+
