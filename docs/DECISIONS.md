@@ -58,7 +58,39 @@ Newest first.
   check passes. Request policy tuning and test: likely pass on bars 2 and 3; bar 1 (crashes vs
   never asking) is the main watchpoint, now much more favorable because the truck's "no car"
   covers 65–71 m instead of 45 m.
-- **Hindsight:** pending run.
+- **Hindsight (Dec 8, 17:31; 51 min total): STOPPED at the driver's test, NOT met (2 of 3 bars).
+  Nothing was trained on PPO; seeds 73,000,000+ and tuning 7,923,000+ remain unused.**
+  - *World model (2,500 eps, 14 epochs, 32 min):* validation `go` loss was still falling at epoch
+    13 (`0.071–0.073` across the 3 copies, vs `0.055` on A8's 4,000 eps × 20 epochs, which had
+    2.3× as many gradient steps).
+  - *Gate (1,000 eps, seeds 71,000,000+, used):* **MET.** Hidden-lane AUC **0.884** (bar 0.80;
+    A7's model 0.861; up from A8's 0.825 and A7's 0.791). Overall AUC 0.758. Of 1,429 steps
+    called safe (<5%), **0.0%** truly crashed, though it only called 49.3% of safe careful-driver
+    goes safe (mean risk on non-crash steps 19.8%, under-converged).
+  - *Line pick (1,000 eps, tuning 7,922,000+, used):* all five lines (4–12%) met all three bars,
+    climbing monotonically to the top of the grid (`asking everyone`: -0.370 at 4% to -0.021 at
+    12%, crashes 0.0–0.2%), so the chain picked 12%.
+  - *Driver's test (1,000 eps, seeds 72,000,000+, used, 12% line, asking free):* **NOT met (2 of
+    3 bars).**
+    | | return | arrives | crashes | timeouts | crashes/crossing |
+    |---|---|---|---|---|---|
+    | bold hand-written driver | -0.525 | 81% | 19.0% | 0% | 19.0% |
+    | careful driver, never asking | -1.417 | 39% | 0.0% | 61% | 0.0% |
+    | careful driver, asking everyone | +0.329 | 97% | 0.0% | 3% | 0.0% |
+    | risk-line driver (12%), never asking | -0.722 | 62% | 0.0% | 38% | 0.0% |
+    | risk-line driver (12%), asking everyone | -0.093 | 86% | 0.0% | 14% | 0.0% |
+    - **Bar 1 (FAIL):** never asking minus `hand/bold` `-0.20 +/- 0.16` (low end `-0.36`, needed
+      `> -0.25`).
+    - **Bar 2 (PASS):** asking everyone minus never asking `+0.63 +/- 0.07`.
+    - **Bar 3 (PASS):** crashes per crossing `0.0%` vs `0.0%` (zero crashes in 860 crossings).
+  - *Why bar 1 missed (checked on the logs):* two things combined. First, removing the van let
+    the ego see further on its own, lifting `hand/bold` from `-1.05` (29% crashes on A8) to
+    `-0.525` (19% crashes). Second, with half the gradient steps (2,500 eps × 14 epochs), the
+    world model's predicted risks were still smeared high (19.8% mean risk on non-crash steps),
+    so even the highest grid line (12%) was overly cautious (0.0% crashes, 38% timeouts never
+    asking, 14% timeouts asking everyone — trailing the careful driver by 0.42).
+  - *Where it stands:* stopped as written; room check and PPO did not run (seeds 73,000,000+
+    and tuning 7,923,000+ unused). Next step is An's decision.
 
 ## 2026-12-08: Investigation — why roads A8, A8b, A9 and A10 fell short
 - **Context:** An asked for a clean investigation (`docs/INVESTIGATE_A8_A10.md`) of why roads A8,
