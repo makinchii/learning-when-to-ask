@@ -77,6 +77,18 @@ Newest first.
     reported beside 0.888). The finding on A11b is primarily **when** to ask (84% to the truck).
     Nothing in `README.md`, `out/submit/`, or `docs/talk/` has been changed; An decides whether
     A11b replaces A7 in the paper or supports it.
+  - *A second read of the saved rows (Dec 9, another session; the numbers above recompute
+    exactly):* four limits on the pass.
+    1. "Safer than never asking" is too strong: 0.76% against 1.14% with an SE of 0.29% is no
+       difference either way. The bar says not worse, and that is what was shown.
+    2. At 4 and 8 units no simple asking rule pays, so the best simple rule there is never
+       asking and bar 3 repeats bar 2. Only the 2-unit price sets it against a real asking rule.
+    3. It gets about 43% of the peeking rule's gain on tuning seeds (+0.50 of +1.17 at 2 units),
+       and the peeking rule asks the hidden lane 57% of the time where the policy asks it 4%.
+       About 10% of its questions go to the two stop lines, where nobody is on this road.
+    4. A11b is the sixth road tried after A7 (A8, A8b, A9, A10, A11, A11b). The test is clean
+       (fresh seeds, once, bars first), but the road was picked after seeing why the others
+       failed, and whatever is written about it says so.
 
 ## 2026-12-08: Road A11 (B1), blind turn with no cross traffic and three defect fixes (every bar written before the run)
 - **Context:** After the A8–A10 investigation (entry below), An chose option B1: fix the three

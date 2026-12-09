@@ -110,6 +110,15 @@ state, the next steps, the seeds used and the commands.
   two passed with room. **The request policy's test was not run** (seeds 63,000,000+ unused;
   62,000,000+ used). A8 is in no deliverable. A look at lower risk lines (tuning seeds 7,916,000
   to 7,919,999, used): the 4% line would hold all three bars but gains less; not acted on.
+- **Road A11b (Dec 8 night): PASS end to end, the request policy's test 3 of 3 bars** (2,000
+  episodes, seeds 73,000,000+, used, once). A8 with no van, uncut distances and an empty lane
+  that answers "no car" (`CLEAN_TURN`, `LWTA_ROAD=A11b`, model `runs/wm_a11b`, 8% line). Over
+  never asking +0.45 +/- 0.05 / +0.34 +/- 0.04 / +0.12 +/- 0.02 at 2 / 4 / 8 units, 1.0 / 0.6 /
+  0.2 questions, 84% to the truck; crashes 0.8% against 1.1%. **Report with it:** A11's first
+  try stopped at its driver's test, the gate's bar was moved to hidden-lane steps before A11,
+  and it is the sixth road tried after A7. In no deliverable yet; whether it leads the paper or
+  supports A7 is An's decision. Seeds 70 to 76,000,000+ and tuning 7,922,000 to 7,924,999 are
+  used. Top entry of `docs/DECISIONS.md`. The investigation below ran and is logged there too.
 - **Why A8 to A10 fell short is an open investigation (Dec 8, An's request): read
   `docs/INVESTIGATE_A8_A10.md`.** Checked so far: the van hides cars 38 to 59 m away from the
   truck, so the truck's "no car" covers about 45 m; never asking crosses almost only when an
