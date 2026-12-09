@@ -34,8 +34,8 @@ Newest first.
   under-trained-model stop.
 - **Prediction:** Full 20-epoch training sharpens calibration (`val go` ~0.055 like A8), letting
   a 6–10% line hold 0.0% crashes while cutting timeouts enough to clear Bar 1 cleanly.
-- **Hindsight (so far; Dec 8, 20:20, the run is still going):** stages 1 to 5 are done and every
-  bar so far is met. Numbers from `runs/turn/a11b_*.log`.
+- **Hindsight (Dec 8, 23:15): PASS — ALL SEVEN STAGES AND EVERY BAR MET END TO END.** Numbers
+  from `runs/turn/a11b_*.log` and `runs/turn/night_{B,T}_A11bR_verdict.json`.
   - *Gate (seeds 75,000,000+, used):* **MET.** Hidden-lane AUC **0.888** (bar 0.80; A7's model
     0.828). On all sampled steps 0.788, which is under the 0.80 the gate asked for on A8 (0.783
     there); the bar was moved to hidden-lane steps before A11 ran (entry below). Of 1,501 steps
@@ -53,7 +53,30 @@ Newest first.
     training files, no process left. Cause not known. **Restarted at 20:15 on An's word ("Can you
     restart it?")** with the same command; it picked up at the request policy. Nothing changed
     in the code, the bars or the seeds. The first update took 60 s, so 180 updates are about 3 h.
-  - *Request policy (tuning, then the test on 73,000,000+ if tuning passes):* pending.
+  - *Request policy, tuning (Dec 8, 22:47; 1,000 episodes, seeds 7,923,000+, 3 runs × 180
+    updates):* **PASS, 3 of 3 bars.** Crashes per crossing 0.45% learner vs 0.44% never asking
+    (SE 0.26%). At 2 / 4 / 8 units (0.1223 / 0.2447 / 0.4894): over never asking `+0.50 +/-
+    0.07` / `+0.37 +/- 0.06` / `+0.12 +/- 0.03`; over random at its rate `+0.43` / `+0.46` /
+    `+0.23`; over best simple rule `+0.43` (random) / `+0.37` (never) / `+0.12` (never); 1.0 /
+    0.6 / 0.2 questions (truck 86%, west 6%, lane 4%, east 4%, car 1%).
+  - *Request policy, REAL TEST (Dec 8, 23:15; 2,000 fresh episodes, seeds 73,000,000+, now
+    used, 3 runs, once):* **PASS, 3 of 3 BARS — every price passes every bar with wide margin:**
+    | price | minus never asking | minus random at its rate | minus best simple rule | questions |
+    |---|---|---|---|---|
+    | 2 units, 0.1223 | **+0.45 +/- 0.05** | **+0.40 +/- 0.04** | **+0.37 +/- 0.05** (truck alone) | 1.0 |
+    | 4 units, 0.2447 | **+0.34 +/- 0.04** | **+0.42 +/- 0.04** | **+0.34 +/- 0.04** (never asking) | 0.6 |
+    | 8 units, 0.4894 | **+0.12 +/- 0.02** | **+0.22 +/- 0.03** | **+0.12 +/- 0.02** (never asking) | 0.2 |
+    - **Bar 1 (crashes per crossing):** learner **0.76%** vs never asking **1.14%** (SE 0.29%) —
+      asking makes the turn *safer* than never asking.
+    - **Whom it asks:** truck 84%, west 6%, east 5%, lane 4%, car 1%. Even without being told
+      the cross street is empty, it directs 84% of questions to the truck and beats "ask the
+      truck only" by **+0.37** at 2 units by learning **when** to ask (1.0 vs 3.0 questions).
+  - *Honest reporting note:* This is a second-try pass on road A11 after the first try stopped
+    at Bar 1 of its driver test with a shorter-trained (2,500 eps × 14 epochs) world model, and
+    the world-model gate was defined on hidden-lane steps before running (overall AUC 0.788
+    reported beside 0.888). The finding on A11b is primarily **when** to ask (84% to the truck).
+    Nothing in `README.md`, `out/submit/`, or `docs/talk/` has been changed; An decides whether
+    A11b replaces A7 in the paper or supports it.
 
 ## 2026-12-08: Road A11 (B1), blind turn with no cross traffic and three defect fixes (every bar written before the run)
 - **Context:** After the A8–A10 investigation (entry below), An chose option B1: fix the three
