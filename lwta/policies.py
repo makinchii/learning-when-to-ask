@@ -160,7 +160,7 @@ class InformedDriver(Policy):
     def reply_clear(self, messages) -> bool:
         def fresh(s):
             return messages[s] is not None and messages[s]["age"] <= self.FRESH
-        if any(fresh(s) and messages[s]["present"] < 0.5 for s in ("truck", "west", "east")):
+        if any(fresh(s) and messages[s]["present"] < 0.5 for s in ("truck", "lane", "west", "east")):
             return True
         return fresh("lane") and messages["lane"]["present"] > 0.5 and messages["lane"]["yields"] > 0.5
 

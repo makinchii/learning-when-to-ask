@@ -2,6 +2,64 @@
 
 Newest first.
 
+## 2026-12-08: Road A11 (B1), blind turn with no cross traffic and three defect fixes (every bar written before the run)
+- **Context:** After the A8–A10 investigation (entry below), An chose option B1: fix the three
+  environment/protocol defects found on A8 (the parked van blocking the truck's own view, the
+  60 m distance clip, and silent empty hidden-lane broadcasts) and run the full chain end to end
+  within ~3 to 4 hours.
+- **The road (`CLEAN_TURN` in `lwta/turn.py`, `LWTA_ROAD=A11`):** road A8 (`NO_CROSS`: no cross
+  traffic, parked truck held still, hand-written rules told the cross street is empty) plus:
+  1. `p_second_occluder: 0.0` — no second parked van behind the truck, so the truck sees 100% of
+     cars within its 60 m range (65 to 71 m from the stop line).
+  2. `far_reports: True` — reported distances past 60 m are not clipped to 60 m.
+  3. `lane_empty_reply: True` — a hidden-lane broadcast when no car is within 90 m replies
+     "no car" (`EMPTY_REPORT`, 32-bit payload) instead of dropping the reply and leaving a stale
+     car in the slot. `InformedDriver.reply_clear` reads a fresh empty lane reply as clear.
+  - All three flags are off by default so earlier roads reproduce identically (checked before
+    the run: 20/20 exact matches on A8b, 80/80 exact matches on A9; on 200 A11 smoke episodes,
+    truck sees 209/209 cars within 60 m, 36 empty lane replies and 37 unclipped >60 m replies
+    at t=0). Full smoke run of `scripts/road_a8.py` passed clean (`ROAD_SMOKE=1 LWTA_ROAD=A11`).
+- **Speed adjustments (approved by An to fit ~3–3.5 h without weakening evaluation bars):**
+  - Data: 2,500 episodes (down from 4,000), world model: 14 epochs (down from 20; A8 validation
+    `go` loss flattened by epoch 12).
+  - PPO request policy: 10 rollout workers per run (30 cores total instead of 15, keeping the
+    exact same 12,290 steps per update) for 180 updates (down from 300).
+  - Final fresh-seed test: 2,000 episodes (down from 4,000; twice A7's first test).
+- **Stages and bars (`LWTA_ROAD=A11 python scripts/road_a8.py run`; stops at the first bar
+  missed, each test once):**
+  1. *Data and world model:* 2,500 episodes with go-now labels (seeds 70,000,000+), three copies,
+     14 epochs, into `runs/wm_a11`.
+  2. *World-model gate:* 1,000 episodes (seeds 71,000,000+). **Bar:** ranking AUC on hidden-lane
+     steps (`~threat & ~sees_lane`) at least **0.80** (overall AUC reported beside it; justified
+     by the investigation below showing `threat=True` crashes are 96.7% unobservable second
+     cars). Missed: stop.
+  3. *Risk line pick:* tuning seeds 7,922,000+ (1,000 episodes), lines 4 / 6 / 8 / 10 / 12%
+     (most worried copy). Highest asking-everyone return among lines meeting all three driver
+     bars. None kept: stop.
+  4. *Driver's test:* 1,000 episodes, fresh seeds 72,000,000+, asking free. **Bars (Dec 6
+     three):** never asking minus better hand-written never-asker > -0.25 (low end of 95% CI);
+     asking everyone minus never asking > 0 (95% CI); crashes per crossing asking everyone not
+     above careful driver's by more than 95% CI. Missed: stop.
+  5. *Room check:* 1,000 episodes, tuning seeds 7,923,000+. **Bar (Dec 6):** at 2 of 3 prices
+     (25 / 50 / 75% of best simple rule's break-even) the peeking rule beats never asking (low
+     end > +0.10) and best simple rule (interval > 0). Missed: stop.
+  6. *Request policy, tuning:* three runs, setup T2 (10 workers/run, 180 updates), scored on the
+     room check's 1,000 episodes at 2 / 4 / 8 units. **Bars (Dec 4 three):** crashes per
+     crossing not above never asking's by more than 95% CI; beats never asking and random at its
+     rate at 2 of 3 prices; beats best simple rule at 2 of 3 prices. Missed: stop.
+  7. *Request policy, fresh test:* 2,000 episodes, fresh seeds 73,000,000+, same three Dec 4 bars,
+     once.
+- **Seeds:** New blocks 70 to 73,000,000+ and tuning 7,922,000 to 7,923,999. Held blocks 63, 66
+  and 67,000,000+ remain untouched.
+- **Cost:** ~3 to 3.5 hours of machine time and the four fresh seed blocks. If it passes, An
+  decides whether A11 replaces A7 in the paper or supports it.
+- **Prediction:** Gate passes comfortably (~0.83–0.86 on hidden-lane steps). Driver's test
+  passes (likely at 4% or 6% with near-zero crashes because the van blind spot is gone). Room
+  check passes. Request policy tuning and test: likely pass on bars 2 and 3; bar 1 (crashes vs
+  never asking) is the main watchpoint, now much more favorable because the truck's "no car"
+  covers 65–71 m instead of 45 m.
+- **Hindsight:** pending run.
+
 ## 2026-12-08: Investigation — why roads A8, A8b, A9 and A10 fell short
 - **Context:** An asked for a clean investigation (`docs/INVESTIGATE_A8_A10.md`) of why roads A8,
   A8b, A9 and A10 each missed a bar, whether they share one cause, and what options exist next.

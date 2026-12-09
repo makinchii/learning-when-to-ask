@@ -102,11 +102,12 @@ def report(path):
         good = goes & ~y
         print(f"\nmodel {k}")
         aucs[k] = auc(s, y)
+        aucs[f"{k}_hidden"] = auc(s[hidden], y[hidden])
         print(f"  1. ranking, all steps: AUC {aucs[k]:.3f}")
         print(f"  2. steps it calls safe (risk under {SAFE:.0%}): {safe.sum()} ({safe.mean():.1%}); truly crash "
               f"{y[safe].mean() if safe.any() else float('nan'):.1%}; its mean risk there {s[safe].mean() if safe.any() else float('nan'):.1%}")
         print(f"  3. of the {good.sum()} steps where the careful driver goes safely, it calls safe {safe[good].mean():.1%}")
-        print(f"  4. ranking, lane hidden and no car in view: AUC {auc(s[hidden], y[hidden]):.3f}")
+        print(f"  4. ranking, lane hidden and no car in view: AUC {aucs[f'{k}_hidden']:.3f}")
         print(f"  mean risk where going crashes {s[y].mean():.1%}, where it does not {s[~y].mean():.1%}")
     return aucs
 

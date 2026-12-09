@@ -27,7 +27,7 @@ from lwta.turn_policies import SHORT  # noqa: E402
 SMOKE = os.environ.get("NIGHT_SMOKE") == "1"
 WORKERS = int(os.environ.get("NIGHT_WORKERS", 30))
 PRE = "smoke_" if SMOKE else "night_"
-N_A, N_B, N_TEST, ITERS = (16, 16, 16, 2) if SMOKE else (500, 1000, 1000, 300)
+N_A, N_B, N_TEST, ITERS = (16, 16, 16, 2) if SMOKE else (500, 1000, 1000, int(os.environ.get("NIGHT_ITERS", 300)))
 SEED_A, SEED_B, SEED_TEST = (7_900_300, 7_900_400, 7_900_500) if SMOKE else (15_000_000, 14_000_000, 740_000)
 RESULTS = f"runs/turn/{PRE}results.md" if SMOKE else "docs/RESULTS_turn_night.md"
 
@@ -47,7 +47,7 @@ SCREEN = SIMPLE + ("oracle", "cheat", "cheat_go")
 LABEL = {**ct.LABEL, "truck_lane": "truck and first car in line, kept fresh",
          "truck_then_lane": "truck, then the first car in line"}
 SETUPS = {"T1": {"workers": 2, "steps": 1536, "fade": "0"},      # higher prices, bonus 0.01
-          "T2": {"workers": 5, "steps": 2458, "fade": "0"},      # T1 with 4x the episodes per update
+          "T2": {"workers": int(os.environ.get("PPO_T2_WORKERS", 5)), "steps": int(os.environ.get("PPO_T2_STEPS", 2458)), "fade": "0"},
           "T3": {"workers": 2, "steps": 1536, "fade": "1"}}      # T1 with the bonus fading to zero
 PRIZE, HONEST = 0.8, 0.5        # stage A: prize at least this; the honest rule keeps this share of the cheating rule's gain
 

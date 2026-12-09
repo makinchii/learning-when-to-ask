@@ -88,6 +88,9 @@ DEFAULT_CONFIG = {
     # Dec 8 road A10, 1 by default: how many times the bits of any other direct message the truck's question and
     # its answer cost.
     "truck_bits_x": 1,
+    # Dec 8 road A11, off by default: an empty hidden-lane broadcast (no car within lane_query_range) replies "no car"
+    # instead of returning nothing and leaving a stale reply in the slot.
+    "lane_empty_reply": False,
     "rewards": {"arrive": 1.0, "crash": -5.0, "timeout": -1.0, "step": -0.01},
     # Observation grid (world frame): x, y extents and cell size [m]
     "grid_x": (-40.0, 24.0),
@@ -612,7 +615,7 @@ class BlindTurnEnv(gym.Env):
                 rep["yields"] = 1.0 if car.yields else 0.0
                 self.viewer = car
                 return rep
-            return None
+            return dict(EMPTY_REPORT) if (target == "lane" and self.config["lane_empty_reply"]) else None
         corner = 1 if target == "west" else 3
         best, best_d = None, np.inf
         for v in self.road.vehicles:
