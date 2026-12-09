@@ -32,7 +32,8 @@ DEAR_TRUCK = {**WAITING, "truck_bits_x": 3}
 # blocking the truck, unclipped distances, and empty hidden-lane broadcasts reply "no car".
 CLEAN_TURN = {**NO_CROSS, "p_second_occluder": 0.0, "far_reports": True, "lane_empty_reply": True}
 # "A8b" is road A8 itself: the name keeps the second try's files (the 4% line, Dec 8) apart from the first try's.
-ROADS = {"A7": {}, "A8": NO_CROSS, "A8b": NO_CROSS, "A9": WAITING, "A10": DEAR_TRUCK, "A11": CLEAN_TURN}
+# "A11b" is road A11 itself, with the full 4,000-episode / 20-epoch world model (Dec 8).
+ROADS = {"A7": {}, "A8": NO_CROSS, "A8b": NO_CROSS, "A9": WAITING, "A10": DEAR_TRUCK, "A11": CLEAN_TURN, "A11b": CLEAN_TURN}
 
 
 def road() -> dict:

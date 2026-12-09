@@ -2,6 +2,40 @@
 
 Newest first.
 
+## 2026-12-08: Road A11b, full 4,000-episode / 20-epoch world model after the bolder-cutoff look failed (An: "do B, and if that fails, then do A")
+- **Context:** After A11 stopped at Bar 1 of its driver test (entry below), An asked to first
+  check bolder cutoffs (16 / 20 / 24%) on the existing 14-epoch world model (`runs/wm_a11`) on
+  already-used tuning seeds `7,922,000+` (option B), and if that failed, retrain A11's world
+  model to full convergence (4,000 episodes × 20 epochs, option A).
+- **Result of option B (tuning look, 1,000 eps each, seeds 7,922,000+, used; 5m 49s) — FAILED:**
+  | cutoff | never asking | asking everyone | crashes/crossing (ask) | Bar 1 (vs bold) | Bar 2 (ask-never) | Bar 3 (crashes) |
+  |---|---|---|---|---|---|---|
+  | 16% | -0.515 (29% TO) | +0.255 (4% TO) | 0.5% | +0.07 +/- 0.16 (pass) | +0.77 +/- 0.08 (pass) | FAIL (0.5% vs 0.0%) |
+  | 20% | -0.411 (6% TO) | +0.321 (2% TO) | 1.4% | +0.17 +/- 0.17 (pass) | +0.73 +/- 0.12 (pass) | FAIL (1.4% vs 0.0%) |
+  | 24% | -0.606 (3% TO) | +0.029 (1% TO) | 8.2% | -0.02 +/- 0.17 (pass) | +0.64 +/- 0.13 (pass) | FAIL (8.2% vs 0.0%) |
+  The under-trained 14-epoch model's safe and unsafe risk distributions overlapped between 12%
+  and 16%, so no cutoff on it held all three bars with margin.
+- **Choice (option A, per An's instruction):** `LWTA_ROAD=A11b python scripts/road_a8.py run`.
+  Identical road (`CLEAN_TURN`), with the full **4,000 episodes × 20 epochs** world model
+  (`runs/wm_a11b`) and line grid `4 / 6 / 8 / 10 / 12 / 16%`.
+- **Stages, bars and seeds (same bars as A11, none loosened, stops at first bar missed):**
+  1. *Data and world model:* 4,000 episodes (seeds 74,000,000+), three copies, 20 epochs.
+  2. *Gate:* 1,000 episodes (seeds 75,000,000+), hidden-lane AUC >= 0.80 (overall AUC reported).
+  3. *Line pick:* 1,000 episodes (new tuning seeds 7,924,000+), lines 4 / 6 / 8 / 10 / 12 / 16%.
+  4. *Driver's test:* 1,000 episodes (fresh seeds 76,000,000+), Dec 6 three bars.
+  5. *Room check:* 1,000 episodes (unused tuning seeds 7,923,000+), Dec 6 bar.
+  6. *Request policy, tuning:* 3 runs, T2 (10 workers/run = 30 cores, 180 updates), Dec 4 three
+     bars on the room check's 1,000 episodes.
+  7. *Request policy, fresh test:* 2,000 episodes (unused fresh seeds 73,000,000+), Dec 4 three
+     bars, once.
+  Held blocks 63, 66 and 67,000,000+ remain untouched.
+- **Cost:** ~3.5 to 4 hours total (~65 min WM, ~20 min gate/line/driver/room, ~2 h PPO, ~25 min
+  test). If it passes, it is a second-try pass on A11 and reported alongside the first try's
+  under-trained-model stop.
+- **Prediction:** Full 20-epoch training sharpens calibration (`val go` ~0.055 like A8), letting
+  a 6–10% line hold 0.0% crashes while cutting timeouts enough to clear Bar 1 cleanly.
+- **Hindsight:** pending run.
+
 ## 2026-12-08: Road A11 (B1), blind turn with no cross traffic and three defect fixes (every bar written before the run)
 - **Context:** After the A8–A10 investigation (entry below), An chose option B1: fix the three
   environment/protocol defects found on A8 (the parked van blocking the truck's own view, the
