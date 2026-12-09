@@ -76,8 +76,8 @@ selects them.
 
 ![The turn from above](docs/fig_turn.png)
 
-One moment of a real episode, drawn with our car coming from the left. The shaded stretch is
-where the truck hides an oncoming car from our car. Drawn by `scripts/fig_turn.py`.
+One moment of a real episode, drawn with our car coming from the left. The dark wedge is
+the truck's shadow, the part of the road our car cannot see. Drawn by `scripts/fig_turn.py`.
 
 ### The agent
 

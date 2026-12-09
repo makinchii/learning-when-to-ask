@@ -3,14 +3,15 @@
   LWTA_ROAD=A11b LWTA_WM=runs/wm_a11b/wm_*.pt LWTA_LINE=0.08 python scripts/fig_turn.py [out.png]
 
 The road is drawn turned a quarter: our car comes from the left, the hidden lane runs along the top. The shaded
-stretch is where a car in the oncoming lane could not be seen from our car at that moment (same sight lines as the
-environment's). The frame is the first one, over the seeds tried, with our car waiting at the line, one oncoming
+area is the truck's shadow: the part of the road our car's eye cannot see at that moment (same sight lines as the
+environment's). The label's distances are where a whole car in the oncoming lane would be out of sight. The frame is the first one, over the seeds tried, with our car waiting at the line, one oncoming
 car in the shaded stretch and one beyond it.
 """
 import sys
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.colors
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
@@ -87,8 +88,14 @@ car = np.array([(0, 0), (-0.8, -2.3), (0.8, -2.3), (0.8, 2.3), (-0.8, 2.3)])    
 seen = np.array([visible(eye, car + (-1.5 * W, y), rects).any() for y in ys])    # would a car here be seen at all?
 hid = -ys[~seen]
 lo, hi = hid.min(), hid.max()
-ax.add_patch(Rectangle((lo, W), hi - lo, W, color=INK, alpha=0.30, linewidth=0, zorder=2))
-ax.text((lo + hi) / 2, 2 * W + 1.6, f"hidden from our car ({lo - B:.0f} to {hi - B:.0f} m away)", ha="center", va="bottom",
+# the truck's shadow: every point of the road ahead that our car's eye cannot see, on a 5 cm grid
+gx, gy = np.meshgrid(np.arange(-B, B + FAR, 0.05), np.arange(-2 * W, 2 * W, 0.05))  # page coordinates, ahead of our car
+world = np.column_stack([-gy.ravel(), -gx.ravel()])
+dark = ~visible(eye, world, rects).reshape(gx.shape)
+shade = np.zeros((*dark.shape, 4))
+shade[dark] = (*matplotlib.colors.to_rgb(INK), 0.30)
+ax.imshow(shade, extent=(-B, B + FAR, -2 * W, 2 * W), origin="lower", zorder=2, interpolation="nearest")
+ax.text((lo + hi) / 2, 2 * W + 1.6, "the truck's shadow: hidden from our car", ha="center", va="bottom",
         fontsize=5.5, color=INK)
 
 box(ax, env.truck, INK)
