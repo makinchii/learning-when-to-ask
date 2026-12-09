@@ -2,6 +2,18 @@
 
 Newest first.
 
+## 2026-12-09: Road A11b replaces A7 as the one road the deliverables report (An)
+- **Context:** A11b passed end to end on Dec 8 (entry below). A7 had a small gain (+0.13) and
+  An finds its traffic unrealistic. The paper is due tonight.
+- **Options:** (1) A11b leads and A7 is the second road; (2) A7 leads and A11b supports it;
+  (3) A11b alone.
+- **Choice (An):** (3). "A11b should replace A7 as we should primarily focus on one road."
+- **Why:** one road fits two pages; A11b is the cleaner road and the larger effect.
+- **Cost:** the paper, README and any reused talk material are rewritten around A11b. A7's two
+  tests stop being the headline. The route to A11b (A7, then five roads that missed) still has
+  to be stated wherever A11b is reported, because the road was picked after seeing the misses.
+- **Hindsight:** pending.
+
 ## 2026-12-08: Road A11b, full 4,000-episode / 20-epoch world model after the bolder-cutoff look failed (An: "do B, and if that fails, then do A")
 - **Context:** After A11 stopped at Bar 1 of its driver test (entry below), An asked to first
   check bolder cutoffs (16 / 20 / 24%) on the existing 14-epoch world model (`runs/wm_a11`) on
