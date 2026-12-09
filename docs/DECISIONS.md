@@ -34,7 +34,26 @@ Newest first.
   under-trained-model stop.
 - **Prediction:** Full 20-epoch training sharpens calibration (`val go` ~0.055 like A8), letting
   a 6–10% line hold 0.0% crashes while cutting timeouts enough to clear Bar 1 cleanly.
-- **Hindsight:** pending run.
+- **Hindsight (so far; Dec 8, 20:20, the run is still going):** stages 1 to 5 are done and every
+  bar so far is met. Numbers from `runs/turn/a11b_*.log`.
+  - *Gate (seeds 75,000,000+, used):* **MET.** Hidden-lane AUC **0.888** (bar 0.80; A7's model
+    0.828). On all sampled steps 0.788, which is under the 0.80 the gate asked for on A8 (0.783
+    there); the bar was moved to hidden-lane steps before A11 ran (entry below). Of 1,501 steps
+    called safe, 0.0% crash; it calls safe 61.8% of the careful driver's safe goes (49.3% on A11).
+  - *Line pick (tuning 7,924,000+, used):* 4 / 6 / 8% met the three bars, 10 / 12 / 16% did not;
+    8% picked (asking everyone +0.276).
+  - *Driver's test (seeds 76,000,000+, used, 8% line):* **MET, 3 of 3.** Never asking minus the
+    bold driver +0.07 +/- 0.15; asking everyone minus never asking +0.73 +/- 0.08; crashes per
+    crossing asking everyone 0.0% against the careful driver's 0.0%. Never asking times out in
+    28% of episodes. It trails the careful driver by 0.07 +/- 0.03 when both ask.
+  - *Room check (tuning 7,923,000+, used):* **MET, 3 of 3 prices**, unit price 0.06117. The
+    peeking rule minus never asking +0.87 / +0.82 / +0.77, minus the best simple rule +0.34 /
+    +0.49 / +0.60, with 0.7 questions: truck 41%, hidden lane 57%, car 3%.
+  - *The run died at 19:39, as training started:* no error in `a11b_learner.log`, three empty
+    training files, no process left. Cause not known. **Restarted at 20:15 on An's word ("Can you
+    restart it?")** with the same command; it picked up at the request policy. Nothing changed
+    in the code, the bars or the seeds. The first update took 60 s, so 180 updates are about 3 h.
+  - *Request policy (tuning, then the test on 73,000,000+ if tuning passes):* pending.
 
 ## 2026-12-08: Road A11 (B1), blind turn with no cross traffic and three defect fixes (every bar written before the run)
 - **Context:** After the A8–A10 investigation (entry below), An chose option B1: fix the three
