@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-09: The truck is described as waiting to turn left, not parked (An)
+- **Context:** the paper, README and figure said "a parked truck". An: proposing a truck parked
+  in a turn lane as a scenario is a bit silly; it should be a truck that is also waiting.
+- **Choice (An):** wording only. The truck already stands in the opposite left-turn lane facing
+  the crossing, as the Nov 2 proposal described it. No code or result changes.
+- **Cost:** the truck never goes in the 30 s episode, so the text says it hides the lane "for
+  the whole episode" and does not imply it moves. A truck that really turns would be a new road.
+
 ## 2026-12-09: The presentation slides are rebuilt for road A11b before the Canvas upload (An)
 - **Context:** Canvas wants the presentation slides as a PDF. The deck presented on Dec 7 shows
   A7; the paper and README now report A11b. An: "adjust the slides to be accurate with the project".

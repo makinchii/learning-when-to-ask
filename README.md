@@ -40,14 +40,15 @@ newest first.
 
 ```
                 north: the oncoming lane, cars coming toward us at 12-15 m/s
-                       a parked TRUCK hides a stretch of it from us
+                       a TRUCK waiting to turn left hides a stretch of it from us
                               |
    west: our way out  --------+--------  east
                               |           cross street, empty
                 south: us, turning left across the oncoming lane
 ```
 
-- Our car comes from the south and turns left across the oncoming lane. A parked truck hides
+- Our car comes from the south and turns left across the oncoming lane. A truck waiting to turn
+  left from the opposite side hides
   the stretch of that lane from about 25 to 70 m before the crossing, for the whole episode.
   Our car can see a car far up the lane, loses it behind the truck, and sees it again only when
   it is nearly there.

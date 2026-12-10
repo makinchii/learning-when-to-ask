@@ -105,7 +105,7 @@ box(ax, env.ego, BLUE)
 ego, truck = T(env.ego.position)[0], T(env.truck.position)[0]
 ax.plot([ego[0], truck[0]], [ego[1], truck[1]], color=BLUE, lw=0.9, ls=(0, (3, 2)), zorder=4)
 ax.text(ego[0] - 1, ego[1] - 3.2, "our car", ha="center", va="top", fontsize=5.5, color=BLUE)
-ax.text(truck[0], -2 * W - 1.6, "parked truck", ha="center", va="top", fontsize=5.5, color=INK)
+ax.text(truck[0], -2 * W - 1.6, "truck, waiting to turn", ha="center", va="top", fontsize=5.5, color=INK)
 ax.annotate("", xy=(-3, 12), xytext=(ego[0] + 3, ego[1]), zorder=3,
             arrowprops=dict(arrowstyle="->", color=BLUE, lw=0.8, connectionstyle="arc3,rad=0.45", alpha=0.6))
 near, far = (T(c.position)[0] for c in env.oncoming())
