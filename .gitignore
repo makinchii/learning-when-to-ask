@@ -11,3 +11,8 @@ docs/SLIDES.md
 
 # the working decision log: kept on disk, not in the repo (Dec 9); docs/HISTORY.md is the public summary
 docs/DECISIONS.md
+# working notes, kept on disk, not in the repo (Dec 9)
+CLAUDE.md
+docs/HANDOFF.md
+docs/INVESTIGATE_A8_A10.md
+docs/RESULTS*.md

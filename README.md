@@ -308,5 +308,4 @@ docs/HISTORY.md               the earlier versions of the road and the methods t
 ```
 
 Earlier scenarios are still in the repo, but none is reported: a city
-corner, an exit lane and the `scout_*` files. The `docs/RESULTS*.md` files and the other
-figures in `docs/` describe earlier versions and are out of date.
+corner, an exit lane and the `scout_*` files. Apart from `docs/fig_turn.png`, the figures and CSV files in `docs/` describe earlier versions and are out of date.
