@@ -142,12 +142,15 @@ times that.
 
 | Learner minus... | price 0.122 | 0.245 | 0.489 |
 |---|---|---|---|
-| Never asking | +0.45 ± 0.05 | +0.34 ± 0.04 | +0.12 ± 0.02 |
+| Never asking (no communication) | +0.45 ± 0.05 | +0.34 ± 0.04 | +0.12 ± 0.02 |
+| Asking everyone (full communication) | +1.23 ± 0.07 | +2.73 ± 0.13 | +5.71 ± 0.26 |
 | Random asking at the learner's own rate | +0.40 ± 0.04 | +0.42 ± 0.04 | +0.22 ± 0.03 |
 | Best simple rule at that price | +0.37 ± 0.05 | +0.34 ± 0.04 | +0.12 ± 0.02 |
 | Questions an episode | 1.0 | 0.6 | 0.2 |
 
 - **PASS** (3 of 3 checks; it passed the same 3 on tuning episodes first).
+- Asking everyone at these prices costs far more than it gains (score -1.33 at the lowest
+  price), which is why the gap to it is so large.
 - At the lowest price, with one question an episode, the car gets across in 92% of episodes
   against 69% for never asking, and runs out of time in 7% against 30%.
 - Crashes per crossing are 0.8% against 1.1% for never asking, which is no difference.
@@ -241,10 +244,10 @@ The models and results are in the repo, at the paths the code reads:
 | Commute lane: request policies | `runs/lane_ppo/busyw_s0.pt`, `busyw_s1.pt`, `busyw_s2.pt`, with `*_log.json` |
 | Commute lane: every test episode | road check `runs/lane_hw/check_450000.json`; learner test `runs/lane_ppo/busyw_s0_eval_490000_hw.json` |
 
-**World-model training data** (530 MB, too big for the repo): `lwta_training_data.zip` on the
-[Releases page](../../releases). Unzip it at the repo root, and it puts
-`runs/lane_busy_data/` (commute lane, 6,000 episodes) where the training script looks. You
-only need it to retrain a world model.
+**World-model training data is not in the repo.** It is only needed to retrain a world model,
+and the commands under [Reproduce](#reproduce) make it again from fixed seeds: 4,000 episodes
+for the blind turn (about 3 minutes, 21 MB, the first stage of `scripts/road_a8.py run`) and
+6,000 for the commute lane (`scripts/collect_lane.py`, 530 MB).
 
 ## Reproduce
 

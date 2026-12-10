@@ -1,4 +1,27 @@
-# Handoff: blind turn A7 (updated Dec 7, 2026)
+# Handoff: blind turn (updated Dec 9, 2026)
+
+## State on Dec 9 (read this first; everything below it is the Dec 7 state, kept for the record)
+- **Road A11b is the one road every deliverable reports** (An, Dec 9). It replaced A7. A11b is the
+  blind turn with no cross traffic, no van, uncut distances and an empty lane that answers "no
+  car" (`CLEAN_TURN` in `lwta/turn.py`, `LWTA_ROAD=A11b`, model `runs/wm_a11b`, 8% line).
+- **It passed end to end on Dec 8**: gate, driver's test (seeds 76,000,000+), room check, request
+  policy tuning and test (2,000 episodes, seeds 73,000,000+): +0.45 ± 0.05 / +0.34 ± 0.04 /
+  +0.12 ± 0.02 over never asking, 1.0 / 0.6 / 0.2 questions, 84% to the truck. Numbers, limits
+  and the decision are the top entries of `docs/DECISIONS.md`.
+- **Always say with it:** it is the fifth version of the road (A7, A8, A9, A10 before it), A11's
+  first run stopped at its driver's test, the world-model gate was narrowed to hidden-lane steps
+  before A11, and the policy learned when to ask more than whom.
+- **Deliverables:** `README.md` (pushed Dec 9, with A11b's models, saved episodes and
+  `docs/fig_turn.png`); `out/submit/paper.tex` and `fig_turn.png` (ignored by git; a draft for An
+  to rewrite and compile in Overleaf; two pages plus Appendices A to D). The slides, talk page
+  and pitch still show A7 and were left alone.
+- **Seeds used:** 60 to 62, 64, 65, 68 and 70 to 76,000,000+; tuning 7,906,000+ and 7,910,000 to
+  7,924,999. **Unused and held: 63, 66 and 67,000,000+.**
+- **Print the tables:** the four `report` commands in the README, with `LWTA_ROAD=A11b`.
+  The figure: `scripts/fig_turn.py`.
+- Nothing is running.
+
+# The Dec 7 handoff: blind turn A7
 
 ## State on Dec 7 (read this first)
 - **Both learned parts work together on A7.** Driver: PASS (Dec 6, below). Request policy with
