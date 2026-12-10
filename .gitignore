@@ -8,3 +8,6 @@ scripts_ladder.py
 docs/talk/
 docs/SLIDES.md
 .claude/
+
+# the working decision log: kept on disk, not in the repo (Dec 9); docs/HISTORY.md is the public summary
+docs/DECISIONS.md

@@ -32,9 +32,8 @@ right-turn lane with a hand-written driver, is described after it.
 | Trained models | `runs/wm_a11b/`, `runs/ppo/night_A11bR_*` |
 | Raw data | `runs/turn/` |
 
-File by file: [Trained models and raw data](#trained-models-and-raw-data). Every decision, each
-pass/fail written before its run, and every failed attempt: [`docs/DECISIONS.md`](docs/DECISIONS.md),
-newest first.
+File by file: [Trained models and raw data](#trained-models-and-raw-data). The versions and methods that
+didn't work, and where each one stopped: [`docs/HISTORY.md`](docs/HISTORY.md).
 
 ## The blind left turn
 
@@ -171,8 +170,7 @@ times that.
 - One road, and it was chosen after others (next section).
 - Only go-or-wait is model-based; the approach to the line is hand-written.
 - A planner that scores whole wait-then-go plans in the world model was tried as the driver on
-  an earlier version of the road and failed (it crept into the road). `docs/DECISIONS.md`,
-  Dec 5 and 6.
+  an earlier version of the road and failed (it crept into the road). See `docs/HISTORY.md`.
 
 ### How this road was reached
 
@@ -190,7 +188,7 @@ Replaying A8's runs showed why it stopped: the van hid part of the lane from the
 reported distances were cut off at 60 m, and an empty lane gave no answer at all. A11 fixes
 those three things. The world model's own check was also narrowed, before A11's runs, to the
 steps where the lane is hidden: it scores 0.888 there (bar 0.80) and 0.788 over all steps.
-Every one of these is in `docs/DECISIONS.md`; A7's models and test episodes are still in
+More on each version is in `docs/HISTORY.md`; A7's models and test episodes are still in
 `runs/` (`*a7*`, `*A7R*`).
 
 ## A second road: the busy right-turn lane
@@ -306,9 +304,9 @@ lwta/lane_policies.py         commute lane hand-written driver and asking rules
 lwta/lane_wm.py, lane_ppo.py  commute lane world model and request policy
 scripts/road_a8.py            blind turn: the whole chain for one road, start to finish
 scripts/                      every experiment (commands above)
-docs/DECISIONS.md             every decision, each pass/fail written before its run, failed attempts
+docs/HISTORY.md               the earlier versions of the road and the methods that didn't work
 ```
 
-Earlier scenarios are still in the repo and in the decision log, but none is reported: a city
+Earlier scenarios are still in the repo, but none is reported: a city
 corner, an exit lane and the `scout_*` files. The `docs/RESULTS*.md` files and the other
 figures in `docs/` describe earlier versions and are out of date.
