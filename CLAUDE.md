@@ -116,7 +116,7 @@ state, the next steps, the seeds used and the commands.
   never asking +0.45 +/- 0.05 / +0.34 +/- 0.04 / +0.12 +/- 0.02 at 2 / 4 / 8 units, 1.0 / 0.6 /
   0.2 questions, 84% to the truck; crashes 0.8% against 1.1%. **Report with it:** A11's first
   try stopped at its driver's test, the gate's bar was moved to hidden-lane steps before A11,
-  and it is the sixth road tried after A7. **An, Dec 9: A11b replaces A7 as the one road the deliverables report;** `README.md` and `out/submit/paper.tex` (draft, with a new `fig_turn.png` from `scripts/fig_turn.py`) were rewritten for A11b on Dec 9, with A7 and the roads between kept as a short history; A11b's models and saved episodes are force-added to git. The slides, talk page and pitch still show A7 (the talk is over; left alone). Seeds 70 to 76,000,000+ and tuning 7,922,000 to 7,924,999 are
+  and it is the sixth road tried after A7. **An, Dec 9: A11b replaces A7 as the one road the deliverables report;** `README.md` and `out/submit/paper.tex` (draft, with a new `fig_turn.png` from `scripts/fig_turn.py`) were rewritten for A11b on Dec 9, with A7 and the roads between kept as a short history; A11b's models and saved episodes are force-added to git. The slides were rebuilt for A11b on Dec 9 for the Canvas upload (`out/submit/slides.pdf`; the deck as presented is `slides_a7_as_presented.pdf`); the talk page and pitch still show A7. Seeds 70 to 76,000,000+ and tuning 7,922,000 to 7,924,999 are
   used. Top entry of `docs/DECISIONS.md`. The investigation below ran and is logged there too.
 - **Why A8 to A10 fell short is an open investigation (Dec 8, An's request): read
   `docs/INVESTIGATE_A8_A10.md`.** Checked so far: the van hides cars 38 to 59 m away from the

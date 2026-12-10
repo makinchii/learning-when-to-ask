@@ -21,6 +21,8 @@ import check_turn as ct  # noqa: E402
 import risk_learner as rl  # noqa: E402
 
 T = ct.OUT
+A7 = rl.ROAD == "A7"            # another road (LWTA_ROAD=A11b): its own files and seeds, and no Dec 4 test
+TUNE, TEST = (f"{s:,}+" for s in rl.SEEDS[rl.ROAD])
 r4 = lambda x: round(float(x), 4)  # noqa: E731
 ci = lambda d: [r4(d.mean()), r4(1.96 * d.std() / np.sqrt(len(d)))]  # noqa: E731
 
@@ -36,11 +38,11 @@ def summary(rows) -> dict:
 
 def driver() -> dict:
     by = {}
-    for r in json.load(open(f"{T}/risk_a7_worst.json")):
+    for r in json.load(open(f"{T}/risk_a7_worst.json" if A7 else f"{T}/risk_{rl.ROAD.lower()}.json")):
         by.setdefault(r["cond"], {})[r["seed"]] = r
     seeds = sorted(by["hand/never"])
     ret = lambda c: np.array([by[c][s]["return"] for s in seeds])  # noqa: E731
-    return {"n": len(seeds), "seeds": "46,000,000+", "rows": {c: summary([by[c][s] for s in seeds]) for c in by},
+    return {"n": len(seeds), "seeds": "46,000,000+" if A7 else os.environ["LWTA_DRIVER_SEEDS"], "rows": {c: summary([by[c][s] for s in seeds]) for c in by},
             "over_bold": ci(ret("risk/none") - ret("hand/bold")), "from_asking": ci(ret("risk/ask") - ret("risk/none")),
             "hand_from_asking": ci(ret("hand/everyone") - ret("hand/never")),
             "behind_hand": ci(ret("risk/ask") - ret("hand/everyone"))}
@@ -53,9 +55,9 @@ def lines(rows, names) -> dict:
 
 
 def room() -> dict:
-    rows = json.load(open(f"{T}/room_a7.json"))
+    rows = json.load(open(rl.ROOM))
     by = ct.group(rows)
-    return {"n": len(by["never"]), "seeds": "7,906,000+", "unit": rl.UNIT,
+    return {"n": len(by["never"]), "seeds": TUNE, "unit": rl.UNIT,
             "rules": lines(rows, ("never", "everyone", "truck_lane", "random", "cheat")),
             "cheat_over_never": ci(ct.ret(by["cheat"]) - ct.ret(by["never"])),
             "cheat_over_everyone": ci(ct.ret(by["cheat"]) - ct.ret(by["everyone"]))}
@@ -77,15 +79,16 @@ def learner(key, verdict, rules, unit, **about) -> dict:
 def main():
     out = {"driver": driver(), "room": room(), "learner": []}
     old = json.load(open(f"{T}/night_plan.json"))["levels"]["A7"][1]
-    out["learner"].append(learner("hand_test", f"{T}/night_test.json", json.load(open(f"{T}/night_T_A7_rules.json")), old,
-                                  driver="hand-written careful driver", seeds="740,000+", fresh=True, n=1000))
+    if A7:
+        out["learner"].append(learner("hand_test", f"{T}/night_test.json", json.load(open(f"{T}/night_T_A7_rules.json")), old,
+                                      driver="hand-written careful driver", seeds="740,000+", fresh=True, n=1000))
     tune, test = (nt_path(f"{t}_{rl.SCENE}_verdict") for t in "BT")
     if os.path.exists(tune):
         out["learner"].append(learner("risk_tune", tune, json.load(open(rl.ROOM)), rl.UNIT,
-                                      driver="world-model driver", seeds="7,906,000+", fresh=False, n=1000))
+                                      driver="world-model driver", seeds=TUNE, fresh=False, n=1000))
     if os.path.exists(test):
         out["learner"].append(learner("risk_test", test, json.load(open(nt_path(f"T_{rl.SCENE}_rules"))), rl.UNIT,
-                                      driver="world-model driver", seeds="47,000,000+", fresh=True, n=1000))
+                                      driver="world-model driver", seeds=TEST, fresh=True, n=rl.N_TEST or 1000))
     again = nt_path(f"R_{rl.SCENE}_verdict")
     if os.path.exists(again):
         out["learner"].append(learner("risk_retest", again, json.load(open(nt_path(f"R_{rl.SCENE}_rules"))), rl.UNIT,

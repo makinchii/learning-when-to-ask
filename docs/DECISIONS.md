@@ -2,6 +2,24 @@
 
 Newest first.
 
+## 2026-12-09: The presentation slides are rebuilt for road A11b before the Canvas upload (An)
+- **Context:** Canvas wants the presentation slides as a PDF. The deck presented on Dec 7 shows
+  A7; the paper and README now report A11b. An: "adjust the slides to be accurate with the project".
+- **Options:** (1) upload the deck as presented; (2) the same deck with A11b's numbers, replay and
+  wording, and a line on the cover saying it was updated after the talk.
+- **Choice (An):** (2).
+- **Why:** the grader reads the slides next to the paper; two roads with different numbers would
+  look like an error.
+- **Cost:** the uploaded deck is not the one shown in class. The cover says so, and the deck as
+  presented is kept (`out/submit/slides_a7_as_presented.pdf`; `docs/talk/*_a7.*`).
+- **How:** `scripts/talk_data.py` reads another road's files when `LWTA_ROAD` is set
+  (`LWTA_ROAD=A11b LWTA_UNIT=0.061168771898831104 LWTA_TEST_N=2000 LWTA_DRIVER_SEEDS="76,000,000+"`,
+  plus `LWTA_WM` and `LWTA_LINE=0.08` for `scripts/demo_turn.py 7923661 never,everyone,cheat`).
+  Hand-edited wording: the message table, the 8% line, the driver slide's headline (the driver
+  no longer gets across as often as the bold one: 72% against 81%), and the conclusions' limits
+  (when not whom; fifth version of the road; one check narrowed).
+- **Evidence:** 10 slides exported and each looked at; no overflow reported by `print.mjs`.
+
 ## 2026-12-09: Road A11b replaces A7 as the one road the deliverables report (An)
 - **Context:** A11b passed end to end on Dec 8 (entry below). A7 had a small gain (+0.13) and
   An finds its traffic unrealistic. The paper is due tonight.
